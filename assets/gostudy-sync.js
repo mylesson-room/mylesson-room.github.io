@@ -93,6 +93,27 @@
   const previewRecords = classroomStudent === null ? null : new Map();
   const classroomPages = new Map(Object.entries(classroomCatalog).flatMap(([course, spec]) =>
     spec.lessons.flatMap(lesson => [[lesson.lesson.split('?')[0], {course, key:lesson.lessonKey}], ...(lesson.homework && lesson.homeworkKey ? [[lesson.homework.split(/[?#]/)[0], {course, key:lesson.homeworkKey}]] : [])])));
+  const travelPlanLesson = {title:'A Change of Plan',lesson:'travel-a2-change-of-plan.html'};
+  async function assignedTravelPlanStudents(access, memberFilter) {
+    const query = new URLSearchParams({
+      select:'student_id',
+      course:'eq.travel-a2',
+      lesson_path:'eq.'+travelPlanLesson.lesson,
+      ...memberFilter,
+    });
+    const response = await request('/rest/v1/gostudy_classroom_rooms?'+query, {}, access);
+    return new Set(response.ok && Array.isArray(response.data) ? response.data.map(row => row.student_id) : []);
+  }
+  async function mountAssignedTravelPlan() {
+    const link = document.querySelector('.lesson-card-link');
+    if (!link || !session) return;
+    const student = session.user.id;
+    const assigned = await assignedTravelPlanStudents(await token(), {student_id:'eq.'+student});
+    if (!assigned.has(student)) return;
+    link.href = travelPlanLesson.lesson;
+    link.setAttribute('aria-label','Открыть урок '+travelPlanLesson.title);
+    link.querySelector('h2').textContent = travelPlanLesson.title;
+  }
   function classroomLink(path, student) {
     const url = new URL(path, location.href);
     url.searchParams.set('classStudent', student);
@@ -1431,6 +1452,12 @@
       });
     });
 
+    function activeCatalog(student) {
+      const catalog = teacherCatalog[student.course];
+      if (!student.travelPlanAssigned) return catalog;
+      return {...catalog,lessons:[...catalog.lessons,travelPlanLesson]};
+    }
+
     function renderStudentList() {
       if (!studentList) return;
       const query = studentSearch.value.trim().toLowerCase();
@@ -1439,7 +1466,7 @@
       if (count) count.textContent = 'Количество учеников '+new Set(students.map(student=>student.id)).size;
       for (const student of students) {
         const label = student.email || student.label;
-        const catalog = teacherCatalog[student.course];
+        const catalog = activeCatalog(student);
         const course = catalog?.name || 'Без курса';
         if (!(label+' '+(student.label || '')+' '+course).toLowerCase().includes(query)) continue;
         const row = document.createElement('div');
@@ -1501,7 +1528,7 @@
       wordItems(studentWords, student?.words);
       wordItems(assignedWords, student?.assigned);
       const classroom = document.getElementById('teacher-classroom');
-      const catalog = student && teacherCatalog[student.course];
+      const catalog = student && activeCatalog(student);
       classroom.hidden = !catalog;
       const heading = document.getElementById('teacher-classroom-title');
       const lessonList = document.getElementById('teacher-classroom-lessons');
@@ -1625,9 +1652,15 @@
           }
           const rpc = legacyTeacherCourses.has(course) ? 'gostudy_legacy_teacher_view' : 'gostudy_' + course + '_teacher_view';
           const body = legacyTeacherCourses.has(course) ? {p_course:course} : {};
-          const response = await request('/rest/v1/rpc/'+rpc, {method:'POST',body}, access);
+          const [response,travelPlan] = await Promise.all([
+            request('/rest/v1/rpc/'+rpc, {method:'POST',body}, access),
+            course === 'travel_a2' ? assignedTravelPlanStudents(access, {teacher_id:'eq.'+session.user.id}).catch(() => null) : null,
+          ]);
           if (!response.ok || !Array.isArray(response.data)) throw new Error(label);
-          rosterByCourse.set(course, response.data.map(row => ({...row,course,selection:course+':'+row.id})));
+          rosterByCourse.set(course, response.data.map(row => ({
+            ...row,course,selection:course+':'+row.id,
+            travelPlanAssigned:travelPlan?.has(row.id) || undefined,
+          })));
         })]);
         const roster = Array.from(courses.keys()).flatMap(course => (rosterByCourse.get(course) || []).map(row => ({...row,email:row.email || studentEmails.get(row.id)})));
         const assigned = new Set(roster.map(student=>student.id));
@@ -1795,6 +1828,9 @@
     else if (generalB1Cabinet) mountProtectedCabinet(document.getElementById('general-b1-cabinet'),generalB1Course,'General English B1');
     else if (document.getElementById('tiktok-cabinet')) mountProtectedCabinet(document.getElementById('tiktok-cabinet'),'tiktok-a2','TikTok A2');
     else if (classroomStudent !== null) mountClassroom();
-    else { mountStudentHome(); mountLesson(); mountTeacherWords(); }
+    else {
+      mountStudentHome(); mountLesson(); mountTeacherWords();
+      if (currentPage === 'student-travel-a2.html') mountAssignedTravelPlan().catch(() => {});
+    }
   });
 })();
