@@ -1250,6 +1250,7 @@ async function checkVietnamA2PrivateClassroom(browser,origin){
     await sheet.getByRole('button',{name:/Карточка ученика/}).click();
     await sheet.waitFor({state:'hidden'});
     await delegated.getByRole('tab',{name:'Домашняя работа'}).click();
+    await delegated.locator('#teacher-homework-title').getByText('My Trip to Vietnam',{exact:true}).waitFor();
     assert.equal(await delegated.locator('#teacher-current-homework').getAttribute('href'),
       'my-trip-to-vietnam-a2-homework.html?classStudent='+studentId);
     await delegated.getByRole('tab',{name:'Уроки'}).click();
@@ -1553,6 +1554,13 @@ async function main() {
           const e=expectations[course];
           await sp.locator('.lesson-card-link').waitFor();
           assert.equal(await sp.locator('.lesson-card-link').getAttribute('href'),current.lesson);
+          if (course === 'travel_a2') {
+            await sp.locator('#assignment[aria-disabled="true"]').waitFor();
+            await tp.getByRole('tab',{name:'Домашняя работа'}).click();
+            await tp.locator('#teacher-homework-empty').getByText('Домашняя работа пока не назначена.',{exact:true}).waitFor();
+            assert.equal(await tp.locator('#teacher-current-homework').getAttribute('href'),null,
+              'A legacy homework route must not be shown as the current assignment');
+          }
           await sp.locator('.lesson-card-link').click();
           await tp.locator('#teacher-student-list .teacher-enter-class').click();
           for(const page of [sp,tp]){
