@@ -104,7 +104,7 @@ jobs:
         if: github.ref == 'refs/heads/main'
         run: |
           mkdir _site
-          cp -R -- *.html assets .nojekyll _site/
+          cp -R -- *.html assets cabinet .nojekyll _site/
           git ls-files -z | python3 -c 'import sys,shutil,pathlib; root=pathlib.Path("_site"); files=sys.stdin.buffer.read().split(b"\0"); [(root/p).parent.mkdir(parents=True,exist_ok=True) or shutil.copy2(p,root/p) for p in map(lambda x:pathlib.Path(x.decode()),filter(None,files)) if p.suffix.lower() in {".mp3",".wav",".ogg",".m4a",".webp",".jpg",".jpeg",".png",".svg",".gif",".woff",".woff2",".mp4",".vtt"} and p.parts[0]!="assets"]'
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
