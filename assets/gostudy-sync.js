@@ -96,13 +96,15 @@
   const travelPlanLesson = {title:'A Change of Plan',lesson:'travel-a2-change-of-plan.html'};
   async function assignedTravelPlanStudents(access, memberFilter) {
     const query = new URLSearchParams({
-      select:'student_id',
+      select:'student_id,lesson_path',
       course:'eq.travel-a2',
       lesson_path:'eq.'+travelPlanLesson.lesson,
       ...memberFilter,
     });
     const response = await request('/rest/v1/gostudy_classroom_rooms?'+query, {}, access);
-    return new Set(response.ok && Array.isArray(response.data) ? response.data.map(row => row.student_id) : []);
+    return new Set(response.ok && Array.isArray(response.data)
+      ? response.data.filter(row => row.lesson_path === travelPlanLesson.lesson).map(row => row.student_id)
+      : []);
   }
   async function mountAssignedTravelPlan() {
     const link = document.querySelector('.lesson-card-link');
