@@ -1654,11 +1654,11 @@
           }
           const rpc = legacyTeacherCourses.has(course) ? 'gostudy_legacy_teacher_view' : 'gostudy_' + course + '_teacher_view';
           const body = legacyTeacherCourses.has(course) ? {p_course:course} : {};
-          const [response,travelPlan] = await Promise.all([
-            request('/rest/v1/rpc/'+rpc, {method:'POST',body}, access),
-            course === 'travel_a2' ? assignedTravelPlanStudents(access, {teacher_id:'eq.'+session.user.id}).catch(() => null) : null,
-          ]);
+          const response = await request('/rest/v1/rpc/'+rpc, {method:'POST',body}, access);
           if (!response.ok || !Array.isArray(response.data)) throw new Error(label);
+          const travelPlan = course === 'travel_a2' && response.data.length
+            ? await assignedTravelPlanStudents(access, {teacher_id:'eq.'+session.user.id}).catch(() => null)
+            : null;
           rosterByCourse.set(course, response.data.map(row => ({
             ...row,course,selection:course+':'+row.id,
             travelPlanAssigned:travelPlan?.has(row.id) || undefined,
