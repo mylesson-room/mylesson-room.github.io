@@ -389,29 +389,30 @@
     localStorage.setItem(studentSessionKey,JSON.stringify(session));
   }
 
+  const destinations = new Map([
+    ['business-ai-finance', {name:'AI in Finance · B2',path:'student-business-ai-finance.html'}],
+    ['engineering-c1', {name:'Engineering English · C1',path:'student-engineering-c1.html'}],
+    ['general-english-b2', {name:'General English B2',path:'student-general-english-b2.html',keys:generalB2Keys}],
+    ['sports-b2', {name:'World Football Academies · B2',path:'student-sports-b2.html',keys:sportsB2Keys}],
+    [storiesCourse, {name:'General English B1',path:'student-general-english-b1-stories.html',keys:storiesKeys}],
+    [generalB1Course, {name:'General English B1',path:'student-general-english-b1.html',keys:generalB1Keys}],
+    ['country-house', {name:'Country House · A2',path:'student-country-house.html',keys:countryHouseKeys}],
+    ['business-ai', {name:'Business AI · B2–C1',path:'student-business-ai.html',keys:businessAIKeys}],
+    ['travel-b2', {name:'Travel B2',path:'student-travel-b2.html',keys:travelB2Keys}],
+    ['art-b1', {name:'Art & Mosaics · B1',path:'student-art-b1.html'}],
+    ['ielts-reading', {name:'IELTS Reading',path:'student-ielts-reading.html'}],
+    ['english-placement', {name:'English Placement Test',path:'student-english-placement.html'}],
+    ['sweden-a2', {name:'Sweden · A2',path:'student-sweden.html'}],
+    ['travel-a2', {name: 'Travel A2+', path: 'student-travel-a2.html', keys: travelA2Keys}],
+    ['finance-b1', {name: 'Finance B1', path: 'student-finance-b1.html', keys: financeKeys}],
+    ['tiktok-a2', {name: 'TikTok A2', path: 'student-tiktok-a2.html', keys: tiktokKeys}],
+    ['feed-b2', {name: 'Feed B2', path: 'student-feed-b2.html', keys: feedKeys}],
+    ['first-sales', {name: 'First Sales C1', path: 'student-first-sales.html', keys: salesKeys}],
+    ['pharma-c1', {name: 'Pharma C1', path: 'student-pharma.html', keys: pharmaKeys}],
+    ['teacher', {name: 'Кабинет преподавателя', path: 'gostudy-teacher.html'}],
+  ]);
+
   function mountUnifiedAccount() {
-    const destinations = new Map([
-      ['business-ai-finance', {name:'AI in Finance · B2',path:'student-business-ai-finance.html'}],
-      ['engineering-c1', {name:'Engineering English · C1',path:'student-engineering-c1.html'}],
-      ['general-english-b2', {name:'General English B2',path:'student-general-english-b2.html',keys:generalB2Keys}],
-      ['sports-b2', {name:'World Football Academies · B2',path:'student-sports-b2.html',keys:sportsB2Keys}],
-      [storiesCourse, {name:'General English B1',path:'student-general-english-b1-stories.html',keys:storiesKeys}],
-      [generalB1Course, {name:'General English B1',path:'student-general-english-b1.html',keys:generalB1Keys}],
-      ['country-house', {name:'Country House · A2',path:'student-country-house.html',keys:countryHouseKeys}],
-      ['business-ai', {name:'Business AI · B2–C1',path:'student-business-ai.html',keys:businessAIKeys}],
-      ['travel-b2', {name:'Travel B2',path:'student-travel-b2.html',keys:travelB2Keys}],
-      ['art-b1', {name:'Art & Mosaics · B1',path:'student-art-b1.html'}],
-      ['ielts-reading', {name:'IELTS Reading',path:'student-ielts-reading.html'}],
-      ['english-placement', {name:'English Placement Test',path:'student-english-placement.html'}],
-      ['sweden-a2', {name:'Sweden · A2',path:'student-sweden.html'}],
-      ['travel-a2', {name: 'Travel A2+', path: 'student-travel-a2.html', keys: travelA2Keys}],
-      ['finance-b1', {name: 'Finance B1', path: 'student-finance-b1.html', keys: financeKeys}],
-      ['tiktok-a2', {name: 'TikTok A2', path: 'student-tiktok-a2.html', keys: tiktokKeys}],
-      ['feed-b2', {name: 'Feed B2', path: 'student-feed-b2.html', keys: feedKeys}],
-      ['first-sales', {name: 'First Sales C1', path: 'student-first-sales.html', keys: salesKeys}],
-      ['pharma-c1', {name: 'Pharma C1', path: 'student-pharma.html', keys: pharmaKeys}],
-      ['teacher', {name: 'Кабинет преподавателя', path: 'gostudy-teacher.html'}],
-    ]);
     const form = document.getElementById('unified-login');
     const dashboard = document.getElementById('unified-dashboard');
     const email = document.getElementById('unified-email');
@@ -1424,6 +1425,46 @@
     const homeworkLink = document.getElementById('teacher-current-homework');
     const homeworkEmpty = document.getElementById('teacher-homework-empty');
     const homeworkAnswers = document.getElementById('teacher-homework-answers');
+    const homeworkTitle = document.getElementById('teacher-homework-title');
+    const cabinetSettings = new Map();
+    let homeworkRenderId = 0;
+
+    function loadCabinetSettings(path) {
+      if (!cabinetSettings.has(path)) {
+        const pending = fetch(path).then(response => {
+          if (!response.ok) throw Error('Не удалось прочитать кабинет ученика.');
+          return response.text();
+        }).then(html => {
+          const cabinet = new DOMParser().parseFromString(html, 'text/html');
+          return json(cabinet.getElementById('cabinet-settings')?.textContent);
+        }).catch(error => {
+          cabinetSettings.delete(path);
+          throw error;
+        });
+        cabinetSettings.set(path, pending);
+      }
+      return cabinetSettings.get(path);
+    }
+
+    function showHomework(selection, path, title) {
+      if (studentPicker.value !== selection) return;
+      const student = students.find(row => row.selection === selection);
+      const href = student && path ? classroomLink(path, student.id) : null;
+      const links = [homeworkLink, document.querySelector('[data-teacher-homework-link]')].filter(Boolean);
+      for (const link of links) {
+        if (href && link.getAttribute('href') !== href) link.href = href;
+        if (!href) link.removeAttribute('href');
+        link.hidden = !href;
+      }
+      if (homeworkTitle) {
+        if (homeworkTitle.textContent !== (title || '')) homeworkTitle.textContent = title || '';
+        homeworkTitle.hidden = !href || !title;
+      }
+      homeworkEmpty.textContent = 'Домашняя работа пока не назначена.';
+      homeworkEmpty.hidden = !!href;
+    }
+
+    window.GoStudyTeacherAuth.showHomework = showHomework;
     const tabs = [...profile.querySelectorAll('[role="tab"]')];
     const roster = document.getElementById('teacher-roster');
     const mobilePicker = document.getElementById('teacher-mobile-picker');
@@ -1475,8 +1516,8 @@
 
     function activeCatalog(student) {
       const catalog = teacherCatalog[student.course];
-      if (!student.travelPlanAssigned) return catalog;
-      return {...catalog,lessons:[...catalog.lessons,travelPlanLesson]};
+      const assigned = student.travelPlanAssigned ? travelPlanLesson : student.swedenLesson;
+      return assigned ? {...catalog,lessons:[...catalog.lessons,assigned]} : catalog;
     }
 
     function renderStudentList() {
@@ -1560,19 +1601,32 @@
         link.href = classroomLink(lesson.lesson,student.id);
         link.textContent = 'Урок '+(lesson.number || catalog.lessons.length)+' · '+lesson.title;
         row.append(link);
-        if (lesson.homework) {
-          const homework = document.createElement('a');
-          homework.href = classroomLink(lesson.homework,student.id);
-          homework.textContent = 'Домашнее задание';
-          row.append(homework);
-        }
+        const homework = document.createElement('a');
+        homework.dataset.teacherHomeworkLink = '';
+        homework.textContent = 'Домашнее задание';
+        homework.hidden = true;
+        row.append(homework);
         return row;
       }));
       const active = catalog?.lessons.at(-1);
-      homeworkLink.hidden = !active?.homework;
-      homeworkEmpty.hidden = !homeworkLink.hidden;
-      if (active?.homework) homeworkLink.href = classroomLink(active.homework, student.id);
-      else homeworkLink.removeAttribute('href');
+      const renderId = ++homeworkRenderId;
+      const destination = student && destinations.get(student.course.replaceAll('_','-'));
+      const hasLessonSelection = student?.course === financeCourse || student?.course === 'art_b1';
+      const showDefault = () => showHomework(student?.selection || '', active?.homework, active?.homeworkTitle || active?.title);
+      if (!destination || student.travelPlanAssigned || student.swedenLesson || hasLessonSelection) {
+        showDefault();
+      } else {
+        const selection = student.selection;
+        showHomework(selection, null);
+        homeworkEmpty.textContent = 'Проверяем домашнюю работу…';
+        loadCabinetSettings(destination.path).then(settings => {
+          if (homeworkRenderId !== renderId) return;
+          if (!settings || typeof settings.homework !== 'string') return showDefault();
+          showHomework(selection, settings.homework, settings.homeworkTitle || settings.title);
+        }).catch(() => {
+          if (homeworkRenderId === renderId && studentPicker.value === selection) homeworkEmpty.textContent = 'Не удалось проверить домашнюю работу. Обновите страницу.';
+        });
+      }
       const current = document.getElementById('teacher-current-lesson');
       if (current) {
         current.replaceChildren();
@@ -1678,9 +1732,20 @@
           const travelPlan = course === 'travel_a2' && response.data.length
             ? await assignedTravelPlanStudents(access, {teacher_id:'eq.'+session.user.id}).catch(() => null)
             : null;
+          let swedenAssignments;
+          if (course === 'sweden_a2' && response.data.length) {
+            const query = new URLSearchParams({select:'student_id,lesson_path',teacher_id:'eq.'+session.user.id});
+            const selection = await request('/rest/v1/gostudy_sweden_lesson_selection?'+query, {}, access);
+            if (selection.ok && Array.isArray(selection.data)) {
+              swedenAssignments = new Set(selection.data.filter(row=>row.lesson_path === 'sweden-a2-03.html').map(row=>row.student_id));
+            }
+          }
           rosterByCourse.set(course, response.data.map(row => ({
             ...row,course,selection:course+':'+row.id,
             travelPlanAssigned:travelPlan?.has(row.id) || undefined,
+            swedenLesson:swedenAssignments?.has(row.id) ? {
+              number:3,title:'A Day Trip from Stockholm',lesson:'sweden-a2-03.html',homework:'sweden-a2-03-homework.html'
+            } : undefined,
           })));
         })]);
         const roster = Array.from(courses.keys()).flatMap(course => (rosterByCourse.get(course) || []).map(row => ({...row,email:row.email || studentEmails.get(row.id)})));

@@ -73,14 +73,7 @@ function reflect(){
    const actions=panel.querySelectorAll('a');
    for(const action of actions)action.href=link(action.textContent.includes('Домашнее')?item.homework:current);
   }
-  const homework=document.querySelector('#teacher-current-homework');
-  if(homework){
-   const href=item.homework ? link(item.homework) : null;
-   if(href && homework.getAttribute('href')!==href)homework.href=href;
-   if(!href)homework.removeAttribute('href');
-   homework.hidden=!href;
-   document.querySelector('#teacher-homework-empty').hidden=!!href;
-  }
+  auth()?.showHomework?.(picker.value,item.homework,item.homeworkTitle || item.title);
  }else if(spec.id==='michael'){
   const assignment=document.getElementById('michael-lesson-assignment'),dashboard=document.querySelector('#teacher-dashboard');
   if(assignment&&dashboard&&assignment.parentNode!==dashboard)dashboard.prepend(assignment);
