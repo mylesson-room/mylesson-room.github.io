@@ -93,7 +93,7 @@
   const previewRecords = classroomStudent === null ? null : new Map();
   const classroomPages = new Map(Object.entries(classroomCatalog).flatMap(([course, spec]) =>
     spec.lessons.flatMap(lesson => [[lesson.lesson.split('?')[0], {course, key:lesson.lessonKey}], ...(lesson.homework && lesson.homeworkKey ? [[lesson.homework.split(/[?#]/)[0], {course, key:lesson.homeworkKey}]] : [])])));
-  const travelPlanLesson = {title:'A Change of Plan',lesson:'travel-a2-change-of-plan.html'};
+  const travelPlanLesson = {title:'A Change of Plan',lesson:'travel-a2-change-of-plan.html',homework:'travel-a2-change-of-plan-homework.html',homeworkTitle:'A Rainy Sunday'};
   async function assignedTravelPlanStudents(access, memberFilter) {
     const query = new URLSearchParams({
       select:'student_id,lesson_path',
@@ -115,6 +115,25 @@
     link.href = travelPlanLesson.lesson;
     link.setAttribute('aria-label','Открыть урок '+travelPlanLesson.title);
     link.querySelector('h2').textContent = travelPlanLesson.title;
+    const placeholder = document.querySelector('#assignment.homework--unavailable');
+    if (!placeholder) return;
+    const homework = document.createElement('a');
+    homework.id = 'assignment';
+    homework.className = 'card homework homework-link';
+    homework.href = travelPlanLesson.homework;
+    homework.setAttribute('aria-label','Открыть домашнее задание');
+    const heading = placeholder.querySelector('h2').cloneNode(true);
+    const subject = document.createElement('p');
+    subject.className = 'homework-subject';
+    subject.textContent = travelPlanLesson.homeworkTitle;
+    const duration = document.createElement('small');
+    duration.textContent = '15 минут';
+    const arrow = document.createElement('span');
+    arrow.className = 'tile-arrow';
+    arrow.setAttribute('aria-hidden','true');
+    arrow.textContent = '›';
+    homework.append(heading,subject,duration,arrow);
+    placeholder.replaceWith(homework);
   }
   function classroomLink(path, student) {
     const url = new URL(path, location.href);
