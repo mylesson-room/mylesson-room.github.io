@@ -147,17 +147,32 @@
   const teacherPage = currentPage === 'gostudy-teacher.html';
   const teacherContext = teacherPage || classroomStudent !== null;
   const studentSessionKey = 'gostudy-student-session-v1';
-  const rememberedKey = teacherContext ? teacherSessionKey : studentSessionKey;
-  function savedSession() {
+  const unifiedLoginPage = currentPage === 'login.html';
+  let rememberedKey = teacherContext ? teacherSessionKey : studentSessionKey;
+  function savedSession(key = rememberedKey) {
     try {
-      const value = json(localStorage.getItem(rememberedKey));
+      const value = json(localStorage.getItem(key));
       return value?.user?.id && value.access_token && value.refresh_token ? value : null;
     } catch { return null; }
   }
   function readSession() {
     try {
       const value = json(sessionStorage.getItem(authKey));
-      return (teacherContext ? savedSession() : null) || (value?.user?.id && value.access_token ? value : null) || savedSession();
+      const tabSession = value?.user?.id && value.access_token ? value : null;
+      if (unifiedLoginPage) {
+        const teacher = savedSession(teacherSessionKey);
+        const student = savedSession(studentSessionKey);
+        if (tabSession) {
+          if (teacher?.user.id === tabSession.user.id) rememberedKey = teacherSessionKey;
+          return tabSession;
+        }
+        if (teacher && (!student || teacher.expires_at >= student.expires_at)) {
+          rememberedKey = teacherSessionKey;
+          return teacher;
+        }
+        return student;
+      }
+      return (teacherContext ? savedSession() : null) || tabSession || savedSession();
     } catch { return null; }
   }
   let session = readSession();
@@ -437,8 +452,8 @@
         await pull(await token());
         if (importLocal) await importLocalProgress();
       }
-      if (destination.path === 'gostudy-teacher.html') localStorage.setItem(teacherSessionKey,JSON.stringify(session));
-      else localStorage.setItem(studentSessionKey,JSON.stringify(session));
+      rememberedKey = destination.path === 'gostudy-teacher.html' ? teacherSessionKey : studentSessionKey;
+      localStorage.setItem(rememberedKey, JSON.stringify(session));
       location.assign(destination.path);
     }
 
@@ -474,7 +489,8 @@
       const options = [...new Set(response.data.map(row => row.course === 'teacher-assigned' ? 'teacher' : row.course))]
         .map(course => destinations.get(course)).filter(Boolean);
       if (!options.length && session.user.app_metadata?.gostudy_without_course === true) {
-        localStorage.setItem(studentSessionKey,JSON.stringify(session));
+        rememberedKey = studentSessionKey;
+        localStorage.setItem(rememberedKey, JSON.stringify(session));
         document.title = 'Личный кабинет · GoStudy';
         document.getElementById('unified-title').textContent = 'Личный кабинет';
         document.getElementById('unified-description').textContent = 'Преподаватель пока не назначил курс.';
