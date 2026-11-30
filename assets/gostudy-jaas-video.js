@@ -117,14 +117,20 @@
   }
   let audioAvailable = true;
   let micPending = false;
+  function setAudioMuted(muted) {
+    if (typeof muted !== 'boolean') return;
+    audioMuted = muted;
+    if (!muted) {
+      audioAvailable = true;
+      clearMicWarning();
+    }
+    updateMedia();
+  }
   async function readActualAudio(instance = api) {
     if (!instance || instance !== api || typeof instance.isAudioMuted !== 'function') return;
     try {
       const muted = await instance.isAudioMuted();
-      if (instance === api && typeof muted === 'boolean') {
-        audioMuted = muted;
-        updateMedia();
-      }
+      if (instance === api) setAudioMuted(muted);
     } catch {}
   }
   function updateMedia() {
@@ -243,7 +249,11 @@
   // Video authorization lives in the Supabase token endpoint, not in the
   // independent live-chat transport. Never silently disable the button.
   const hasSession = () => Boolean(getAuth()?.userId());
-  const status = (text) => {
+  let callStatus = message.textContent;
+  let micWarning = null;
+  const status = (text, warning = null) => {
+    micWarning = warning;
+    if (!warning) callStatus = text;
     state.textContent = text;
     message.textContent = text;
     // Keep the reference layout clean, but never hide an authentication,
@@ -251,6 +261,9 @@
     workspace.classList.toggle('jaas-status-alert',
       /ошиб|не удалось|нет доступа|не назначена|войдите|истекла|неверн|недоступен|не поддерживается|проверьте|не пройдена/i.test(text));
   };
+  function clearMicWarning() {
+    if (micWarning) status(callStatus);
+  }
   function sync() {
     connect.disabled = busy || Boolean(api);
     connect.title = busy ? 'Подключаемся…' : 'Включить видеосвязь';
@@ -469,17 +482,19 @@
           try { api?.executeCommand?.('toggleTileView'); } catch {}
         }
       });
-      api.addEventListener('audioMuteStatusChanged', event => {
-        if (typeof event?.muted === 'boolean') audioMuted = event.muted;
-        updateMedia();
-      });
+      api.addEventListener('audioMuteStatusChanged', event => setAudioMuted(event?.muted));
       api.addEventListener('audioAvailabilityChanged', event => {
-        audioAvailable = event?.available !== false;
-        if (!audioAvailable) status('Микрофон недоступен. Проверьте разрешение браузера и выбранный микрофон в настройках устройства.');
+        if (typeof event?.available !== 'boolean') return;
+        audioAvailable = event.available;
+        if (!audioAvailable) {
+          status('Микрофон недоступен. Проверьте разрешение браузера и выбранный микрофон в настройках устройства.', 'availability');
+        } else if (micWarning === 'availability') {
+          clearMicWarning();
+        }
         void readActualAudio(api);
       });
       api.addEventListener('micError', () => {
-        status('Не удалось получить звук с микрофона. Проверьте разрешение браузера и настройки звука.');
+        status('Не удалось получить звук с микрофона. Проверьте разрешение браузера и настройки звука.', 'activation');
         void readActualAudio(api);
       });
       api.addEventListener('videoMuteStatusChanged', event => {
@@ -520,9 +535,9 @@
       await new Promise(resolve => setTimeout(resolve, 1200));
       if (instance !== api) return;
       await readActualAudio(instance);
-      if (wasMuted && audioMuted) status('Микрофон остался выключен. Проверьте разрешение и попробуйте кнопку микрофона внутри видеозвонка.');
-      else if (!audioAvailable) status('Микрофон недоступен. Проверьте выбранное устройство.');
-    } catch { status('Не получилось переключить микрофон. Проверьте разрешения браузера.'); }
+      if (wasMuted && audioMuted) status('Микрофон остался выключен. Проверьте разрешение и попробуйте кнопку микрофона внутри видеозвонка.', 'activation');
+      else if (!audioAvailable) status('Микрофон недоступен. Проверьте выбранное устройство.', 'availability');
+    } catch { status('Не получилось переключить микрофон. Проверьте разрешения браузера.', 'activation'); }
     finally {
       if (instance === api) { micPending = false; updateMedia(); }
     }
