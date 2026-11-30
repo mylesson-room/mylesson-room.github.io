@@ -1374,6 +1374,12 @@
     const financeCourse = 'business_ai_finance';
     const generalB2 = 'general_english_b2';
     const placement = 'english_placement';
+    const apartmentLesson = {
+      number:2, title:'How to Book an Apartment', lesson:'alla-apartment-a2-02.html',
+      lessonKey:'gostudy-alla-apartment-a2-20261129-v1',
+      homework:'my-trip-to-vietnam-a2-homework.html', homeworkTitle:'My Trip to Vietnam',
+      homeworkKey:'gostudy-vietnam-a2-homework-20261118-v1',
+    };
     const financeLesson = 'business-ai-finance-b2-02.html';
     const legacyTeacherCourses = new Set(['art_b1','ielts_reading','sweden_a2']);
     const teacherCatalog = {...classroomCatalog,
@@ -1532,7 +1538,7 @@
 
     function activeCatalog(student) {
       const catalog = teacherCatalog[student.course];
-      const assigned = student.travelPlanAssigned ? travelPlanLesson : student.swedenLesson;
+      const assigned = student.travelPlanAssigned ? travelPlanLesson : student.swedenLesson || student.placementLesson;
       return assigned ? {...catalog,lessons:[...catalog.lessons,assigned]} : catalog;
     }
 
@@ -1736,8 +1742,13 @@
             else query.set('teacher_id','eq.'+session.user.id);
             const response = await request('/rest/v1/gostudy_classroom_rooms?'+query, {}, access);
             if (!response.ok || !Array.isArray(response.data)) throw new Error(label);
+            const published = course === placement && response.data.length
+              ? await request('/rest/v1/gostudy_private_lessons?select=student_id&slug=eq.alla-apartment-a2-02&published=eq.true', {}, access).catch(() => null)
+              : null;
+            const apartmentStudent = published?.ok && published.data?.[0]?.student_id;
             rosterByCourse.set(course,response.data.map(row=>({
               id:row.student_id,label:row.student_label,course,selection:course+':'+row.student_id,
+              placementLesson:row.student_id === apartmentStudent ? apartmentLesson : undefined,
             })));
             return;
           }

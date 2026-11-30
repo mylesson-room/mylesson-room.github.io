@@ -19,8 +19,30 @@
     const message=document.getElementById('vietnam-loading');
     if(message){message.hidden=false;message.textContent='Открываем материалы…';}
     try {
-      const raw=document.getElementById('vietnam-content');
-      const payload=JSON.parse(raw.textContent);
+      const slug = body.dataset.privateLesson;
+      let payload;
+      if (slug) {
+        const query = new URLSearchParams({
+          select:'lesson_payload', slug:'eq.'+slug, student_id:'eq.'+room.student, published:'eq.true'
+        });
+        const result = await auth.request('/rest/v1/gostudy_private_lessons?'+query);
+        const stored = result.ok && result.data?.[0]?.lesson_payload;
+        if (!stored?.steps?.length) throw new Error('Материалы урока недоступны.');
+        const {media, ...content} = stored;
+        const mediaUrls = Object.fromEntries(Object.entries(media || {}).map(([name, asset]) => {
+          const bytes = Uint8Array.from(atob(asset.base64), character => character.charCodeAt(0));
+          return [name, URL.createObjectURL(new Blob([bytes], {type:asset.type}))];
+        }));
+        payload = {...content, steps:content.steps.map(step => ({
+          ...step,
+          html:step.html.replace(/src="assets\/alla-apartment-a2\/([^"]+)"/g, (attribute, name) => {
+            if (!mediaUrls[name]) throw new Error('Отсутствует файл урока.');
+            return 'src="'+mediaUrls[name]+'"';
+          })
+        }))};
+      } else {
+        payload = JSON.parse(document.getElementById('vietnam-content').textContent);
+      }
       const isTeacher=auth.userId()===room.teacher;
       const config=document.createElement('script');
       config.id='lesson-data';config.type='application/json';

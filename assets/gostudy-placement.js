@@ -146,6 +146,19 @@
       document.addEventListener('finance-ready', refresh);
       document.addEventListener('finance-word', refresh);
       await loadScript('assets/gostudy-finance-live.js?v=shared-teachers');
+      const next = JSON.parse($('#cabinet-settings').textContent).nextPrivateLesson;
+      if (next) {
+        const query = new URLSearchParams({
+          select:'slug', slug:'eq.'+next.slug, student_id:'eq.'+privateRoom.student, published:'eq.true'
+        });
+        const result = await auth.request('/rest/v1/gostudy_private_lessons?'+query);
+        if (result.ok && result.data?.[0]?.slug === next.slug) {
+          const card = $('.lesson-card-link');
+          card.href = next.slug+'.html';
+          card.querySelector('h2').textContent = next.title;
+          card.setAttribute('aria-label', 'Открыть урок · '+next.title);
+        }
+      }
       return;
     }
 
