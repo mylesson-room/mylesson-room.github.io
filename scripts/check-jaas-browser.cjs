@@ -221,18 +221,33 @@ async function exercise(browser, origin, opts) {
         await page.getByRole('button',{name:'Оставить в мини-окне: Вы'}).tap();
         assert.equal(await page.evaluate(() => window.__jitsiPinned),'my-video','Tapping self must select the local tile');
         assert.equal(await page.locator('.jaas-compact').count(),1,'Selecting a video must collapse the panel');
-        const grip=await page.locator('.jaas-mobile-grip').boundingBox();
-        const y=grip.y+grip.height/2;
-        const x=grip.x+grip.width/2;
-        const top=(await floating.boundingBox()).y;
-        assert.equal(await page.evaluate(({x,y}) =>
-          document.elementFromPoint(x,y)?.classList.contains('jaas-mobile-grip'),{x,y}),true,'Grip must be tappable');
         const touch = await context.newCDPSession(page);
-        await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
-        for (const offset of [30,60,90,120,150])
-          await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y+offset}]});
-        await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-        assert.ok((await floating.boundingBox()).y>=top+140,'Dragging must move the panel vertically');
+        const dragTo = async (x, y, endX, endY) => {
+          await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+          for (const progress of [.2,.4,.6,.8,1])
+            await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{
+              x:x+(endX-x)*progress, y:y+(endY-y)*progress
+            }]});
+          await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+        };
+        const surface = page.getByRole('button',{name:'Показать обоих участников'});
+        const rect = await surface.boundingBox();
+        const beforeDrag = await floating.boundingBox();
+        const x = rect.x + rect.width/2;
+        const y = rect.y + rect.height/2;
+        await dragTo(x,y,x-180,y+150);
+        const moved = await floating.boundingBox();
+        assert.ok(moved.x <= beforeDrag.x-170 && moved.y >= beforeDrag.y+140,'Drag from the video must move horizontally and vertically');
+        assert.equal(await page.locator('.jaas-compact').count(),1,'Dragging must not expand the video');
+        const grip = await page.locator('.jaas-mobile-grip').boundingBox();
+        await dragTo(grip.x+grip.width/2,grip.y+grip.height/2,1,1);
+        const corner = await floating.boundingBox();
+        assert.ok(corner.x >= 7 && corner.x <= 9 && corner.y >= 7 && corner.y <= 9,'The panel stays inside the top-left screen bounds');
+        await surface.tap();
+        assert.equal(await page.locator('.jaas-compact').count(),0,'A tap after dragging still expands');
+        await page.getByRole('button',{name:'Оставить в мини-окне: Вы'}).tap();
+        const restored = await floating.boundingBox();
+        assert.ok(Math.abs(restored.x-corner.x) <= 1 && Math.abs(restored.y-corner.y) <= 1,'Collapsing restores the previous compact position');
         assert.equal(await page.evaluate(() => window.__savedJitsiIframe === document.querySelector('.jaas-frame iframe')),true);
       }
       await endCall.click();

@@ -145,7 +145,9 @@
   let selfId = null;
   let selectedId = null;
   let panelTop = null;
+  let miniPosition = null;
   let drag = null;
+  let suppressDragClick = false;
   const grip = document.createElement('div');
   grip.className = 'jaas-mobile-grip';
   grip.setAttribute('aria-hidden', 'true');
@@ -153,14 +155,36 @@
   tileTargets.className = 'jaas-mobile-targets';
   if (mobilePanel) workspace.prepend(grip);
 
-  function positionPanel(top) {
+  function positionPanel(top, left) {
     if (!mobilePanel || !mobile() || !api) return;
     const viewport = window.visualViewport;
-    const min = (viewport?.offsetTop || 0) + 8;
-    const max = (viewport?.height || innerHeight) + min - workspace.offsetHeight - 16;
-    panelTop = Math.round(Math.min(Math.max(min, top), Math.max(min, max)));
-    workspace.style.setProperty('--jaas-panel-top', panelTop + 'px');
+    const width = viewport?.width || window.innerWidth;
+    const height = viewport?.height || window.innerHeight;
+    const minTop = (viewport?.offsetTop || 0) + 8;
+    const minLeft = (viewport?.offsetLeft || 0) + 8;
+    const clamp = (value, min, max) => Math.round(Math.min(Math.max(min, value), Math.max(min, max)));
+    const y = clamp(top, minTop, minTop + height - workspace.offsetHeight - 16);
+    workspace.style.setProperty('--jaas-panel-top', y + 'px');
+    if (compact) {
+      const x = clamp(left, minLeft, minLeft + width - workspace.offsetWidth - 16);
+      miniPosition = {top: y, left: x};
+      workspace.style.setProperty('--jaas-panel-left', x + 'px');
+    } else {
+      panelTop = y;
+    }
   }
+
+  function restorePanelPosition() {
+    if (!mobilePanel || !mobile()) return;
+    if (compact && miniPosition) {
+      positionPanel(miniPosition.top, miniPosition.left);
+    } else if (!compact && panelTop !== null) {
+      positionPanel(panelTop);
+    } else {
+      workspace.style.removeProperty('--jaas-panel-top');
+    }
+  }
+
   function setCompact(next) {
     compact = Boolean(next);
     workspace.classList.toggle('jaas-compact', compact);
@@ -176,7 +200,7 @@
       }
       drawTileTargets();
     }
-    if (panelTop !== null) positionPanel(panelTop);
+    restorePanelPosition();
   }
   function drawTileTargets() {
     if (!frame || !mobilePanel || !meeting) return;
@@ -202,20 +226,40 @@
     }
   }
   if (mobilePanel) {
-    grip.addEventListener('pointerdown', event => {
-      if (!mobile() || event.button !== 0) return;
-      drag = {id:event.pointerId, y:event.clientY, top:workspace.getBoundingClientRect().top};
-      grip.setPointerCapture(event.pointerId);
+    workspace.addEventListener('pointerdown', event => {
+      if (!mobile() || !api || drag || event.button !== 0) return;
+      suppressDragClick = false;
+      if (!(compact && meeting) && !grip.contains(event.target)) return;
+      const {left, top} = workspace.getBoundingClientRect();
+      drag = {id: event.pointerId, x: event.clientX, y: event.clientY, left, top, compact, moved: false};
     });
-    grip.addEventListener('pointermove', event => {
-      if (drag?.id === event.pointerId) positionPanel(drag.top + event.clientY - drag.y);
+    workspace.addEventListener('pointermove', event => {
+      if (drag?.id !== event.pointerId || drag.compact !== compact) return;
+      const dx = compact ? event.clientX - drag.x : 0;
+      const dy = event.clientY - drag.y;
+      if (!drag.moved) {
+        if (Math.hypot(dx, dy) < 7) return;
+        drag.moved = suppressDragClick = true;
+        workspace.setPointerCapture(event.pointerId);
+      }
+      positionPanel(drag.top + dy, drag.left + dx);
     });
-    for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-      grip.addEventListener(event, () => { drag = null; });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      workspace.addEventListener(type, event => {
+        // Capture switching from the touched child to the panel also bubbles
+        // a lostpointercapture event. Only the panel's own loss ends the drag.
+        if (type === 'lostpointercapture' && event.target !== workspace) return;
+        if (drag?.id === event.pointerId) drag = null;
+      });
     }
-    window.visualViewport?.addEventListener('resize', () => {
-      if (panelTop !== null) positionPanel(panelTop);
-    });
+    workspace.addEventListener('click', event => {
+      if (!suppressDragClick || event.detail === 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      suppressDragClick = false;
+    }, true);
+    window.visualViewport?.addEventListener('resize', restorePanelPosition);
+    window.visualViewport?.addEventListener('scroll', restorePanelPosition);
     window.addEventListener('resize', () => {
       if (api && meeting) {
         if (mobile()) setCompact(compact);
@@ -286,9 +330,11 @@
     meeting = false;
     if (mobilePanel) {
       participants.clear();
-      selfId = selectedId = panelTop = drag = null;
+      selfId = selectedId = panelTop = miniPosition = drag = null;
+      suppressDragClick = false;
       tileTargets.replaceChildren();
       workspace.style.removeProperty('--jaas-panel-top');
+      workspace.style.removeProperty('--jaas-panel-left');
       workspace.classList.remove('jaas-mobile-ready');
     }
     audioMuted = true;
