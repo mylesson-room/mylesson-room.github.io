@@ -9,7 +9,7 @@
 </header>
 <main id="main">
 
-<div class="hello"><h1>Хев а найс дей!</h1></div>
+<div class="hello"><h1 lang="en">Hi!</h1></div>
 <div class="cards">
 %%HOMEWORK_CARD%%
 <a class="card lesson-card lesson-card-link" href="%%LESSON%%" aria-label="%%LESSON_LABEL%%"><small>Текущий урок · %%COURSE%%</small><h2>%%TITLE%%</h2><span class="lesson-date">%%LESSON_NOTE%%</span><span class="tile-arrow" aria-hidden="true">›</span></a>
@@ -78,6 +78,52 @@
     const card=document.querySelector('#practiceCard');
     if(card)card.setAttribute('aria-label','Словарь и тренировка слов — открыть список слов');
   }
+  const greeting = document.querySelector('.hello h1');
+  const cyrillic = {
+    а:'a', б:'b', в:'v', г:'g', д:'d', е:'e', ё:'yo', ж:'zh', з:'z', и:'i',
+    й:'y', к:'k', л:'l', м:'m', н:'n', о:'o', п:'p', р:'r', с:'s', т:'t',
+    у:'u', ф:'f', х:'kh', ц:'ts', ч:'ch', ш:'sh', щ:'shch', ъ:'', ы:'y',
+    ь:'', э:'e', ю:'yu', я:'ya',
+  };
+  function latinFirstName(value) {
+    if (typeof value !== 'string') return '';
+    const name = value.trim();
+    if (!/^[A-Za-zÀ-ÖØ-öø-ÿА-Яа-яЁё'’ -]+$/.test(name) ||
+        /^(ученик|ученица|student|пользователь|user|unknown)$/i.test(name)) return '';
+    return name.split(/ +/, 1)[0].replace(/[А-Яа-яЁё]/g, letter => {
+      const lower = letter.toLowerCase();
+      const latin = cyrillic[lower];
+      return letter === lower ? latin : latin.charAt(0).toUpperCase() + latin.slice(1);
+    });
+  }
+
+  let profileName = '';
+  let roomName = '';
+  const configuredName = latinFirstName(settings.student);
+  function renderGreeting() {
+    const name = profileName || roomName || configuredName;
+    greeting.textContent = name ? 'Hi, ' + name + '!' : 'Hi!';
+  }
+  function useProfile(metadata) {
+    profileName = [metadata?.given_name, metadata?.first_name, metadata?.display_name, metadata?.full_name, metadata?.name]
+      .map(latinFirstName).find(Boolean) || '';
+    renderGreeting();
+  }
+  const readProfile = () => useProfile(
+    (window.GoStudyPrivateAccess?.getUser?.() || window.GoStudyFinanceAuth?.getUser?.())?.user_metadata
+  );
+  document.addEventListener('DOMContentLoaded', readProfile, {once:true});
+  document.addEventListener('gostudy-private-authorized', readProfile);
+  document.addEventListener('gostudy-private-signed-out', () => {
+    profileName = roomName = '';
+    renderGreeting();
+  });
+  document.addEventListener('gostudy-cabinet-profile', event => useProfile(event.detail));
+  document.addEventListener('finance-ready', event => {
+    roomName = latinFirstName(event.detail?.student_label);
+    renderGreeting();
+  });
+  renderGreeting();
   const avatar = document.querySelector('.avatar');
   if (settings.student) avatar.textContent = settings.student[0];
 })();

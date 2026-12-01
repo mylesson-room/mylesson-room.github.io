@@ -286,12 +286,12 @@
   }
 
   if (document.body?.hasAttribute('data-finance-live')) {
-    window.GoStudyFinanceAuth = {token, request, userId: () => session?.user?.id, classroomStudent};
+    window.GoStudyFinanceAuth = {token, request, userId: () => session?.user?.id, getUser: () => session?.user, classroomStudent};
     if (!document.body.hasAttribute("data-preserve-workbook-progress")) return;
   }
   if (currentPage === 'student-travel-a2.html' && session && window.GoStudyWordActions) {
     const lesson = classroomCatalog.travel_a2.lessons.at(-1).lesson;
-    window.GoStudyFinanceAuth = {token, request, userId: () => session?.user?.id, classroomStudent};
+    window.GoStudyFinanceAuth = {token, request, userId: () => session?.user?.id, getUser: () => session?.user, classroomStudent};
     GoStudyWordActions.connectCabinet('travel-a2',lesson);
   }
   async function push(key, accessToken) {
@@ -714,7 +714,8 @@
           script.src=src;script.onload=resolve;script.onerror=()=>reject(Error('Не удалось загрузить кабинет. Обновите страницу.'));
           document.body.append(script);
         });
-        await loadScript('assets/gostudy-v1-cabinet.js?v=b1-unified-20261120');
+        await loadScript('assets/gostudy-v1-cabinet.js?v=cabinet-greeting');
+        document.dispatchEvent(new CustomEvent('gostudy-cabinet-profile', {detail:session?.user?.user_metadata}));
         status.hidden = true;
         content.hidden = true;
         mountLesson();

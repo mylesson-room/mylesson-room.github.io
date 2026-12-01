@@ -181,7 +181,7 @@ async function checkGeneralB2Room(browser, origin) {
     const sp = await student.newPage();
     const tp = await teacher.newPage();
     await Promise.all([sp.goto(origin+'/student-general-english-b2.html'),tp.goto(origin+'/gostudy-teacher.html')]);
-    await sp.getByRole('heading',{name:/Виктория/}).waitFor();
+    await sp.getByRole('heading',{name:'Hi, Viktoriya!',exact:true}).waitFor();
     assert.equal(await sp.getByRole('link',{name:'Открыть урок 2 General English B2'}).getAttribute('href'),'general-english-b2-02.html');
     assert.equal(await tp.locator('.teacher-student-row').filter({hasText:'Виктория'}).getByRole('link',{name:/Войти в класс/}).getAttribute('href'),'general-english-b2-02.html?classStudent='+studentId);
     await Promise.all([sp.goto(lessonUrl),tp.goto(lessonUrl+'?classStudent='+studentId)]);
@@ -1259,6 +1259,7 @@ async function checkVietnamA2PrivateClassroom(browser,origin){
     assert.equal(await delegated.evaluate(()=>window.FinanceLive.teacher()),true);
     const sp=await student.newPage();
     await sp.goto(origin+'/student-english-placement.html');
+    await sp.getByRole('heading',{name:'Hi, Alla!',exact:true}).waitFor();
     await sp.locator('.lesson-card-link').waitFor();
     assert.equal(await sp.locator('.lesson-card-link').getAttribute('href'),'my-trip-to-vietnam-a2.html');
     assert.equal(await sp.locator('#assignment').getAttribute('href'),'my-trip-to-vietnam-a2-homework.html','Homework must open the assigned PDF tasks');

@@ -37,7 +37,7 @@ def classroom_controls(html):
 for path in sorted(ROOT.glob('*.html')):
     original = path.read_text()
     html = classroom_controls(original)
-    if 'data-vocab-course=' not in html and 'data-finance-live' not in html and 'data-ielts-private-lesson' not in html and 'data-placement-' not in html and path.name not in {'login.html','gostudy-account.html','gostudy-teacher.html','gostudy-ui-kit.html'}:
+    if 'id="cabinet-settings"' not in html and 'data-vocab-course=' not in html and 'data-finance-live' not in html and 'data-ielts-private-lesson' not in html and 'data-placement-' not in html and path.name not in {'login.html','gostudy-account.html','gostudy-teacher.html','gostudy-ui-kit.html'}:
         if html != original:
             path.write_text(ASSET.sub(lambda match: f'{match[1]}?v={digest(match[1])}', html))
         continue
