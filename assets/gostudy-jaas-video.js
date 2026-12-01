@@ -231,7 +231,9 @@
       suppressDragClick = false;
       if (!(compact && meeting) && !grip.contains(event.target)) return;
       const {left, top} = workspace.getBoundingClientRect();
-      drag = {id: event.pointerId, x: event.clientX, y: event.clientY, left, top, compact, moved: false};
+      const tapTarget = compact && meeting && event.pointerType === 'touch'
+        ? event.target.closest('.jaas-mobile-targets button') : null;
+      drag = {id: event.pointerId, x: event.clientX, y: event.clientY, left, top, compact, moved: false, tapTarget};
     });
     workspace.addEventListener('pointermove', event => {
       if (drag?.id !== event.pointerId || drag.compact !== compact) return;
@@ -249,7 +251,15 @@
         // Capture switching from the touched child to the panel also bubbles
         // a lostpointercapture event. Only the panel's own loss ends the drag.
         if (type === 'lostpointercapture' && event.target !== workspace) return;
-        if (drag?.id === event.pointerId) drag = null;
+        if (drag?.id !== event.pointerId) return;
+        const tap = type === 'pointerup' && compact && meeting && !drag.moved &&
+          drag.tapTarget && drag.tapTarget.contains(event.target);
+        drag = null;
+        if (tap) {
+          // A touch can expand directly even if the browser drops its synthetic click.
+          suppressDragClick = true;
+          setCompact(false);
+        }
       });
     }
     workspace.addEventListener('click', event => {

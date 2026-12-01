@@ -244,7 +244,7 @@ async function exercise(browser, origin, opts) {
         const corner = await floating.boundingBox();
         assert.ok(corner.x >= 7 && corner.x <= 9 && corner.y >= 7 && corner.y <= 9,'The panel stays inside the top-left screen bounds');
         await surface.tap();
-        assert.equal(await page.locator('.jaas-compact').count(),0,'A tap after dragging still expands');
+        await page.locator('.jaas-compact').waitFor({state:'detached',timeout:5000});
         await page.getByRole('button',{name:'Оставить в мини-окне: Вы'}).tap();
         const restored = await floating.boundingBox();
         assert.ok(Math.abs(restored.x-corner.x) <= 1 && Math.abs(restored.y-corner.y) <= 1,'Collapsing restores the previous compact position');
