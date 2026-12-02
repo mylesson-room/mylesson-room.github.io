@@ -413,7 +413,7 @@
     [generalB1Course, {name:'General English B1',path:'student-general-english-b1.html',keys:generalB1Keys}],
     ['country-house', {name:'Country House · A2',path:'student-country-house.html',keys:countryHouseKeys}],
     ['business-ai', {name:'Business AI · B2–C1',path:'student-business-ai.html',keys:businessAIKeys}],
-    ['travel-b2', {name:'Travel B2',path:'student-travel-b2.html',keys:travelB2Keys}],
+    ['travel-b2', {name:'Travel B2',path:'student-travel-b2.html',keys:travelB2Keys,archived:true}],
     ['art-b1', {name:'Art & Mosaics · B1',path:'student-art-b1.html'}],
     ['ielts-reading', {name:'IELTS Reading',path:'student-ielts-reading.html'}],
     ['english-placement', {name:'English Placement Test',path:'student-english-placement.html'}],
@@ -426,6 +426,10 @@
     ['pharma-c1', {name: 'Pharma C1', path: 'student-pharma.html', keys: pharmaKeys}],
     ['teacher', {name: 'Кабинет преподавателя', path: 'gostudy-teacher.html'}],
   ]);
+
+  // Archived destinations remain readable by their existing legacy routes, but
+  // cannot be newly provisioned or selected from the active unified sign-in.
+  const activeCabinetCourses = new Set([...destinations].filter(([course,entry])=>course!=='teacher'&&!entry.archived).map(([course])=>course));
 
   function mountUnifiedAccount() {
     const form = document.getElementById('unified-login');
@@ -487,6 +491,7 @@
       if (response.status === 401) throw new Error('Срок входа истёк. Войдите снова.');
       if (!response.ok || !Array.isArray(response.data)) throw new Error('Не удалось загрузить назначенные курсы. Попробуйте ещё раз.');
       const options = [...new Set(response.data.map(row => row.course === 'teacher-assigned' ? 'teacher' : row.course))]
+        .filter(course => course==='teacher'||activeCabinetCourses.has(course))
         .map(course => destinations.get(course)).filter(Boolean);
       if (!options.length && session.user.app_metadata?.gostudy_without_course === true) {
         rememberedKey = studentSessionKey;
@@ -1405,6 +1410,7 @@
     const addStudentStatus = document.getElementById('teacher-add-student-status');
     if (addStudentForm) {
       for (const [id,name] of courses) {
+        if (!activeCabinetCourses.has(id.replaceAll('_','-'))) continue;
         if (id === 'engineering_c1' || id === financeCourse || id === generalB2 || id === placement || ['country_house','business_ai','general_english_b1','general_english_b1_stories'].includes(id)) continue;
         const option = document.createElement('option');
         option.value = id;
@@ -1554,10 +1560,10 @@
       const count = document.getElementById('teacher-student-count');
       if (count) count.textContent = 'Количество учеников '+new Set(students.map(student=>student.id)).size;
       for (const student of students) {
-        const label = student.email || student.label;
+        const label = student.label || student.email || 'Ученик';
         const catalog = activeCatalog(student);
         const course = catalog?.name || 'Без курса';
-        if (!(label+' '+(student.label || '')+' '+course).toLowerCase().includes(query)) continue;
+        if (!(label+' '+(student.email || '')+' '+course).toLowerCase().includes(query)) continue;
         const row = document.createElement('div');
         row.className = 'teacher-student-row';
         const avatar = document.createElement('span');
@@ -1566,7 +1572,7 @@
         avatar.textContent = label.slice(0,1).toUpperCase();
         const info = document.createElement('div');
         const name = document.createElement('strong');
-        name.textContent = student.label || label;
+        name.textContent = label;
         const subtitle = document.createElement('small');
         subtitle.textContent = student.email || course;
         const level = document.createElement('small');
@@ -1791,7 +1797,7 @@
           studentPicker.replaceChildren(...students.map(student => {
             const option = document.createElement('option');
             option.value = student.selection;
-            option.textContent = student.email ? student.email+' · '+(courses.get(student.course) || 'Без курса') : student.label;
+            option.textContent = (student.label || student.email || 'Ученик')+' · '+(courses.get(student.course) || 'Без курса');
             return option;
           }));
           if (students.some(student => student.selection === selected)) studentPicker.value = selected;
