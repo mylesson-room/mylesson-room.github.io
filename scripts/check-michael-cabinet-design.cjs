@@ -95,6 +95,29 @@ const server=http.createServer((req,res)=>{
   await page.locator('main').waitFor();
   assert.equal(await page.locator('.michael-approved,.fluenvia-cabinet-v2').count(),0);
   assert.equal(await page.locator('link[href*="fluenvia-michael-cabinet"]').count(),0);
+  // The common presentation contract is also available without the v2 design.
+  // Apply test-only patches synchronously, then restore the original assignment.
+  const contract=await page.evaluate(()=>{
+   const view=window.FluenviaAssignmentView;
+   const before=view.read();
+   let events=0;
+   const onChange=()=>events++;
+   document.addEventListener('fluenvia-assignment-change',onChange);
+   const changed=view.apply({lesson:'test-assignment.html?view=1#start',title:'Test lesson'});
+   const unchangedHomework=changed.homework===before.homework&&changed.homeworkTitle===before.homeworkTitle;
+   const cleared=view.apply({homework:null});
+   const disabled=document.querySelector('#assignment').getAttribute('aria-disabled')==='true';
+   const added=view.apply({homework:'test-homework.html',homeworkTitle:'Independent homework'});
+   const snapshot=view.read();
+   let invalidRejected=false;
+   try{view.apply({lesson:'other.html',homework:'https://example.invalid/homework.html'});}catch{invalidRejected=true;}
+   const invalidAtomic=JSON.stringify(snapshot)===JSON.stringify(view.read());
+   view.apply({lesson:before.lesson,title:before.title,label:before.label,homework:before.homework,homeworkTitle:before.homeworkTitle});
+   document.removeEventListener('fluenvia-assignment-change',onChange);
+   return {unchangedHomework,cleared:cleared.homework,disabled,added:added.homework,addedTitle:added.homeworkTitle,invalidRejected,invalidAtomic,events,restored:JSON.stringify(before)===JSON.stringify(view.read())};
+  });
+  assert.deepEqual(contract,{unchangedHomework:true,cleared:null,disabled:true,added:'test-homework.html',addedTitle:'Independent homework',invalidRejected:true,invalidAtomic:true,events:4,restored:true});
+  await page.reload();await page.locator('main').waitFor();
   const current=await page.locator('main').innerHTML();
   if(!process.env.DESIGN_BASE){
    const before=cp.execFileSync('git',['show','HEAD:assets/gostudy-v1-cabinet.js'],{encoding:'utf8'});
