@@ -82,3 +82,60 @@ body.michael-approved{--ink:#0c1323;--muted:#5d6479;--blue:#2548bd;background:#f
 @media(max-width:900px){.michael-approved .vocab-feature--ai{grid-template-columns:48px minmax(0,1fr);column-gap:14px}}
 @media(max-width:600px){.michael-approved .vocab-feature--ai{grid-template-columns:56px minmax(0,1fr);column-gap:18px}}
 @media(max-width:360px){.michael-approved .vocab-feature--ai{grid-template-columns:45px minmax(0,1fr);column-gap:12px}}
+
+/* Desktop calibration: keep the approved layout, but fit laptop viewports at 100% zoom.
+   Do not scale the DOM; preserve normal focus, hit targets and natural content growth. */
+@media(min-width:901px){
+ .michael-approved .top{height:auto;min-height:68px;padding:10px 3%;gap:16px}
+ .michael-approved .brand{font-size:27px;letter-spacing:-1px}
+ .michael-approved .brand a{gap:8px}
+ .michael-approved .brand a>svg{width:29px;height:32px}
+ .michael-approved .top .nav{gap:6px;padding:0;border:0;min-width:0}
+ .michael-approved .nav a,.michael-approved .nav button{font-size:14px;min-height:44px;padding:8px 10px;gap:7px}
+ .michael-approved .nav [aria-current]{padding-inline:16px}
+ .michael-approved .nav svg{width:20px;height:20px}
+ .michael-approved .avatar{width:40px;height:40px;min-width:40px;min-height:40px;font-size:20px}
+ .michael-approved .profile span{font-size:14px}
+ .michael-approved .profile strong{font-size:13px}
+ .michael-approved main{width:min(calc(100% - 64px),1240px);margin:clamp(24px,4vh,40px) auto 24px}
+ .michael-approved .hello{margin:0 12px clamp(20px,3vh,30px)}
+ .michael-approved .michael-welcome{font-size:12px;margin-bottom:10px}
+ .michael-approved .hello h1{font-size:clamp(36px,3.4vw,52px)}
+ .michael-approved .michael-subtitle{font-size:clamp(17px,1.45vw,21px);margin-top:4px}
+ .michael-approved .michael-dashboard{gap:20px}
+ .michael-approved .cards{border-radius:25px}
+ .michael-approved .lesson-card-link{min-height:clamp(340px,43vh,400px);padding:30px 32px 98px}
+ .michael-approved .lesson-card-link small{font-size:14px;padding:9px 18px}
+ .michael-approved .lesson-card-link h2{font-size:clamp(29px,2.65vw,39px);margin:20px 0 10px}
+ .michael-approved .lesson-date{font-size:16px}
+ .michael-approved .michael-enter,.michael-approved .homework-link{min-height:52px;border-radius:13px;font-size:17px;gap:9px;padding:10px 9px;bottom:24px}
+ .michael-approved .michael-enter svg{width:26px;height:24px}
+ .michael-approved .homework-link h2{gap:9px}
+ .michael-approved .homework-link h2 svg{width:24px;height:24px}
+ .michael-approved .vocabulary-home{gap:16px;grid-template-rows:minmax(min-content,1fr) minmax(min-content,1.2fr)}
+ .michael-approved .vocab-feature--whole{padding:24px 22px;gap:18px;border-radius:25px}
+ .michael-approved .vocab-feature__icon{width:56px;height:56px;border-radius:16px}
+ .michael-approved .vocab-feature__icon svg{width:31px;height:31px}
+ .michael-approved .vocab-feature--whole .vocab-feature__copy{padding:2px 22px 0 0;gap:7px}
+ .michael-approved .vocab-feature--whole .vocab-feature__copy strong{font-size:clamp(20px,1.65vw,24px)}
+ .michael-approved .vocab-feature__copy>span:not(.vocab-feature__meta){font-size:clamp(14px,1.14vw,16px);line-height:1.45}
+ .michael-approved #vocabCount{font-size:12px}
+ .michael-approved .vocab-feature--whole .tile-arrow{right:15px;width:36px;height:36px}
+ .michael-approved .tile-arrow svg{width:20px;height:20px}
+ .michael-approved .vocab-feature--ai{grid-template-columns:56px minmax(0,1fr);gap:10px 18px}
+ .michael-approved .vocab-feature--ai .vocab-feature__copy{padding-right:0}
+ .michael-approved .ai-development-status{font-size:13px;padding:6px 14px}
+}
+@media(min-width:1200px){
+ .michael-approved .top{flex-wrap:nowrap}
+ .michael-approved .top .nav{order:0;flex:1 1 auto;width:auto;justify-content:space-evenly}
+ .michael-approved .top .account{margin:0}
+}
+@media(min-width:901px) and (max-width:1199px){
+ .michael-approved main{width:calc(100% - 48px)}
+ .michael-approved .lesson-card-link{padding-inline:24px}
+ .michael-approved .michael-enter,.michael-approved .homework-link{font-size:15px}
+ .michael-approved .vocab-feature--whole{padding:20px 16px;gap:12px}
+ .michael-approved .vocab-feature__icon{width:48px;height:48px}
+ .michael-approved .vocab-feature--ai{grid-template-columns:48px minmax(0,1fr);column-gap:12px}
+}
