@@ -23,7 +23,8 @@ const conditions=[
  ['Original Olga cabinet HTML is preserved',legacy.includes('sweden-a2')&&legacy.length>15000],
  ['Teacher assignment uses authenticated request',teacherAssignment.includes('auth.token()')&&teacherAssignment.includes('gostudy_legacy_teacher_view')],
  ['Student assignment is read-only',studentAssignment.includes('lesson_path')&&!studentAssignment.includes("method:'PATCH'")],
- ['Old lesson 2 remains default',cabinet.includes('"lesson":"sweden-a2-02.html"')],
+ ['Approved lesson 2 remains default',cabinet.includes('"lesson":"sweden-a2-02-michael.html"')&&studentAssignment.includes("show('sweden-a2-02-michael.html')")&&studentAssignment.includes("path==='sweden-a2-03.html' ? path : 'sweden-a2-02-michael.html'")],
+ ['Shared assignment view preserves the Sweden lesson selection',studentAssignment.includes('FluenviaAssignmentView.apply')&&studentAssignment.includes('homework:selected.homework')],
 ];
 const missing=conditions.filter(([,ok])=>!ok).map(([name])=>name);
 for(const [name,ok] of conditions)console.log((ok?'PASS':'BLOCK')+' '+name);
