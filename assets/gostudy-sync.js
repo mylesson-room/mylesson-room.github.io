@@ -141,9 +141,12 @@
     } catch { return null; }
   }
   function readSession() {
+    let tabSession = null;
     try {
       const value = json(sessionStorage.getItem(authKey));
-      const tabSession = value?.user?.id && value.access_token ? value : null;
+      tabSession = value?.user?.id && value.access_token ? value : null;
+    } catch { /* A blocked tab store must not hide a valid remembered session. */ }
+    try {
       if (unifiedLoginPage) {
         const teacher = savedSession(teacherSessionKey);
         const student = savedSession(studentSessionKey);
@@ -217,9 +220,12 @@
   };
 
   async function request(path, options = {}, accessToken = '') {
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 12000) : null;
+    try {
     const response = await fetch(project + path, {
       method: options.method || 'GET',
-      signal: AbortSignal.timeout(12000),
+      ...(controller ? {signal: controller.signal} : {}),
       headers: {
         apikey: publicKey,
         ...(accessToken ? {Authorization: 'Bearer ' + accessToken} : {}),
@@ -230,6 +236,9 @@
     });
     const data = response.status === 204 ? null : await response.json().catch(() => null);
     return {ok: response.ok, status: response.status, data};
+    } finally {
+      if (timer !== null) clearTimeout(timer);
+    }
   }
   function saveSession(data, persist = false) {
     session = {...data, expires_at: Date.now() + data.expires_in * 1000};
