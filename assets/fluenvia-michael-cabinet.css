@@ -1,141 +1,141 @@
 /* Approved image(5) composition. Loaded only by Michael; every rule is opt-in scoped. */
-body.michael-approved{--ink:#0c1323;--muted:#5d6479;--blue:#2548bd;background:#f8f7f9;color:var(--ink);font-family:Manrope,Arial,sans-serif;min-height:100dvh}
-.michael-approved .top{position:relative;display:flex;flex-wrap:nowrap;height:96px;min-height:96px;padding:14px 4%;gap:28px;background:#fcfbfc;border:0;box-shadow:none}
-.michael-approved .brand{flex:none;font-size:34px;letter-spacing:-1.3px}
-.michael-approved .brand a{display:flex;align-items:center;gap:10px;color:#0c1323}
-.michael-approved .brand a>svg{width:36px;height:40px}
-.michael-approved .nav{position:static;transform:none;display:flex;flex:1;justify-content:space-evenly;gap:8px;width:auto;padding:0;border:0;white-space:nowrap}
-.michael-approved .nav a,.michael-approved .nav button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:10px 12px;border-radius:30px;color:var(--ink);font-size:16px;font-weight:600;background:transparent}
-.michael-approved .nav [aria-current]{background:linear-gradient(#232d40,#101726);color:#fff;padding-inline:23px}
-.michael-approved .nav svg{width:25px;height:25px;flex:none}
-.michael-approved .nav button:disabled{color:#555a6b;cursor:default}
-.michael-approved .account{flex:none;margin:0;gap:10px}
-.michael-approved .avatar{width:50px;height:50px;background:#e5e4ea;color:#0c1323;font-weight:600;font-size:24px}
-.michael-approved .profile{line-height:1.45}
-.michael-approved .profile span{font-size:17px;font-weight:700;color:var(--ink)}
-.michael-approved .profile strong{font-size:15px;font-weight:500;color:var(--muted)}
-.michael-approved main{width:min(calc(100% - 88px),1580px);margin:58px auto 60px}
-.michael-approved .hello{display:block;margin:0 28px 42px}
-.michael-approved .michael-welcome{margin:0 0 16px;font-size:14px;letter-spacing:.29em;text-transform:uppercase;font-weight:800;color:var(--muted)}
-.michael-approved .hello h1{font-family:inherit;font-size:clamp(42px,4.7vw,76px);line-height:1.16;letter-spacing:-.055em;font-weight:800;margin:0}
-.michael-approved .michael-subtitle{font-size:clamp(18px,1.85vw,29px);line-height:1.5;letter-spacing:-.035em;color:var(--muted);margin:4px 0 0}
-.michael-approved .michael-dashboard{display:grid;grid-template-columns:minmax(0,1.51fr) minmax(0,1fr);gap:24px;align-items:stretch}
-.michael-approved .cards{display:block;position:relative;min-width:0;border-radius:32px;overflow:hidden;border:1px solid #fff;box-shadow:0 18px 40px #30324909;background:#dce5ed}
-/* Photo: Declan Sun / Unsplash, https://unsplash.com/photos/t22k8gDAJyE */
-.michael-approved .lesson-card-link{display:flex;position:relative;min-height:465px;height:100%;padding:52px 48px 130px;border-radius:0;background:linear-gradient(90deg,#dce5eef2 0%,#e2e8efdd 40%,#e4e9ef25 100%),url('fluenvia-michael-finance.jpg') center 60%/cover;box-shadow:none;transform:none}
-.michael-approved .lesson-card-link:hover{box-shadow:none;transform:none}
-.michael-approved .lesson-card-link small{font-family:inherit;display:inline-block;background:#ffffff8c;border-radius:99px;color:#111a2c;font-weight:600;font-size:17px;padding:12px 25px;max-width:100%}
-.michael-approved .lesson-card-link h2{font-family:inherit;font-size:clamp(30px,3.3vw,55px);font-weight:800;line-height:1.14;letter-spacing:-.05em;max-width:100%;margin:28px 0 14px;overflow-wrap:break-word;text-wrap:balance;color:#0c1323}
-.michael-approved .lesson-date{font-size:19px;line-height:1.5;color:#4d566b;max-width:100%}
-.michael-approved .michael-enter,.michael-approved .homework-link{display:flex;align-items:center;justify-content:center;gap:15px;min-height:68px;border-radius:17px;font-size:22px;font-weight:800;letter-spacing:-.04em}
-.michael-approved .michael-enter{position:absolute;bottom:36px;left:5%;width:40%;padding:15px 12px;background:linear-gradient(#2e3749,#111827);color:#fff;box-shadow:inset 0 1px 1px #ffffff40}
-.michael-approved .michael-enter svg{width:36px;height:32px;flex:none}
-.michael-approved .homework-link{position:absolute;bottom:36px;right:5%;width:43%;padding:15px 12px;background:#fffffff5;box-shadow:none;min-width:0;z-index:2;transform:none}
-.michael-approved .homework-link:hover{background:#fff;transform:none;box-shadow:0 4px 20px #10172615}
-.michael-approved .homework-link h2{display:flex;align-items:center;justify-content:center;gap:15px;max-width:100%;font:inherit;color:inherit;margin:0}
-.michael-approved .homework-link h2 svg{width:30px;height:30px;flex:none}
+body:is(.fluenvia-cabinet-v2,.michael-approved){--ink:#0c1323;--muted:#5d6479;--blue:#2548bd;background:#f8f7f9;color:var(--ink);font-family:Manrope,Arial,sans-serif;min-height:100dvh}
+:is(.fluenvia-cabinet-v2,.michael-approved) .top{position:relative;display:flex;flex-wrap:nowrap;height:96px;min-height:96px;padding:14px 4%;gap:28px;background:#fcfbfc;border:0;box-shadow:none}
+:is(.fluenvia-cabinet-v2,.michael-approved) .brand{flex:none;font-size:34px;letter-spacing:-1.3px}
+:is(.fluenvia-cabinet-v2,.michael-approved) .brand a{display:flex;align-items:center;gap:10px;color:#0c1323}
+:is(.fluenvia-cabinet-v2,.michael-approved) .brand a>svg{width:36px;height:40px}
+:is(.fluenvia-cabinet-v2,.michael-approved) .nav{position:static;transform:none;display:flex;flex:1;justify-content:space-evenly;gap:8px;width:auto;padding:0;border:0;white-space:nowrap}
+:is(.fluenvia-cabinet-v2,.michael-approved) .nav a,:is(.fluenvia-cabinet-v2,.michael-approved) .nav button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:10px 12px;border-radius:30px;color:var(--ink);font-size:16px;font-weight:600;background:transparent}
+:is(.fluenvia-cabinet-v2,.michael-approved) .nav [aria-current]{background:linear-gradient(#232d40,#101726);color:#fff;padding-inline:23px}
+:is(.fluenvia-cabinet-v2,.michael-approved) .nav svg{width:25px;height:25px;flex:none}
+:is(.fluenvia-cabinet-v2,.michael-approved) .nav button:disabled{color:#555a6b;cursor:default}
+:is(.fluenvia-cabinet-v2,.michael-approved) .account{flex:none;margin:0;gap:10px}
+:is(.fluenvia-cabinet-v2,.michael-approved) .avatar{width:50px;height:50px;background:#e5e4ea;color:#0c1323;font-weight:600;font-size:24px}
+:is(.fluenvia-cabinet-v2,.michael-approved) .profile{line-height:1.45}
+:is(.fluenvia-cabinet-v2,.michael-approved) .profile span{font-size:17px;font-weight:700;color:var(--ink)}
+:is(.fluenvia-cabinet-v2,.michael-approved) .profile strong{font-size:15px;font-weight:500;color:var(--muted)}
+:is(.fluenvia-cabinet-v2,.michael-approved) main{width:min(calc(100% - 88px),1580px);margin:58px auto 60px}
+:is(.fluenvia-cabinet-v2,.michael-approved) .hello{display:block;margin:0 28px 42px}
+:is(.fluenvia-cabinet-v2,.michael-approved) .michael-welcome{margin:0 0 16px;font-size:14px;letter-spacing:.29em;text-transform:uppercase;font-weight:800;color:var(--muted)}
+:is(.fluenvia-cabinet-v2,.michael-approved) .hello h1{font-family:inherit;font-size:clamp(42px,4.7vw,76px);line-height:1.16;letter-spacing:-.055em;font-weight:800;margin:0}
+:is(.fluenvia-cabinet-v2,.michael-approved) .michael-subtitle{font-size:clamp(18px,1.85vw,29px);line-height:1.5;letter-spacing:-.035em;color:var(--muted);margin:4px 0 0}
+:is(.fluenvia-cabinet-v2,.michael-approved) .michael-dashboard{display:grid;grid-template-columns:minmax(0,1.51fr) minmax(0,1fr);gap:24px;align-items:stretch}
+:is(.fluenvia-cabinet-v2,.michael-approved) .cards{display:block;position:relative;min-width:0;border-radius:32px;overflow:hidden;border:1px solid #fff;box-shadow:0 18px 40px #30324909;background:#dce5ed}
+/* Covers are resolved by canonical lesson path; background gradients remain when absent. */
+:is(.fluenvia-cabinet-v2,.michael-approved) .lesson-card-link{display:flex;position:relative;min-height:465px;height:100%;padding:52px 48px 130px;border-radius:0;background:linear-gradient(90deg,#dce5eef2 0%,#e2e8efdd 40%,#e4e9ef25 100%),var(--fluenvia-lesson-cover,none) center 60%/cover;box-shadow:none;transform:none}
+:is(.fluenvia-cabinet-v2,.michael-approved) .lesson-card-link:hover{box-shadow:none;transform:none}
+:is(.fluenvia-cabinet-v2,.michael-approved) .lesson-card-link small{font-family:inherit;display:inline-block;background:#ffffff8c;border-radius:99px;color:#111a2c;font-weight:600;font-size:17px;padding:12px 25px;max-width:100%}
+:is(.fluenvia-cabinet-v2,.michael-approved) .lesson-card-link h2{font-family:inherit;font-size:clamp(30px,3.3vw,55px);font-weight:800;line-height:1.14;letter-spacing:-.05em;max-width:100%;margin:28px 0 14px;overflow-wrap:break-word;text-wrap:balance;color:#0c1323}
+:is(.fluenvia-cabinet-v2,.michael-approved) .lesson-date{font-size:19px;line-height:1.5;color:#4d566b;max-width:100%}
+:is(.fluenvia-cabinet-v2,.michael-approved) .michael-enter,:is(.fluenvia-cabinet-v2,.michael-approved) .homework-link{display:flex;align-items:center;justify-content:center;gap:15px;min-height:68px;border-radius:17px;font-size:22px;font-weight:800;letter-spacing:-.04em}
+:is(.fluenvia-cabinet-v2,.michael-approved) .michael-enter{position:absolute;bottom:36px;left:5%;width:40%;padding:15px 12px;background:linear-gradient(#2e3749,#111827);color:#fff;box-shadow:inset 0 1px 1px #ffffff40}
+:is(.fluenvia-cabinet-v2,.michael-approved) .michael-enter svg{width:36px;height:32px;flex:none}
+:is(.fluenvia-cabinet-v2,.michael-approved) .homework-link{position:absolute;bottom:36px;right:5%;width:43%;padding:15px 12px;background:#fffffff5;box-shadow:none;min-width:0;z-index:2;transform:none}
+:is(.fluenvia-cabinet-v2,.michael-approved) .homework-link:hover{background:#fff;transform:none;box-shadow:0 4px 20px #10172615}
+:is(.fluenvia-cabinet-v2,.michael-approved) .homework-link h2{display:flex;align-items:center;justify-content:center;gap:15px;max-width:100%;font:inherit;color:inherit;margin:0}
+:is(.fluenvia-cabinet-v2,.michael-approved) .homework-link h2 svg{width:30px;height:30px;flex:none}
 /* Assignment keeps updating this node; its title is already visible on the lesson card. */
-.michael-approved .homework-subject{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.michael-approved .vocabulary-home{display:grid;grid-template-columns:1fr;grid-template-rows:1fr 1.2fr;gap:20px;margin:0;min-width:0}
-.michael-approved .vocab-feature--whole{display:flex;align-items:flex-start;gap:30px;min-height:0;padding:38px 36px;border:1px solid #fff;border-radius:32px;background:linear-gradient(110deg,#fff,#fcfafc);box-shadow:0 10px 28px #30324906;color:var(--ink);transform:none!important}
-.michael-approved .vocab-feature--whole:hover{box-shadow:0 10px 28px #30324912;transform:none!important}
-.michael-approved .vocab-feature__icon{width:78px;height:78px;border-radius:22px;background:#eaf0ff;color:#142b64}
-.michael-approved .vocab-feature__icon svg{width:42px;height:42px}
-.michael-approved .vocab-feature--ai .vocab-feature__icon{background:#f6efff;color:#4c2ea1}
-.michael-approved .vocab-feature--whole .vocab-feature__copy{padding:3px 36px 0 0;max-width:none;min-width:0;gap:10px}
-.michael-approved .vocab-feature--whole .vocab-feature__copy strong{font-family:inherit;font-size:clamp(22px,1.85vw,30px);line-height:1.2;letter-spacing:-.05em;font-weight:800}
-.michael-approved .vocab-feature__copy>span:not(.vocab-feature__meta){font-size:clamp(16px,1.23vw,20px);font-weight:500;line-height:1.4;color:var(--muted)}
-.michael-approved #vocabCount{font-size:14px;margin-top:0;color:#687186}
-.michael-approved .vocab-feature--ai .vocab-feature__meta{display:none}
-.michael-approved .tile-arrow{width:46px;height:46px;background:#fff;color:#101726;box-shadow:0 5px 14px #1e243b10}
-.michael-approved .tile-arrow svg{width:25px;height:25px}
-.michael-approved .vocab-feature--whole .tile-arrow{right:28px;top:50%}
-.michael-approved .ai-development-status{position:static;align-self:flex-start;margin:0 0 0 108px;padding:8px 18px;background:#ece4fb;color:#5330ae;font-size:15px;font-weight:600}
-.michael-approved .vocab-feature--ai{flex-wrap:wrap;column-gap:30px;row-gap:16px;align-content:start}
-.michael-approved .vocab-feature--ai .vocab-feature__copy{flex:1}
-.michael-approved dialog h2{font-family:inherit}
-.michael-approved :is(a,button):focus-visible{outline:3px solid #3568e8;outline-offset:4px}
-@media(min-width:1500px){.michael-approved .lesson-card-link{min-height:485px}.michael-approved main{margin-top:60px}.michael-approved .hello{margin-bottom:42px}}
+:is(.fluenvia-cabinet-v2,.michael-approved) .homework-subject{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:is(.fluenvia-cabinet-v2,.michael-approved) .vocabulary-home{display:grid;grid-template-columns:1fr;grid-template-rows:1fr 1.2fr;gap:20px;margin:0;min-width:0}
+:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--whole{display:flex;align-items:flex-start;gap:30px;min-height:0;padding:38px 36px;border:1px solid #fff;border-radius:32px;background:linear-gradient(110deg,#fff,#fcfafc);box-shadow:0 10px 28px #30324906;color:var(--ink);transform:none!important}
+:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--whole:hover{box-shadow:0 10px 28px #30324912;transform:none!important}
+:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature__icon{width:78px;height:78px;border-radius:22px;background:#eaf0ff;color:#142b64}
+:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature__icon svg{width:42px;height:42px}
+:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--ai .vocab-feature__icon{background:#f6efff;color:#4c2ea1}
+:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--whole .vocab-feature__copy{padding:3px 36px 0 0;max-width:none;min-width:0;gap:10px}
+:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--whole .vocab-feature__copy strong{font-family:inherit;font-size:clamp(22px,1.85vw,30px);line-height:1.2;letter-spacing:-.05em;font-weight:800}
+:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature__copy>span:not(.vocab-feature__meta){font-size:clamp(16px,1.23vw,20px);font-weight:500;line-height:1.4;color:var(--muted)}
+:is(.fluenvia-cabinet-v2,.michael-approved) #vocabCount{font-size:14px;margin-top:0;color:#687186}
+:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--ai .vocab-feature__meta{display:none}
+:is(.fluenvia-cabinet-v2,.michael-approved) .tile-arrow{width:46px;height:46px;background:#fff;color:#101726;box-shadow:0 5px 14px #1e243b10}
+:is(.fluenvia-cabinet-v2,.michael-approved) .tile-arrow svg{width:25px;height:25px}
+:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--whole .tile-arrow{right:28px;top:50%}
+:is(.fluenvia-cabinet-v2,.michael-approved) .ai-development-status{position:static;align-self:flex-start;margin:0 0 0 108px;padding:8px 18px;background:#ece4fb;color:#5330ae;font-size:15px;font-weight:600}
+:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--ai{flex-wrap:wrap;column-gap:30px;row-gap:16px;align-content:start}
+:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--ai .vocab-feature__copy{flex:1}
+:is(.fluenvia-cabinet-v2,.michael-approved) dialog h2{font-family:inherit}
+:is(.fluenvia-cabinet-v2,.michael-approved) :is(a,button):focus-visible{outline:3px solid #3568e8;outline-offset:4px}
+@media(min-width:1500px){:is(.fluenvia-cabinet-v2,.michael-approved) .lesson-card-link{min-height:485px}:is(.fluenvia-cabinet-v2,.michael-approved) main{margin-top:60px}:is(.fluenvia-cabinet-v2,.michael-approved) .hello{margin-bottom:42px}}
 @media(max-width:1350px){
- .michael-approved .top{flex-wrap:wrap;height:auto;padding:16px 3%;gap:14px}.michael-approved .account{margin-left:auto}.michael-approved .nav{order:3;flex-basis:100%;justify-content:center;gap:20px}
- .michael-approved main{width:calc(100% - 48px);margin-top:36px}.michael-approved .hello{margin-left:12px;margin-bottom:30px}
- .michael-approved .michael-dashboard{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px}.michael-approved .lesson-card-link{padding:34px 30px 125px;min-height:440px}.michael-approved .lesson-card-link h2{font-size:39px}
- .michael-approved .vocab-feature--whole{padding:28px 24px;gap:18px}.michael-approved .vocab-feature__icon{width:58px;height:58px;border-radius:17px}.michael-approved .vocab-feature__icon svg{width:34px;height:34px}.michael-approved .vocab-feature--whole .vocab-feature__copy{padding-right:28px}.michael-approved .vocab-feature__copy strong{font-size:24px}.michael-approved .vocab-feature--whole .tile-arrow{right:15px;width:36px;height:36px}.michael-approved .ai-development-status{margin-left:76px;font-size:14px}
- .michael-approved .michael-enter,.michael-approved .homework-link{font-size:17px;gap:9px;min-height:62px}.michael-approved .homework-link h2{gap:9px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .top{flex-wrap:wrap;height:auto;padding:16px 3%;gap:14px}:is(.fluenvia-cabinet-v2,.michael-approved) .account{margin-left:auto}:is(.fluenvia-cabinet-v2,.michael-approved) .nav{order:3;flex-basis:100%;justify-content:center;gap:20px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) main{width:calc(100% - 48px);margin-top:36px}:is(.fluenvia-cabinet-v2,.michael-approved) .hello{margin-left:12px;margin-bottom:30px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .michael-dashboard{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px}:is(.fluenvia-cabinet-v2,.michael-approved) .lesson-card-link{padding:34px 30px 125px;min-height:440px}:is(.fluenvia-cabinet-v2,.michael-approved) .lesson-card-link h2{font-size:39px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--whole{padding:28px 24px;gap:18px}:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature__icon{width:58px;height:58px;border-radius:17px}:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature__icon svg{width:34px;height:34px}:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--whole .vocab-feature__copy{padding-right:28px}:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature__copy strong{font-size:24px}:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--whole .tile-arrow{right:15px;width:36px;height:36px}:is(.fluenvia-cabinet-v2,.michael-approved) .ai-development-status{margin-left:76px;font-size:14px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .michael-enter,:is(.fluenvia-cabinet-v2,.michael-approved) .homework-link{font-size:17px;gap:9px;min-height:62px}:is(.fluenvia-cabinet-v2,.michael-approved) .homework-link h2{gap:9px}
 }
 @media(max-width:900px){
- .michael-approved .nav{gap:4px;justify-content:space-between}.michael-approved .nav a,.michael-approved .nav button{font-size:14px;padding:8px;gap:7px}.michael-approved .nav [aria-current]{padding-inline:16px}.michael-approved .nav svg{width:21px;height:21px}
- .michael-approved .michael-dashboard{grid-template-columns:1fr}.michael-approved .lesson-card-link{min-height:420px;padding:36px 36px 125px}.michael-approved .lesson-card-link h2{font-size:44px;max-width:95%}.michael-approved .vocabulary-home{grid-template-columns:1fr 1fr;grid-template-rows:auto;gap:16px}.michael-approved .vocab-feature--whole{min-height:220px;padding:26px 20px;gap:14px;border-radius:25px}.michael-approved .vocab-feature__icon{width:48px;height:48px}.michael-approved .vocab-feature--whole .vocab-feature__copy strong{font-size:23px}.michael-approved .vocab-feature__copy>span:not(.vocab-feature__meta){font-size:16px}.michael-approved .ai-development-status{margin-left:62px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .nav{gap:4px;justify-content:space-between}:is(.fluenvia-cabinet-v2,.michael-approved) .nav a,:is(.fluenvia-cabinet-v2,.michael-approved) .nav button{font-size:14px;padding:8px;gap:7px}:is(.fluenvia-cabinet-v2,.michael-approved) .nav [aria-current]{padding-inline:16px}:is(.fluenvia-cabinet-v2,.michael-approved) .nav svg{width:21px;height:21px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .michael-dashboard{grid-template-columns:1fr}:is(.fluenvia-cabinet-v2,.michael-approved) .lesson-card-link{min-height:420px;padding:36px 36px 125px}:is(.fluenvia-cabinet-v2,.michael-approved) .lesson-card-link h2{font-size:44px;max-width:95%}:is(.fluenvia-cabinet-v2,.michael-approved) .vocabulary-home{grid-template-columns:1fr 1fr;grid-template-rows:auto;gap:16px}:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--whole{min-height:220px;padding:26px 20px;gap:14px;border-radius:25px}:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature__icon{width:48px;height:48px}:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--whole .vocab-feature__copy strong{font-size:23px}:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature__copy>span:not(.vocab-feature__meta){font-size:16px}:is(.fluenvia-cabinet-v2,.michael-approved) .ai-development-status{margin-left:62px}
 }
 @media(max-width:600px){
- .michael-approved .top{padding:12px 16px;gap:10px}.michael-approved .brand{font-size:25px;letter-spacing:-1px}.michael-approved .brand a{gap:5px}.michael-approved .brand a>svg{width:27px;height:32px}.michael-approved .avatar{width:38px;height:38px;font-size:20px}.michael-approved .profile span{font-size:14px}.michael-approved .profile strong{font-size:13px}.michael-approved .michael-experiments__trigger{gap:6px}.michael-approved .profile-chevron svg{width:16px}.michael-approved .nav{justify-content:flex-start;overflow-x:auto;max-width:100%;gap:7px;padding:6px 0 2px;flex-wrap:nowrap}.michael-approved .nav a,.michael-approved .nav button{font-size:14px;min-height:44px;flex:none;padding:9px 12px}.michael-approved .nav [aria-current]{padding-inline:16px}
- .michael-approved main{width:calc(100% - 32px);margin:32px auto}.michael-approved .hello{margin:0 4px 26px}.michael-approved .michael-welcome{font-size:12px;letter-spacing:.22em;margin-bottom:12px}.michael-approved .hello h1{font-size:42px}.michael-approved .michael-subtitle{font-size:18px;max-width:290px;margin-top:8px}
- .michael-approved .cards{border-radius:24px}.michael-approved .lesson-card-link{min-height:455px;padding:28px 24px 175px;background:linear-gradient(90deg,#dce5eef5,#e2e8efdf 55%,#e4e9ef70),url('fluenvia-michael-finance.jpg') center/cover}.michael-approved .lesson-card-link small{font-size:14px;padding:10px 15px}.michael-approved .lesson-card-link h2{font-size:34px;margin:25px 0 12px;max-width:100%}.michael-approved .lesson-date{font-size:16px}.michael-approved .michael-enter,.michael-approved .homework-link{width:calc(100% - 48px);left:24px;right:auto;min-height:58px;border-radius:13px;font-size:18px;padding:13px}.michael-approved .michael-enter{bottom:92px}.michael-approved .homework-link{bottom:22px}.michael-approved .michael-enter svg{height:28px;width:30px}.michael-approved .homework-link h2 svg{width:26px;height:26px}
- .michael-approved .vocabulary-home{grid-template-columns:1fr;gap:16px}.michael-approved .vocab-feature--whole{min-height:170px;padding:26px 22px;gap:18px;border-radius:24px}.michael-approved .vocab-feature__icon{width:56px;height:56px}.michael-approved .vocab-feature--whole .vocab-feature__copy{padding-top:3px;padding-right:20px}.michael-approved .vocab-feature--whole .vocab-feature__copy strong{font-size:23px}.michael-approved .vocab-feature--whole .tile-arrow{right:15px;width:32px;height:32px}.michael-approved .vocab-feature--ai{min-height:210px}.michael-approved .ai-development-status{margin-left:74px;padding:7px 14px}.michael-approved .vocab-feature__copy>span:not(.vocab-feature__meta){font-size:16px}.michael-approved .vocab-feature__copy br{display:none}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .top{padding:12px 16px;gap:10px}:is(.fluenvia-cabinet-v2,.michael-approved) .brand{font-size:25px;letter-spacing:-1px}:is(.fluenvia-cabinet-v2,.michael-approved) .brand a{gap:5px}:is(.fluenvia-cabinet-v2,.michael-approved) .brand a>svg{width:27px;height:32px}:is(.fluenvia-cabinet-v2,.michael-approved) .avatar{width:38px;height:38px;font-size:20px}:is(.fluenvia-cabinet-v2,.michael-approved) .profile span{font-size:14px}:is(.fluenvia-cabinet-v2,.michael-approved) .profile strong{font-size:13px}:is(.fluenvia-cabinet-v2,.michael-approved) .michael-experiments__trigger{gap:6px}:is(.fluenvia-cabinet-v2,.michael-approved) .profile-chevron svg{width:16px}:is(.fluenvia-cabinet-v2,.michael-approved) .nav{justify-content:flex-start;overflow-x:auto;max-width:100%;gap:7px;padding:6px 0 2px;flex-wrap:nowrap}:is(.fluenvia-cabinet-v2,.michael-approved) .nav a,:is(.fluenvia-cabinet-v2,.michael-approved) .nav button{font-size:14px;min-height:44px;flex:none;padding:9px 12px}:is(.fluenvia-cabinet-v2,.michael-approved) .nav [aria-current]{padding-inline:16px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) main{width:calc(100% - 32px);margin:32px auto}:is(.fluenvia-cabinet-v2,.michael-approved) .hello{margin:0 4px 26px}:is(.fluenvia-cabinet-v2,.michael-approved) .michael-welcome{font-size:12px;letter-spacing:.22em;margin-bottom:12px}:is(.fluenvia-cabinet-v2,.michael-approved) .hello h1{font-size:42px}:is(.fluenvia-cabinet-v2,.michael-approved) .michael-subtitle{font-size:18px;max-width:290px;margin-top:8px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .cards{border-radius:24px}:is(.fluenvia-cabinet-v2,.michael-approved) .lesson-card-link{min-height:455px;padding:28px 24px 175px;background:linear-gradient(90deg,#dce5eef5,#e2e8efdf 55%,#e4e9ef70),var(--fluenvia-lesson-cover,none) center/cover}:is(.fluenvia-cabinet-v2,.michael-approved) .lesson-card-link small{font-size:14px;padding:10px 15px}:is(.fluenvia-cabinet-v2,.michael-approved) .lesson-card-link h2{font-size:34px;margin:25px 0 12px;max-width:100%}:is(.fluenvia-cabinet-v2,.michael-approved) .lesson-date{font-size:16px}:is(.fluenvia-cabinet-v2,.michael-approved) .michael-enter,:is(.fluenvia-cabinet-v2,.michael-approved) .homework-link{width:calc(100% - 48px);left:24px;right:auto;min-height:58px;border-radius:13px;font-size:18px;padding:13px}:is(.fluenvia-cabinet-v2,.michael-approved) .michael-enter{bottom:92px}:is(.fluenvia-cabinet-v2,.michael-approved) .homework-link{bottom:22px}:is(.fluenvia-cabinet-v2,.michael-approved) .michael-enter svg{height:28px;width:30px}:is(.fluenvia-cabinet-v2,.michael-approved) .homework-link h2 svg{width:26px;height:26px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .vocabulary-home{grid-template-columns:1fr;gap:16px}:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--whole{min-height:170px;padding:26px 22px;gap:18px;border-radius:24px}:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature__icon{width:56px;height:56px}:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--whole .vocab-feature__copy{padding-top:3px;padding-right:20px}:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--whole .vocab-feature__copy strong{font-size:23px}:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--whole .tile-arrow{right:15px;width:32px;height:32px}:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--ai{min-height:210px}:is(.fluenvia-cabinet-v2,.michael-approved) .ai-development-status{margin-left:74px;padding:7px 14px}:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature__copy>span:not(.vocab-feature__meta){font-size:16px}:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature__copy br{display:none}
 }
-@media(max-width:360px){.michael-approved .profile strong{display:none}.michael-approved .top{padding-inline:12px}.michael-approved .brand{font-size:23px}.michael-approved .lesson-card-link{padding-inline:20px}.michael-approved .lesson-card-link h2{font-size:30px}.michael-approved .vocab-feature--whole{gap:12px;padding-inline:18px}.michael-approved .vocab-feature__icon{width:45px;height:45px}.michael-approved .vocab-feature--whole .vocab-feature__copy strong{font-size:21px}.michael-approved .ai-development-status{margin-left:57px}}
-.michael-approved .brand a>span{font-family:Manrope,Arial,sans-serif;font-weight:800}
-.michael-approved .vocab-feature--ai{display:grid;grid-template-columns:78px minmax(0,1fr);gap:16px 30px}
-.michael-approved .vocab-feature--ai .vocab-feature__copy{grid-column:2;grid-row:1;width:auto;max-width:none}
-.michael-approved .vocab-feature--ai .ai-development-status{grid-column:2;grid-row:2;justify-self:start;margin:0}
-@media(max-width:1350px){.michael-approved .vocab-feature--ai{grid-template-columns:58px minmax(0,1fr);column-gap:18px}}
-@media(max-width:900px){.michael-approved .vocab-feature--ai{grid-template-columns:48px minmax(0,1fr);column-gap:14px}}
-@media(max-width:600px){.michael-approved .vocab-feature--ai{grid-template-columns:56px minmax(0,1fr);column-gap:18px}}
-@media(max-width:360px){.michael-approved .vocab-feature--ai{grid-template-columns:45px minmax(0,1fr);column-gap:12px}}
+@media(max-width:360px){:is(.fluenvia-cabinet-v2,.michael-approved) .profile strong{display:none}:is(.fluenvia-cabinet-v2,.michael-approved) .top{padding-inline:12px}:is(.fluenvia-cabinet-v2,.michael-approved) .brand{font-size:23px}:is(.fluenvia-cabinet-v2,.michael-approved) .lesson-card-link{padding-inline:20px}:is(.fluenvia-cabinet-v2,.michael-approved) .lesson-card-link h2{font-size:30px}:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--whole{gap:12px;padding-inline:18px}:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature__icon{width:45px;height:45px}:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--whole .vocab-feature__copy strong{font-size:21px}:is(.fluenvia-cabinet-v2,.michael-approved) .ai-development-status{margin-left:57px}}
+:is(.fluenvia-cabinet-v2,.michael-approved) .brand a>span{font-family:Manrope,Arial,sans-serif;font-weight:800}
+:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--ai{display:grid;grid-template-columns:78px minmax(0,1fr);gap:16px 30px}
+:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--ai .vocab-feature__copy{grid-column:2;grid-row:1;width:auto;max-width:none}
+:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--ai .ai-development-status{grid-column:2;grid-row:2;justify-self:start;margin:0}
+@media(max-width:1350px){:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--ai{grid-template-columns:58px minmax(0,1fr);column-gap:18px}}
+@media(max-width:900px){:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--ai{grid-template-columns:48px minmax(0,1fr);column-gap:14px}}
+@media(max-width:600px){:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--ai{grid-template-columns:56px minmax(0,1fr);column-gap:18px}}
+@media(max-width:360px){:is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--ai{grid-template-columns:45px minmax(0,1fr);column-gap:12px}}
 
 /* Desktop calibration: keep the approved layout, but fit laptop viewports at 100% zoom.
    Do not scale the DOM; preserve normal focus, hit targets and natural content growth. */
 @media(min-width:901px){
- .michael-approved .top{height:auto;min-height:68px;padding:10px 3%;gap:16px}
- .michael-approved .brand{font-size:27px;letter-spacing:-1px}
- .michael-approved .brand a{gap:8px}
- .michael-approved .brand a>svg{width:29px;height:32px}
- .michael-approved .top .nav{gap:6px;padding:0;border:0;min-width:0}
- .michael-approved .nav a,.michael-approved .nav button{font-size:14px;min-height:44px;padding:8px 10px;gap:7px}
- .michael-approved .nav [aria-current]{padding-inline:16px}
- .michael-approved .nav svg{width:20px;height:20px}
- .michael-approved .avatar{width:40px;height:40px;min-width:40px;min-height:40px;font-size:20px}
- .michael-approved .profile span{font-size:14px}
- .michael-approved .profile strong{font-size:13px}
- .michael-approved main{width:min(calc(100% - 64px),1240px);margin:clamp(24px,4vh,40px) auto 24px}
- .michael-approved .hello{margin:0 12px clamp(20px,3vh,30px)}
- .michael-approved .michael-welcome{font-size:12px;margin-bottom:10px}
- .michael-approved .hello h1{font-size:clamp(36px,3.4vw,52px)}
- .michael-approved .michael-subtitle{font-size:clamp(17px,1.45vw,21px);margin-top:4px}
- .michael-approved .michael-dashboard{gap:20px}
- .michael-approved .cards{border-radius:25px}
- .michael-approved .lesson-card-link{min-height:clamp(340px,43vh,400px);padding:30px 32px 98px}
- .michael-approved .lesson-card-link small{font-size:14px;padding:9px 18px}
- .michael-approved .lesson-card-link h2{font-size:clamp(29px,2.65vw,39px);margin:20px 0 10px}
- .michael-approved .lesson-date{font-size:16px}
- .michael-approved .michael-enter,.michael-approved .homework-link{min-height:52px;border-radius:13px;font-size:17px;gap:9px;padding:10px 9px;bottom:24px}
- .michael-approved .michael-enter svg{width:26px;height:24px}
- .michael-approved .homework-link h2{gap:9px}
- .michael-approved .homework-link h2 svg{width:24px;height:24px}
- .michael-approved .vocabulary-home{gap:16px;grid-template-rows:minmax(min-content,1fr) minmax(min-content,1.2fr)}
- .michael-approved .vocab-feature--whole{padding:24px 22px;gap:18px;border-radius:25px}
- .michael-approved .vocab-feature__icon{width:56px;height:56px;border-radius:16px}
- .michael-approved .vocab-feature__icon svg{width:31px;height:31px}
- .michael-approved .vocab-feature--whole .vocab-feature__copy{padding:2px 22px 0 0;gap:7px}
- .michael-approved .vocab-feature--whole .vocab-feature__copy strong{font-size:clamp(20px,1.65vw,24px)}
- .michael-approved .vocab-feature__copy>span:not(.vocab-feature__meta){font-size:clamp(14px,1.14vw,16px);line-height:1.45}
- .michael-approved #vocabCount{font-size:12px}
- .michael-approved .vocab-feature--whole .tile-arrow{right:15px;width:36px;height:36px}
- .michael-approved .tile-arrow svg{width:20px;height:20px}
- .michael-approved .vocab-feature--ai{grid-template-columns:56px minmax(0,1fr);gap:10px 18px}
- .michael-approved .vocab-feature--ai .vocab-feature__copy{padding-right:0}
- .michael-approved .ai-development-status{font-size:13px;padding:6px 14px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .top{height:auto;min-height:68px;padding:10px 3%;gap:16px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .brand{font-size:27px;letter-spacing:-1px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .brand a{gap:8px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .brand a>svg{width:29px;height:32px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .top .nav{gap:6px;padding:0;border:0;min-width:0}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .nav a,:is(.fluenvia-cabinet-v2,.michael-approved) .nav button{font-size:14px;min-height:44px;padding:8px 10px;gap:7px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .nav [aria-current]{padding-inline:16px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .nav svg{width:20px;height:20px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .avatar{width:40px;height:40px;min-width:40px;min-height:40px;font-size:20px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .profile span{font-size:14px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .profile strong{font-size:13px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) main{width:min(calc(100% - 64px),1240px);margin:clamp(24px,4vh,40px) auto 24px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .hello{margin:0 12px clamp(20px,3vh,30px)}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .michael-welcome{font-size:12px;margin-bottom:10px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .hello h1{font-size:clamp(36px,3.4vw,52px)}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .michael-subtitle{font-size:clamp(17px,1.45vw,21px);margin-top:4px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .michael-dashboard{gap:20px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .cards{border-radius:25px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .lesson-card-link{min-height:clamp(340px,43vh,400px);padding:30px 32px 98px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .lesson-card-link small{font-size:14px;padding:9px 18px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .lesson-card-link h2{font-size:clamp(29px,2.65vw,39px);margin:20px 0 10px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .lesson-date{font-size:16px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .michael-enter,:is(.fluenvia-cabinet-v2,.michael-approved) .homework-link{min-height:52px;border-radius:13px;font-size:17px;gap:9px;padding:10px 9px;bottom:24px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .michael-enter svg{width:26px;height:24px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .homework-link h2{gap:9px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .homework-link h2 svg{width:24px;height:24px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .vocabulary-home{gap:16px;grid-template-rows:minmax(min-content,1fr) minmax(min-content,1.2fr)}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--whole{padding:24px 22px;gap:18px;border-radius:25px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature__icon{width:56px;height:56px;border-radius:16px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature__icon svg{width:31px;height:31px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--whole .vocab-feature__copy{padding:2px 22px 0 0;gap:7px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--whole .vocab-feature__copy strong{font-size:clamp(20px,1.65vw,24px)}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature__copy>span:not(.vocab-feature__meta){font-size:clamp(14px,1.14vw,16px);line-height:1.45}
+ :is(.fluenvia-cabinet-v2,.michael-approved) #vocabCount{font-size:12px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--whole .tile-arrow{right:15px;width:36px;height:36px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .tile-arrow svg{width:20px;height:20px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--ai{grid-template-columns:56px minmax(0,1fr);gap:10px 18px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--ai .vocab-feature__copy{padding-right:0}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .ai-development-status{font-size:13px;padding:6px 14px}
 }
 @media(min-width:1200px){
- .michael-approved .top{flex-wrap:nowrap}
- .michael-approved .top .nav{order:0;flex:1 1 auto;width:auto;justify-content:space-evenly}
- .michael-approved .top .account{margin:0}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .top{flex-wrap:nowrap}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .top .nav{order:0;flex:1 1 auto;width:auto;justify-content:space-evenly}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .top .account{margin:0}
 }
 @media(min-width:901px) and (max-width:1199px){
- .michael-approved main{width:calc(100% - 48px)}
- .michael-approved .lesson-card-link{padding-inline:24px}
- .michael-approved .michael-enter,.michael-approved .homework-link{font-size:15px}
- .michael-approved .vocab-feature--whole{padding:20px 16px;gap:12px}
- .michael-approved .vocab-feature__icon{width:48px;height:48px}
- .michael-approved .vocab-feature--ai{grid-template-columns:48px minmax(0,1fr);column-gap:12px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) main{width:calc(100% - 48px)}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .lesson-card-link{padding-inline:24px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .michael-enter,:is(.fluenvia-cabinet-v2,.michael-approved) .homework-link{font-size:15px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--whole{padding:20px 16px;gap:12px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature__icon{width:48px;height:48px}
+ :is(.fluenvia-cabinet-v2,.michael-approved) .vocab-feature--ai{grid-template-columns:48px minmax(0,1fr);column-gap:12px}
 }
