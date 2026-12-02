@@ -223,19 +223,19 @@
     const controller = typeof AbortController === 'function' ? new AbortController() : null;
     const timer = controller ? setTimeout(() => controller.abort(), 12000) : null;
     try {
-    const response = await fetch(project + path, {
-      method: options.method || 'GET',
-      ...(controller ? {signal: controller.signal} : {}),
-      headers: {
-        apikey: publicKey,
-        ...(accessToken ? {Authorization: 'Bearer ' + accessToken} : {}),
-        ...(options.body ? {'Content-Type': 'application/json'} : {}),
-        ...(options.headers || {}),
-      },
-      body: options.body ? JSON.stringify(options.body) : undefined,
-    });
-    const data = response.status === 204 ? null : await response.json().catch(() => null);
-    return {ok: response.ok, status: response.status, data};
+      const response = await fetch(project + path, {
+        method: options.method || 'GET',
+        ...(controller ? {signal: controller.signal} : {}),
+        headers: {
+          apikey: publicKey,
+          ...(accessToken ? {Authorization: 'Bearer ' + accessToken} : {}),
+          ...(options.body ? {'Content-Type': 'application/json'} : {}),
+          ...(options.headers || {}),
+        },
+        body: options.body ? JSON.stringify(options.body) : undefined,
+      });
+      const data = response.status === 204 ? null : await response.json().catch(() => null);
+      return {ok: response.ok, status: response.status, data};
     } finally {
       if (timer !== null) clearTimeout(timer);
     }
