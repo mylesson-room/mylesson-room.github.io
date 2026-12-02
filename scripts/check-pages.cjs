@@ -1411,6 +1411,10 @@ async function main() {
     await checkMigratedRooms(browser, origin);
     const source = await readFile('assets/gostudy-sync.js', 'utf8');
     const catalog = runInNewContext('('+source.match(/const classroomCatalog = ([^\n]+);/)[1]+')');
+    const destinationBlock = source.match(/const destinations = new Map\(\[([\s\S]*?)\n  \]\);/)[1];
+    const activePaths = destinationBlock.split('\n').filter(line=>/student-[\w-]+\.html/.test(line)&&!line.includes('archived:true')).map(line=>line.match(/student-[\w-]+\.html/)[0]);
+    assert.equal(new Set(activePaths).size,18,'Confirmed active cabinet registry');
+    assert.ok(!activePaths.includes('student-travel-b2.html')&&!activePaths.includes('student-turkey.html'),'Archived cabinets excluded from active registry');
     const studentId = '11111111-1111-4111-8111-111111111111';
     // Run the changed B1 parity case first, then all other regressions.
     const parityFirstCourses=Object.entries(catalog).sort(([a],[b])=>Number(b==='general_english_b1_stories')-Number(a==='general_english_b1_stories'));
@@ -1528,7 +1532,7 @@ async function main() {
               }});
             }
             const rows = url.endsWith('gostudy_' + course + '_teacher_view')
-              ? [{ id: studentId, label: 'Test student', words: [], assigned, progress: [...progress.values()].map(row => ({key:row.lesson_key, answers:row.state.answers})) }]
+              ? [{ id: studentId, label: course==='general_english_b1_stories'?'Жанна':'Test student', ...(course==='general_english_b1_stories'?{email:'old-label@example.invalid'}:{}), words: [], assigned, progress: [...progress.values()].map(row => ({key:row.lesson_key, answers:row.state.answers})) }]
               : url.endsWith('gostudy_my_destinations')
                 ? [{ course: role === 'teacher' ? 'teacher' : course.replaceAll('_', '-') }]
                 : [];
@@ -1545,6 +1549,15 @@ async function main() {
           await sp.waitForURL(url => url.pathname === '/student-general-english-b1-stories.html');
         } else await sp.goto(origin + (course === 'pharma_c1' ? '/student-pharma.html' : '/student-' + course.replaceAll('_', '-') + '.html'));
         await tp.goto(origin + '/gostudy-teacher.html');
+        if(course==='general_english_b1_stories'){
+          const row=tp.locator('.teacher-student-row').filter({hasText:'Жанна'});
+          await row.locator('strong').getByText('Жанна',{exact:true}).waitFor();
+          assert.equal(await row.locator('.teacher-avatar').textContent(),'Ж');
+          await tp.locator('#teacher-student-search').fill('old-label@example.invalid');
+          await row.waitFor();
+          await tp.locator('#teacher-student-search').fill('');
+          await sp.getByRole('heading',{name:'Hi, Zhanna!',exact:true}).waitFor();
+        }
         if (course === 'sports_b2') {
           const studentLink = sp.locator('.lesson-card-link');
           const homeworkLink = sp.locator('.homework-link');
@@ -2074,12 +2087,19 @@ async function main() {
           assert.equal(await cabinetHeading.evaluate(node => getComputedStyle(node).fontSize),'29px');
           await sp.evaluate(() => document.documentElement.style.removeProperty('--gostudy-ui-heading-size'));
         }
-        await teacherLink.waitFor();
+        if(course==='travel_b2'){
+          // Keep historical direct lesson access covered after removing the retired
+          // cabinet from the active teacher roster and enrollment UI.
+          await tp.locator('#teacher-student-list').getByText('Список пока пуст.',{exact:true}).waitFor();
+          assert.equal(await teacherLink.count(),0);
+          assert.equal(await tp.locator('#teacher-add-student select option[value="travel_b2"]').count(),0);
+        }else await teacherLink.waitFor();
         if (course === 'general_english_b1') {
           assert.equal(await sp.locator('.home-homework-link').count(),0);
         }
         for (const [page, link] of [[sp, studentLink], [tp, teacherLink]]) {
-          await link.click();
+          if(course==='travel_b2'&&page===tp){const archivedLesson=new URL(current.lesson,origin+'/');archivedLesson.searchParams.set('classStudent',studentId);await page.goto(archivedLesson.href);}
+          else await link.click();
           await page.waitForURL(url => url.pathname === expected);
           await page.locator('header.gostudy-lesson-topbar:visible').waitFor();
           assert.equal(await page.locator('header.gostudy-lesson-topbar:visible').count(), 1);
