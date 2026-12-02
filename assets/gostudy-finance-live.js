@@ -34,8 +34,7 @@
     if (accessStatus && !accessStatus.hidden) {
       const text = document.createTextNode(message+" ");
       const link = document.createElement("a");
-      const resumeLogin = !auth.userId() && auth.loginHref;
-      link.href = resumeLogin || (message.includes("доступа") || !user ? "login.html" : location.href);
+      link.href = message.includes("доступа") || !auth.userId() ? "login.html" : location.href;
       link.textContent = link.href === location.href ? "Обновить" : "Войти в GoStudy";
       accessStatus.replaceChildren(text,link);
     }

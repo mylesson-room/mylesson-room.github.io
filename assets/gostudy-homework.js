@@ -158,10 +158,10 @@ async function renderHomework(){
  }catch(e){
   status.textContent=e.message;
   const auth=window.GoStudyFinanceAuth;
-  if(auth?.loginHref && !auth.userId()){
+  if(auth && auth.classroomStudent === null && !auth.userId()){
    const link=document.createElement('a');
-   link.href=auth.loginHref;
-   link.textContent='Войти и открыть домашнее задание';
+   link.href='login.html';
+   link.textContent='Войти в личный кабинет';
    status.append(' ',link);
   }
  }
