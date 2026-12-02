@@ -88,6 +88,7 @@ jobs:
           GOSTUDY_CHROME="$(command -v google-chrome)"
           export GOSTUDY_CHROME
           node scripts/check-michael-assignment-browser.cjs
+          node scripts/check-michael-cabinet-design.cjs
       - name: Anastasia lesson assignment, private content and shared classroom
         run: |
           GOSTUDY_CHROME="$(command -v google-chrome)"
