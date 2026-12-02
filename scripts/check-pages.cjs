@@ -1444,12 +1444,21 @@ async function main() {
             if (['feed_b2','finance_b1'].includes(course) && action === 'user') {
               return route.fulfill({json:{id:role === 'student' ? studentId : 'teacher'}});
             }
-            if (course === 'feed_b2' && action === 'gostudy_private_lessons' &&
-                requestUrl.searchParams.get('slug') === 'eq.emilia-holiday-destination-b2') {
-              return route.fulfill({json:[{student_id:studentId,teacher_id:'teacher',lesson_payload:{
-                key:current.lessonKey,title:current.title,cabinet:'student-feed-b2.html',
-                wordsKey:'gostudy-feed-b2-v1',steps:[{id:'opening',title:'Opening discussion',html:'<p>Holiday destinations</p>'}]
-              }}]});
+            if (course === 'feed_b2' && action === 'gostudy_private_lessons') {
+              const slug = requestUrl.searchParams.get('slug');
+              const lessonPath = ({
+                'eq.emilia-holiday-destination-b2': 'feed-b2-holiday-destination.html',
+                'eq.emilia-beyond-tourist-trail-b2': 'feed-b2-beyond-tourist-trail.html'
+              })[slug];
+              if (lessonPath) {
+                assert.equal(requestUrl.searchParams.get('published'),'eq.true');
+                const lesson = entry.lessons.find(item => item.lesson === lessonPath);
+                assert.ok(lesson, 'Protected Feed B2 fixture must match catalog');
+                return route.fulfill({json:[{student_id:studentId,teacher_id:'teacher',lesson_payload:{
+                  key:lesson.lessonKey,title:lesson.title,cabinet:'student-feed-b2.html',
+                  wordsKey:'gostudy-feed-b2-v1',steps:[{id:'opening',title:'Opening discussion',html:'<p>Protected travel lesson fixture</p>'}]
+                }}]});
+              }
             }
             if (course === 'finance_b1' && action === 'gostudy_private_lessons' &&
                 requestUrl.searchParams.get('slug') === 'eq.finance-b1-exchange-rate') {
