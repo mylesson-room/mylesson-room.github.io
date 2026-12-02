@@ -153,14 +153,20 @@
 
   let profileName = '';
   let roomName = '';
-  const configuredName = latinFirstName(settings.student);
+  const cleanName = value => latinFirstName(value) ? value.trim() : '';
+  const configuredName = cleanName(settings.student);
+  const profileLabel = document.querySelector('.account .profile span');
+  const avatar = document.querySelector('.avatar');
   function renderGreeting() {
-    const name = profileName || roomName || configuredName;
+    const display = profileName || roomName || configuredName;
+    const name = latinFirstName(display);
     greeting.textContent = name ? 'Hi, ' + name + '!' : 'Hi!';
+    if(profileLabel)profileLabel.textContent = display || 'Ученик';
+    if(avatar)avatar.textContent = display ? display[0].toUpperCase() : 'У';
   }
   function useProfile(metadata) {
-    profileName = [metadata?.given_name, metadata?.first_name, metadata?.display_name, metadata?.full_name, metadata?.name]
-      .map(latinFirstName).find(Boolean) || '';
+    profileName = [metadata?.display_name, metadata?.given_name, metadata?.first_name, metadata?.full_name, metadata?.name]
+      .map(cleanName).find(Boolean) || '';
     renderGreeting();
   }
   const readProfile = () => useProfile(
@@ -174,10 +180,8 @@
   });
   document.addEventListener('gostudy-cabinet-profile', event => useProfile(event.detail));
   document.addEventListener('finance-ready', event => {
-    roomName = latinFirstName(event.detail?.student_label);
+    roomName = cleanName(event.detail?.student_label);
     renderGreeting();
   });
   renderGreeting();
-  const avatar = document.querySelector('.avatar');
-  if (settings.student) avatar.textContent = settings.student[0];
 })();
