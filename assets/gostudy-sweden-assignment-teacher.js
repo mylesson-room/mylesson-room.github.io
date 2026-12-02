@@ -64,11 +64,7 @@
     if(busy||!studentId||!allowed.has(field.value))return;
     busy=true;save.disabled=true;field.disabled=true;
     try{
-      const response=await api('/rest/v1/rpc/gostudy_sweden_set_lesson',{
-        method:'POST',body:{p_lesson_path:field.value}
-      });
-      if(!Array.isArray(response)||response.length!==1||response[0]?.lesson_path!==field.value)
-        throw Error('Назначение не подтвердилось — обновите страницу.');
+      await window.FluenviaAssignmentReader.write(async (path,options)=>auth.request(path,options,await auth.token()),studentId,'sweden-a2',field.value);
       updateJoin();
       report('Сохранено: '+field.selectedOptions[0].textContent+'. Новый выбор появится у Ольги после обновления кабинета.');
     }catch(error){report('Ошибка сохранения: '+error.message);}
