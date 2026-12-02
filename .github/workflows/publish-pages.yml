@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: gostudy-pages-${{ github.event_name == 'pull_request' && github.ref || 'production' }}
+  group: gostudy-pages-${{ github.ref == 'refs/heads/main' && 'production' || github.ref }}
   cancel-in-progress: true
 jobs:
   verify:
@@ -25,7 +25,18 @@ jobs:
           node --check assets/gostudy-sync.js
           node --check assets/gostudy-v1-exercises.js
           node --check scripts/check-sports-b2.cjs
+      - name: Test auth storage, refresh and compatible request timeout
+        run: node scripts/check-auth-recovery.cjs
       - run: npm install --no-save --no-package-lock playwright@1.58.2
+      - name: Test auth navigation and recovery in Chromium
+        run: |
+          GOSTUDY_CHROME="$(command -v google-chrome)"
+          export GOSTUDY_CHROME
+          node scripts/check-auth-recovery-browser.cjs
+      - name: Install WebKit for auth regression coverage
+        run: npx playwright install --with-deps webkit
+      - name: Test auth navigation and recovery in WebKit
+        run: GOSTUDY_BROWSER=webkit node scripts/check-auth-recovery-browser.cjs
       - name: Verify all thirteen centrally stored cabinet assignments
         run: |
           GOSTUDY_CHROME="$(command -v google-chrome)"
