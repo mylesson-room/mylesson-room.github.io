@@ -112,28 +112,13 @@
     const student = session.user.id;
     const assigned = await assignedTravelPlanStudents(await token(), {student_id:'eq.'+student});
     if (!assigned.has(student)) return;
-    link.href = travelPlanLesson.lesson;
-    link.setAttribute('aria-label','Открыть урок '+travelPlanLesson.title);
-    link.querySelector('h2').textContent = travelPlanLesson.title;
-    const placeholder = document.querySelector('#assignment.homework--unavailable');
-    if (!placeholder) return;
-    const homework = document.createElement('a');
-    homework.id = 'assignment';
-    homework.className = 'card homework homework-link';
-    homework.href = travelPlanLesson.homework;
-    homework.setAttribute('aria-label','Открыть домашнее задание');
-    const heading = placeholder.querySelector('h2').cloneNode(true);
-    const subject = document.createElement('p');
-    subject.className = 'homework-subject';
-    subject.textContent = travelPlanLesson.homeworkTitle;
-    const duration = document.createElement('small');
-    duration.textContent = '15 минут';
-    const arrow = document.createElement('span');
-    arrow.className = 'tile-arrow';
-    arrow.setAttribute('aria-hidden','true');
-    arrow.textContent = '›';
-    homework.append(heading,subject,duration,arrow);
-    placeholder.replaceWith(homework);
+    const patch = {lesson:travelPlanLesson.lesson,title:travelPlanLesson.title,
+      ariaLabel:'Открыть урок '+travelPlanLesson.title};
+    // Preserve an independently assigned homework; only fill the old placeholder.
+    if(document.querySelector('#assignment.homework--unavailable')) Object.assign(patch,{
+      homework:travelPlanLesson.homework,homeworkTitle:travelPlanLesson.homeworkTitle,duration:'15 минут'
+    });
+    window.FluenviaAssignmentView.apply(patch);
   }
   function classroomLink(path, student) {
     const url = new URL(path, location.href);
