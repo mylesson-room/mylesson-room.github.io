@@ -270,6 +270,24 @@
     return refreshInFlight;
   }
 
+  // Static cabinet assignment data is independent of the live room path.
+  async function refreshCentralCabinet(course,studentId) {
+    if(!course||!studentId||!session||!window.FluenviaAssignmentReader)return;
+    try{await window.FluenviaAssignmentReader.refreshFixed(async path=>request(path,{},await token()),studentId,course);}
+    catch(error){console.warn('Cabinet assignment read:',error.message);}
+  }
+  const centralCourse=document.body?.dataset.centralAssignmentCourse;
+  if(centralCourse&&document.body.hasAttribute('data-finance-live')){
+    let authorizedStudent=null;
+    document.addEventListener('finance-ready',event=>{
+      const room=event.detail;
+      if(!room?.student_id||room.student_id!==session?.user?.id)return;
+      authorizedStudent=room.student_id;
+      refreshCentralCabinet(centralCourse,authorizedStudent);
+    });
+    window.addEventListener('pageshow',event=>{if(event.persisted&&authorizedStudent)refreshCentralCabinet(centralCourse,authorizedStudent);});
+    window.addEventListener('focus',()=>{if(authorizedStudent)refreshCentralCabinet(centralCourse,authorizedStudent);});
+  }
   if (document.body?.hasAttribute('data-finance-live')) {
     window.GoStudyFinanceAuth = {token, request, userId: () => session?.user?.id, getUser: () => session?.user, classroomStudent};
     if (!document.body.hasAttribute("data-preserve-workbook-progress")) return;
@@ -706,6 +724,11 @@
         });
         await loadScript('assets/gostudy-v1-cabinet.js?v=profile-names-20261202');
         document.dispatchEvent(new CustomEvent('gostudy-cabinet-profile', {detail:session?.user?.user_metadata}));
+        // Existing course destination RPC has already authorized this cabinet.
+        const studentId=session?.user?.id;
+        await refreshCentralCabinet(course,studentId);
+        window.addEventListener('pageshow',event=>{if(event.persisted)refreshCentralCabinet(course,studentId);});
+        window.addEventListener('focus',()=>refreshCentralCabinet(course,studentId));
         status.hidden = true;
         content.hidden = true;
         mountLesson();
