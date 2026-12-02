@@ -38,6 +38,10 @@ async function pageFor(browser,base,{file,mobile=false,role='student',assigned='
   if(p.endsWith('/auth/v1/user'))answer={id};
   if(p.includes('/rpc/gostudy_my_destinations'))answer=[{course:role==='teacher'?'teacher':'sweden-a2'}];
   if(p.includes('/rpc/gostudy_legacy_teacher_view')){if(role==='teacher')answer=[{id:student,label:'Ольга'}];else status=403;}
+  if(p.endsWith('/rpc/gostudy_assignment_overrides')){
+    assert.equal(route.request().method(),'GET');assert.equal(url.searchParams.get('p_student_id'),student);
+    answer=[{student_id:student,course:'sweden-a2',lesson_path:selected==='sweden-a2-02.html'?'sweden-a2-02-michael.html':selected,source:'sweden_selection'}];
+  }
   if(p.includes('/gostudy_sweden_lesson_selection')){
     answer=[{student_id:student,teacher_id:teacher,lesson_path:selected}];
     if(role!=='teacher' && p.includes('/rpc/'))status=403;
