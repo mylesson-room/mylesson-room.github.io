@@ -32,8 +32,8 @@ const server=http.createServer((req,res)=>{
    await route.fulfill({status:200,json:data});
   });
   const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));
-  for(const width of [1671,1440,1280,1024,900,768,600,390,360,320]){
-   await page.setViewportSize({width,height:width>900?1000:844});
+  for(const [width,height] of [[1671,1000],[1536,866],[1440,900],[1440,810],[1366,768],[1280,720],[1280,640],[1024,768],[900,844],[768,844],[600,844],[390,844],[360,844],[320,844]]){
+   await page.setViewportSize({width,height});
    await page.goto(base+'/student-business-ai-finance.html');
    await page.locator('.lesson-card-link h2').getByText('Can AI predict a financial crisis before it happens?',{exact:true}).waitFor();
    await page.evaluate(()=>document.fonts.ready);
@@ -46,6 +46,12 @@ const server=http.createServer((req,res)=>{
    assert.ok(geometry.note.bottom+10<=geometry.enter.y,'lesson copy overlaps CTA at '+width);
    assert.ok(geometry.hw.bottom<=geometry.cards.bottom,'homework within card at '+width);
    assert.ok(geometry.status.bottom<=geometry.ai.bottom,'AI badge within card at '+width);
+   if(width>=1200){
+    assert.ok(Math.max(geometry.cards.bottom,geometry.ai.bottom)<=height-16,`Dashboard fits laptop viewport ${width}x${height}`);
+    const top=await page.locator('.top').boundingBox();
+    assert.ok(top.height<=80,'Single-row desktop header at '+width);
+    assert.ok(geometry.enter.height>=44&&geometry.hw.height>=44,'CTA target size at '+width);
+   }
    assert.equal(await page.locator('.vocab-feature--ai').isDisabled(),true);
    assert.equal(await page.locator('.account .round,.account .balance').count(),0);
    assert.equal(await page.locator('.michael-enter').innerText(),'Войти в класс');
@@ -61,7 +67,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.evaluate(()=>localStorage.getItem('qa-preserve')),'unchanged');
    await page.locator('.hello').click();
    await page.locator('.nav').evaluate(el=>el.scrollLeft=0);
-   if([1671,1440,390,320].includes(width))await page.screenshot({path:path.join(OUTPUT,'cabinet-'+width+'.png'),fullPage:true});
+   if([1671,1440,390,320].includes(width))await page.screenshot({path:path.join(OUTPUT,'cabinet-'+width+'x'+height+'.png'),fullPage:true});
   }
   selected='business-ai-finance-b2-03.html';
   await page.reload();await page.locator('.lesson-card-link h2').getByText('AI has flagged the payment. What would you do?',{exact:true}).waitFor();
@@ -80,6 +86,6 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('main').innerHTML(),current,'Other student DOM unchanged');
   }
   assert.deepEqual(errors,[]);
-  console.log('PASS: 10 viewport widths, copy/CTA geometry, real assignment links, word dialogs, training shortcut, profile, disabled AI, no data writes, other student unchanged. Screenshots in system temporary directory');
+  console.log('PASS: 14 viewport sizes including compact laptops, copy/CTA geometry, real assignment links, word dialogs, training shortcut, profile, disabled AI, no data writes, other student unchanged. Screenshots in system temporary directory');
  }finally{await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});
