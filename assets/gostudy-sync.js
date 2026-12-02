@@ -110,8 +110,8 @@
     const link = document.querySelector('.lesson-card-link');
     if (!link || !session) return;
     const student = session.user.id;
-    const assigned = await assignedTravelPlanStudents(await token(), {student_id:'eq.'+student});
-    if (!assigned.has(student)) return;
+    const row = await window.FluenviaAssignmentReader.read(async path=>request(path,{},await token()),student,'travel-a2');
+    if (row?.lesson_path !== travelPlanLesson.lesson) return;
     const patch = {lesson:travelPlanLesson.lesson,title:travelPlanLesson.title,
       ariaLabel:'Открыть урок '+travelPlanLesson.title};
     // Preserve an independently assigned homework; only fill the old placeholder.

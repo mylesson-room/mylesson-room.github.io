@@ -148,11 +148,8 @@
       await loadScript('assets/gostudy-finance-live.js?v=shared-teachers');
       const next = JSON.parse($('#cabinet-settings').textContent).nextPrivateLesson;
       if (next) {
-        const query = new URLSearchParams({
-          select:'slug', slug:'eq.'+next.slug, student_id:'eq.'+privateRoom.student, published:'eq.true'
-        });
-        const result = await auth.request('/rest/v1/gostudy_private_lessons?'+query);
-        if (result.ok && result.data?.[0]?.slug === next.slug) {
+        const row = await window.FluenviaAssignmentReader.read(path=>auth.request(path),privateRoom.student,'english-placement').catch(()=>null);
+        if (row?.lesson_path === next.slug+'.html') {
           window.FluenviaAssignmentView.apply({lesson:next.slug+'.html',title:next.title,
             ariaLabel:'Открыть урок · '+next.title});
         }

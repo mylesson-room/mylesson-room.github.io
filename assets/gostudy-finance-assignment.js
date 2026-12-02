@@ -116,9 +116,9 @@ async function refresh(){
    room=rows?.find(r=>(!spec.studentId||r.student_id===spec.studentId)&&(teacherPage?r.teacher_id===a.userId():r.student_id===a.userId()));
    if(!room)return;
   }
-  const rows=await api('/rest/v1/'+spec.table+'?'+new URLSearchParams({select:'lesson_path',student_id:'eq.'+room.student_id}));
-  if(rows?.length!==1||!Object.hasOwn(catalog,rows[0].lesson_path))throw Error('Назначение не найдено.');
-  current=rows[0].lesson_path;ready=true;mount();reflect();
+  const row=await window.FluenviaAssignmentReader.read(async path=>a.request(path,{},await a.token()),room.student_id,spec.profileCourse.replaceAll('_','-'));
+  if(!row||!Object.hasOwn(catalog,row.lesson_path))throw Error('Назначение не найдено.');
+  current=row.lesson_path;ready=true;mount();reflect();
  }catch(error){if(status)status.textContent=error.message;else console.warn('Lesson selection:',error.message);}
 }
 const start=()=>{

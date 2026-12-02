@@ -28,7 +28,10 @@ const server=http.createServer((req,res)=>{
    let data=[];
    if(url.pathname==='/auth/v1/user')data={id:STUDENT};
    if(url.pathname.endsWith('/gostudy_finance_room'))data=[{student_id:STUDENT,teacher_id:TEACHER,student_label:'Михаил'}];
-   if(url.pathname.endsWith('/gostudy_finance_lesson_selection'))data=[{student_id:STUDENT,teacher_id:TEACHER,lesson_path:selected}];
+   if(url.pathname.endsWith('/rpc/gostudy_assignment_overrides')){
+    assert.equal(url.searchParams.get('p_student_id'),STUDENT);
+    data=[{student_id:STUDENT,course:'business-ai-finance',lesson_path:selected,source:'finance_selection'}];
+   }
    await route.fulfill({status:200,json:data});
   });
   const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));
@@ -84,6 +87,21 @@ const server=http.createServer((req,res)=>{
   selected='business-ai-finance-b2-02-new.html';
   await page.waitForFunction(()=>document.querySelector('.lesson-card-link').dataset.coverLesson==='business-ai-finance-b2-02-new.html',{},{timeout:15000});
   assert.ok((await page.locator('.lesson-card-link').evaluate(el=>getComputedStyle(el).backgroundImage)).includes('fluenvia-michael-finance.jpg'));
+  // Generic reader: course and student identity filtering, missing selection,
+  // ambiguous rows and backend failures. This test never changes assignments.
+  const readerContract=await page.evaluate(async()=>{
+    const read=window.FluenviaAssignmentReader.read;
+    const student='fixture-student',course='travel-a2',item={student_id:student,course,lesson_path:'travel-a2-change-of-plan.html'};
+    let requested='';
+    const ok=data=>async path=>{requested=path;return {ok:true,data};};
+    const row=await read(ok([{...item,student_id:'different-student'},{...item,course:'different-course'},item]),student,course);
+    const missing=await read(ok([]),student,course);
+    let duplicateRejected=false,networkRejected=false;
+    try{await read(ok([item,item]),student,course);}catch{duplicateRejected=true;}
+    try{await read(async()=>({ok:false,status:403,data:[]}),student,course);}catch{networkRejected=true;}
+    return {lesson:row.lesson_path,missing,duplicateRejected,networkRejected,query:requested};
+  });
+  assert.deepEqual(readerContract,{lesson:'travel-a2-change-of-plan.html',missing:null,duplicateRejected:true,networkRejected:true,query:'/rest/v1/rpc/gostudy_assignment_overrides?p_student_id=fixture-student'});
   // Unknown path and external URLs must not reuse the old cover.
   for(const href of ['unregistered-lesson.html','https://example.invalid/business-ai-finance-b2-02.html']){
    await page.locator('.lesson-card-link').evaluate((el,href)=>el.setAttribute('href',href),href);
