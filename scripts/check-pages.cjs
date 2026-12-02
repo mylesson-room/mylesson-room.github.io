@@ -1393,6 +1393,42 @@ async function openApprovedLessonChat(page) {
     await dropdown.locator('summary').click();
 }
 
+async function checkCabinetGreetings(browser, origin) {
+  const context = await browser.newContext();
+  try {
+    const studentId = '33333333-3333-4333-8333-333333333333';
+    await context.addInitScript(id => {
+      localStorage.setItem('gostudy-student-session-v1', JSON.stringify({
+        user:{id}, access_token:'test-student', refresh_token:'test-refresh', expires_at:Date.now()+3600000,
+      }));
+    }, studentId);
+    await context.route('https://*.supabase.co/**', route => {
+      const url = new URL(route.request().url());
+      if (url.pathname.endsWith('/gostudy_my_destinations'))
+        return route.fulfill({json:[{course:'travel-b2'}]});
+      if (url.pathname.endsWith('/gostudy_classroom_rooms') && url.searchParams.get('select') === 'student_label') {
+        assert.equal(url.searchParams.get('student_id'), 'eq.'+studentId);
+        return route.fulfill({json:[{student_label:'Ольга'}]});
+      }
+      return route.fulfill({json:[]});
+    });
+    const page = await context.newPage();
+    await page.goto(origin+'/student-travel-b2.html');
+    await page.getByRole('heading',{name:'Hi, Olga!',exact:true}).waitFor();
+    await page.goto(origin+'/student-turkey.html');
+    await page.getByRole('heading',{name:'Hi!',exact:true}).waitFor();
+    await page.locator('.name-edit summary').click();
+    await page.locator('#name').fill('Татьяна Иванова');
+    await page.locator('#profileForm button').click();
+    await page.getByRole('heading',{name:'Hi, Tatyana!',exact:true}).waitFor();
+    await page.reload();
+    await page.getByRole('heading',{name:'Hi, Tatyana!',exact:true}).waitFor();
+    console.log('Cabinet greetings: Travel B2 uses the enrolled student label, Turkey B1 saves and restores the local name');
+  } finally {
+    await context.close();
+  }
+}
+
 async function main() {
   await checkVictoriaB2Methodology();
   await checkThreeProgressMeLessons();
@@ -1401,6 +1437,7 @@ async function main() {
   const browser = await chromium.launch(process.env.GOSTUDY_CHROME ? {executablePath: process.env.GOSTUDY_CHROME} : {});
   try {
     const origin = 'http://127.0.0.1:' + server.address().port;
+    await checkCabinetGreetings(browser,origin);
     await checkSharedComponentReversible(browser,origin);
     await checkStudentWithoutCourse(browser,origin);
     await checkDariaPrivateRoom(browser,origin);

@@ -755,6 +755,24 @@
       }
       status.hidden = true;
       content.hidden = false;
+      if (travelB2Cabinet && window.GoStudyCabinetGreeting) {
+        const {firstProfileName, latinFirstName, formatGreeting} = window.GoStudyCabinetGreeting;
+        const heading = content.querySelector('.intro h1');
+        const name = firstProfileName(session.user.user_metadata);
+        if (heading) {
+          heading.textContent = formatGreeting(name);
+          if (!name) {
+            const query = new URLSearchParams({
+              select:'student_label', course:'eq.travel-b2', student_id:'eq.'+session.user.id,
+            });
+            void request('/rest/v1/gostudy_classroom_rooms?'+query, {}, await token()).then(result => {
+              if (!result.ok || !Array.isArray(result.data)) return;
+              const label = result.data.map(row => latinFirstName(row.student_label)).find(Boolean);
+              if (label) heading.textContent = formatGreeting(label);
+            }).catch(() => {});
+          }
+        }
+      }
       mountStudentHome();
       mountLesson();
       mountTeacherWords();
