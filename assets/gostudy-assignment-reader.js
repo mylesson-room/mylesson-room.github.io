@@ -14,5 +14,35 @@
     if(row && (typeof row.lesson_path!=='string'||!row.lesson_path.endsWith('.html'))) throw Error('Некорректное назначение.');
     return row || null;
   }
-  window.FluenviaAssignmentReader = Object.freeze({read});
+  // The new RPC also returns metadata for centrally stored fixed assignments.
+  // Keep dynamic adapters on their proven read endpoint during this transition.
+  async function readCurrent(request,studentId,course) {
+    if(typeof request !== 'function' || !studentId || !course) throw new TypeError('Missing assignment context');
+    const response = await request('/rest/v1/rpc/gostudy_current_cabinet_assignments?'+new URLSearchParams({p_student_id:studentId}));
+    if(!response?.ok || !Array.isArray(response.data)) throw Error('Не удалось прочитать назначение.');
+    const rows=response.data.filter(row=>row.student_id===studentId&&row.course===course);
+    if(rows.length>1) throw Error('Неоднозначное назначение.');
+    return rows[0]||null;
+  }
+  function fixedPatch(row) {
+    if(!row || row.source!=='cabinet_assignment') return null;
+    const validPath=p=>typeof p==='string'&&/^[a-z0-9-]+[.]html$/.test(p);
+    if(!validPath(row.lesson_path)||typeof row.title!=='string'||!row.title.trim()||
+      (row.homework_path!==null&&(!validPath(row.homework_path)||typeof row.homework_title!=='string'||!row.homework_title.trim()))||
+      (row.homework_path===null&&row.homework_title!==null)) throw Error('Некорректное назначение.');
+    return {lesson:row.lesson_path,title:row.title,homework:row.homework_path,
+      homeworkTitle:row.homework_title||'',label:row.label,ariaLabel:row.aria_label,duration:row.duration};
+  }
+  // Call only after the existing authorization mechanism grants access.
+  // Preserve the last valid displayed assignment during an outage.
+  async function refreshFixed(request,studentId,course) {
+    if(!course||document.body.dataset.centralAssignmentCourse!==course||!window.FluenviaAssignmentView) return false;
+    const row=await readCurrent(request,studentId,course);
+    const patch=fixedPatch(row);
+    if(!patch)return false;
+    window.FluenviaAssignmentView.apply(patch);
+    document.body.dataset.assignmentSource='cabinet_assignment';
+    return true;
+  }
+  window.FluenviaAssignmentReader = Object.freeze({read,readCurrent,fixedPatch,refreshFixed});
 })();
