@@ -152,6 +152,16 @@ async function checkGeneralB2Room(browser, origin) {
         const request = route.request();
         const url = new URL(request.url());
         assert.equal(request.headers().authorization,'Bearer test-'+role);
+        if (url.pathname.endsWith('/gostudy_my_destinations')) return route.fulfill({json:[{course:role==='teacher'?'teacher':'general-english-b2'}]});
+        const central={lesson_path:'general-english-b2-02.html',title:'Central B2 assignment fixture',homework_path:'general-english-b2-02-homework.html',homework_title:'Central independent homework',label:'50 минут',aria_label:'Открыть урок 2 General English B2',duration:'50 мин'};
+        if (url.pathname.endsWith('/gostudy_cabinet_assignments')) {
+          assert.equal(role,'teacher');assert.equal(url.searchParams.get('gostudy_classroom_rooms.teacher_id'),'eq.'+teacherId);
+          return route.fulfill({json:[{...central,gostudy_classroom_rooms:{student_id:studentId,course:'general-english-b2',teacher_id:teacherId}}]});
+        }
+        if(url.pathname.endsWith('/gostudy_current_cabinet_assignments')) {
+          assert.equal(role,'student');assert.equal(url.searchParams.get('p_student_id'),studentId);
+          return route.fulfill({json:[{...central,student_id:studentId,course:'general-english-b2',source:'cabinet_assignment'}]});
+        }
         if (url.pathname.endsWith('/gostudy_classroom_rooms')) {
           // The teacher-wide Art assignment selector has its own role tests.
           // This fixture supplies only the room under test, not Anastasia's roster.
@@ -184,6 +194,13 @@ async function checkGeneralB2Room(browser, origin) {
     await sp.getByRole('heading',{name:'Hi, Viktoriya!',exact:true}).waitFor();
     assert.equal(await sp.getByRole('link',{name:'Открыть урок 2 General English B2'}).getAttribute('href'),'general-english-b2-02.html');
     assert.equal(await tp.locator('.teacher-student-row').filter({hasText:'Виктория'}).getByRole('link',{name:/Войти в класс/}).getAttribute('href'),'general-english-b2-02.html?classStudent='+studentId);
+    await sp.locator('.lesson-card-link h2').getByText('Central B2 assignment fixture',{exact:true}).waitFor();
+    await tp.locator('.teacher-student-row').filter({hasText:'Виктория'}).getByRole('button',{name:/Карточка ученика/}).click();
+    await tp.locator('#teacher-current-lesson h3').getByText('Central B2 assignment fixture',{exact:true}).waitFor();
+    await tp.getByRole('tab',{name:'Домашняя работа'}).click();
+    await tp.locator('#teacher-homework-title').getByText('Central independent homework',{exact:true}).waitFor();
+    assert.equal(await sp.locator('#assignment .homework-subject').innerText(),'Central independent homework');
+    assert.equal(await tp.locator('#teacher-current-homework').getAttribute('href'),'general-english-b2-02-homework.html?classStudent='+studentId);
     await Promise.all([sp.goto(lessonUrl),tp.goto(lessonUrl+'?classStudent='+studentId)]);
     for (const page of [sp,tp]) {
       await page.getByRole('heading',{name:'The Hidden Cost of Convenience'}).waitFor();
