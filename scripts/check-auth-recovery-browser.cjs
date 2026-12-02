@@ -85,7 +85,7 @@ const server=http.createServer((req,res)=>{
    console.log('PASS '+engine+' '+name);passed++;
   }catch(error){console.error('Scenario:',name,'Pages:',await Promise.all(ctx.pages().map(async p=>({url:p.url(),status:await p.locator('.classroom-access').textContent().catch(()=>null)}))),'JS errors:',errors);throw error;}finally{await ctx.close();}
  }
- const authorized=async page=>page.waitForFunction(()=>document.body.classList.contains('classroom-authorized')&&document.querySelector('.classroom-access')?.hidden,{},{timeout:12000});
+ const authorized=async page=>page.waitForFunction(()=>document.body?.classList.contains('classroom-authorized')&&document.querySelector('.classroom-access')?.hidden,{},{timeout:12000});
  const errorShown=async page=>{await page.locator('.classroom-access a').waitFor();await page.waitForFunction(()=>!document.querySelector('.classroom-access')?.textContent.includes('Открываем'),{},{timeout:12000});};
  try{
   await scenario('Ksenia login → cabinet → lesson → reload → new tab',{noTimeout:true},async({ctx,page})=>{
@@ -96,7 +96,7 @@ const server=http.createServer((req,res)=>{
    await page.waitForURL('**/student-pharma.html');await authorized(page);
    await page.waitForFunction(()=>document.body.dataset.assignmentSource==='cabinet_assignment');
    assert.equal(await page.locator('#assignment').getAttribute('aria-disabled'),'true','Ksenia currently has no homework assigned');
-   await page.locator('a[href="'+lesson+'"]').first().click();await authorized(page);
+   await Promise.all([page.waitForURL('**/'+lesson),page.locator('a[href="'+lesson+'"]').first().click()]);await authorized(page);
    assert.ok(page.url().endsWith('/'+lesson));
    await page.reload();await authorized(page);
    const other=await ctx.newPage();await other.goto(page.url());await authorized(other);await other.close();
@@ -105,7 +105,7 @@ const server=http.createServer((req,res)=>{
   await scenario('shared cabinet → assigned homework → reload → new tab',{seed:'saved'},async({ctx,page})=>{
    await page.goto(base+'/student-business-ai.html');await authorized(page);
    await page.waitForFunction(()=>document.body.dataset.assignmentSource==='cabinet_assignment');
-   await page.locator('#assignment').click();await authorized(page);
+   await Promise.all([page.waitForURL('**/'+homework),page.locator('#assignment').click()]);await authorized(page);
    assert.ok(page.url().endsWith('/'+homework));
    await page.reload();await authorized(page);
    const other=await ctx.newPage();await other.goto(page.url());await authorized(other);await other.close();
