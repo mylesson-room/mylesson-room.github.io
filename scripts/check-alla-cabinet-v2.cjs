@@ -16,7 +16,7 @@ const server=http.createServer((req,res)=>{
  try{
   for(const [width,height] of [[1440,900],[1280,720],[390,844],[320,844]]){
    const ctx=await browser.newContext({viewport:{width,height}});
-   let permitted=false,selected='my-trip-to-vietnam-a2.html';
+   let permitted=false,selected='alla-apartment-a2-02.html';
    await ctx.addInitScript(({student})=>{
     const s=JSON.stringify({user:{id:student},access_token:'synthetic',refresh_token:'synthetic',expires_at:Date.now()+3600000});
     localStorage.setItem('gostudy-student-session-v1',s);sessionStorage.setItem('gostudy-cloud-session-v1',s);
@@ -45,7 +45,11 @@ const server=http.createServer((req,res)=>{
     await page.locator('body.gostudy-authorized.fluenvia-cabinet-v2 main').waitFor({state:'visible'});
     assert.equal(await page.locator('body.michael-approved').count(),0);
     assert.equal(await page.locator('.brand a').innerText(),'Fluenvia');
-    assert.equal(await page.locator('.lesson-card-link').getAttribute('href'),selected);
+    await page.waitForFunction(()=>document.querySelector('.lesson-card-link').getAttribute('href')==='alla-apartment-a2-02.html');
+    await page.waitForFunction(()=>document.querySelector('.lesson-card-link').dataset.coverLesson==='alla-apartment-a2-02.html');
+    const cover=await page.locator('.lesson-card-link').evaluate(el=>getComputedStyle(el).backgroundImage);
+    assert.ok(cover.includes('fluenvia-apartment-cover.jpg'));
+    assert.equal(await page.evaluate(async()=>{const img=new Image();img.src='assets/fluenvia-apartment-cover.jpg';await img.decode();return img.naturalWidth>=700;}),true);
     assert.equal(await page.locator('#assignment').getAttribute('href'),'my-trip-to-vietnam-a2-homework.html');
     assert.equal(await page.locator('.vocab-feature--ai').isDisabled(),true);
     assert.equal(await page.locator('#gostudyAccessSignout').isVisible(),true);
@@ -54,8 +58,9 @@ const server=http.createServer((req,res)=>{
     await page.locator('#words form[method=dialog] button').click();
     await page.locator('#practiceCard').click();await page.locator('#words[open]').waitFor();
     await page.locator('#words form[method=dialog] button').click();
-    selected='alla-apartment-a2-02.html';await page.reload();
-    await page.waitForFunction(()=>document.querySelector('.lesson-card-link').getAttribute('href')==='alla-apartment-a2-02.html',{},{timeout:15000});
+    selected='my-trip-to-vietnam-a2.html';await page.reload();
+    await page.waitForFunction(()=>document.querySelector('.lesson-card-link').getAttribute('href')==='my-trip-to-vietnam-a2.html');
+    await page.waitForFunction(()=>!document.querySelector('.lesson-card-link').dataset.coverLesson);
     assert.equal(await page.locator('#assignment').getAttribute('href'),'my-trip-to-vietnam-a2-homework.html','lesson switch must preserve independent homework');
     assert.equal(await page.evaluate(()=>localStorage.getItem('alla-qa-preserve')),'unchanged');
     assert.deepEqual(errors,[]);

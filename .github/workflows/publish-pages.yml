@@ -18,6 +18,10 @@ jobs:
         with:
           node-version: 22
       - run: python3 scripts/update-shared-assets.py
+      - name: Prepare licensed local apartment cover
+        run: |
+          python3 -m pip install --user Pillow
+          python3 scripts/prepare-fluenvia-apartment-cover.py
       - name: Verify local lesson cover registry
         run: node scripts/check-fluenvia-lesson-covers.cjs
       - name: Check shared JavaScript syntax
