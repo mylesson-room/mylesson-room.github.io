@@ -1621,9 +1621,8 @@ async function main() {
           const guest=await browser.newPage();
           try{
             await guest.goto(origin+'/first-sales-c1-03.html');
-            await guest.waitForURL(url => url.pathname === expected);
-            await guest.locator('#gostudyAccessGate').waitFor();
-            assert.equal(await guest.locator('#lessonPages').count(),0);
+            await guest.locator('.classroom-access').getByRole('link',{name:'Войти в GoStudy'}).waitFor();
+            assert.equal(await guest.locator('#lessonPages').isVisible(),false);
           }finally{await guest.close();}
           await sp.locator('.lesson-card-link').click();
           await tp.locator('.teacher-student-row').filter({hasText:'Test student'}).getByRole('link',{name:/Войти в класс/}).click();
@@ -1957,8 +1956,9 @@ async function main() {
             assert.equal(await guest.locator('#lessonPages').count(),0);
             await guest.goBack();
             await guest.getByRole('link',{name:'Открыть урок',exact:true}).click();
-            await guest.locator('.classroom-access').getByRole('link',{name:'Войти в GoStudy'}).waitFor();
-            assert.equal(await guest.locator('#lessonPages').isVisible(),false);
+            await guest.waitForURL(url => url.pathname === expected);
+            await guest.locator('#gostudyAccessGate').waitFor();
+            assert.equal(await guest.locator('#lessonPages').count(),0);
           } finally {
             await guest.close();
           }
