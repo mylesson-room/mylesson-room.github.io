@@ -1441,7 +1441,7 @@ async function main() {
                 student_label:'Савва', course:'sports-b2', lesson_path:current.lesson
               }]});
             }
-            if (course === 'feed_b2' && action === 'user') {
+            if (['feed_b2','finance_b1'].includes(course) && action === 'user') {
               return route.fulfill({json:{id:role === 'student' ? studentId : 'teacher'}});
             }
             if (course === 'feed_b2' && action === 'gostudy_private_lessons' &&
@@ -1452,9 +1452,19 @@ async function main() {
               }}]});
             }
             if (course === 'finance_b1' && action === 'gostudy_private_lessons' &&
+                requestUrl.searchParams.get('slug') === 'eq.finance-b1-exchange-rate') {
+              assert.equal(requestUrl.searchParams.get('published'),'eq.true');
+              return route.fulfill({json:[{student_id:studentId,teacher_id:'teacher',lesson_payload:{
+                key:current.lessonKey,title:current.title,cabinet:'student-finance-b1.html',
+                wordsKey:'gostudy-vocabulary-finance-b1-v1',
+                steps:[{id:'fixture-opening',title:'The first receipt',html:'<p>Protected Finance B1 test content</p>'},
+                  {id:'fixture-listening',title:'The phone call',html:'<audio controls aria-label="Test recording"></audio>'}]
+              }}]});
+            }
+            if (course === 'finance_b1' && action === 'gostudy_private_lessons' &&
                 requestUrl.searchParams.get('slug') === 'eq.finance-b1-ai-payment-checks') {
               return route.fulfill({json:[{lesson_payload:{
-                key:current.lessonKey,
+                key:entry.lessons.at(-2).lessonKey,
                 steps:[
                   {id:'finance-b1-extra-vocabulary',title:'Flagged or declined?',type:'choice',
                     items:[['The payment still needs a check.',['flagged','declined'],0]]},
@@ -1946,16 +1956,27 @@ async function main() {
             assert.equal(await guest.locator('#lessonPages').count(),0);
             await guest.goBack();
             await guest.getByRole('link',{name:'Открыть урок',exact:true}).click();
-            await guest.locator('.classroom-access').getByRole('link',{name:'Войти в GoStudy'}).waitFor();
-            assert.equal(await guest.locator('#lessonPages').isVisible(),false);
+            await guest.waitForURL(url => url.pathname === expected);
+            await guest.locator('#gostudyAccessGate').waitFor();
+            assert.equal(await guest.locator('#lessonPages').count(),0);
           } finally {
             await guest.close();
           }
           assert.equal(await sp.locator('#assignment').getAttribute('href'),'finance-b1-ai-20261118-homework-02.html');
+          assert.equal(await sp.locator('.lesson-card-link').getAttribute('href'),current.lesson);
           await sp.locator('.lesson-card-link').click();
           await tp.locator('#teacher-student-list .teacher-enter-class').click();
           for (const page of [sp,tp]) {
             await page.waitForURL(url => url.pathname === expected);
+            await page.locator('#lessonPages').getByText('Protected Finance B1 test content').waitFor();
+            await page.waitForFunction(() => window.FinanceLive?.connected() === true);
+            assert.equal(await page.locator('#lessonPages audio').count(),1);
+          }
+
+          const legacyLesson = entry.lessons.at(-2).lesson;
+          await sp.goto(origin+'/'+legacyLesson);
+          await tp.goto(origin+'/'+legacyLesson+'?classStudent='+studentId);
+          for (const page of [sp,tp]) {
             await page.locator('header .lesson-brand').waitFor();
             await page.waitForFunction(() =>
               document.querySelector('#finance-live-status')?.textContent?.trim() === 'Онлайн · общая комната' &&

@@ -50,6 +50,12 @@ async function boot(){
    if(document.body.dataset.extraLessonScript)await loadScript(document.body.dataset.extraLessonScript);
   }
   await loadScript(document.body.dataset.workbookScript);
+  // The legacy stylesheet also gates classroom layouts. For opt-in private
+  // rooms, release that gate only after JWT, published row, room and workbook
+  // have all been verified/loaded above; the private-access gate still applies.
+  if(document.body.hasAttribute('data-room-auth-only') && config.privateRoom && document.body.hasAttribute('data-classroom-course')) {
+   document.body.classList.add('classroom-authorized');
+  }
   document.querySelector('#gostudyLessonLoad')?.remove();
  }catch(error){booted=false;report(error.message);}
 }
