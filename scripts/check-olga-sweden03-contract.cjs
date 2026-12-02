@@ -45,7 +45,9 @@ assert.ok(!/method:\s*'PATCH'|method:\s*'DELETE'|gostudy_sweden_set_lesson/.test
  'student UI must never mutate assignment');
 const teacher=read('assets/gostudy-sweden-assignment-teacher.js');
 assert.ok(teacher.includes('gostudy_legacy_teacher_view') &&
- teacher.includes('gostudy_sweden_set_lesson') &&
+ teacher.includes('FluenviaAssignmentReader.write') &&
+ read('assets/gostudy-assignment-reader.js').includes('/rest/v1/rpc/gostudy_set_current_lesson') &&
+ read('supabase/migrations/20261202154157_fluenvia_shared_teacher_lesson_selection.sql').includes('public.gostudy_sweden_set_lesson(p_lesson_path)') &&
  teacher.includes('p_course:\'sweden_a2\''),
  'teacher page must verify course and use atomic authorized RPC');
 assert.ok(!teacher.includes('method:\'PATCH\''),'No insecure browser-side direct table update');
