@@ -44,5 +44,16 @@
     document.body.dataset.assignmentSource='cabinet_assignment';
     return true;
   }
-  window.FluenviaAssignmentReader = Object.freeze({read,readCurrent,fixedPatch,refreshFixed});
+  async function write(request,studentId,course,lessonPath) {
+    if(typeof request!=='function'||!studentId||!course||typeof lessonPath!=='string'||!/^[a-z0-9-]+[.]html$/.test(lessonPath))
+      throw Error('Некорректное назначение.');
+    const response=await request('/rest/v1/rpc/gostudy_set_current_lesson',{
+      method:'POST',body:{p_student_id:studentId,p_course:course,p_lesson_path:lessonPath}
+    });
+    if(!response?.ok||!Array.isArray(response.data)||response.data.length!==1||
+      response.data[0].student_id!==studentId||response.data[0].lesson_path!==lessonPath)
+      throw Error('Сервер не подтвердил назначение.');
+    return response.data[0];
+  }
+  window.FluenviaAssignmentReader = Object.freeze({read,readCurrent,fixedPatch,refreshFixed,write});
 })();
