@@ -28,7 +28,10 @@ const server=http.createServer((req,res)=>{
    let data=[];
    if(url.pathname==='/auth/v1/user')data={id:STUDENT};
    if(url.pathname.endsWith('/gostudy_finance_room'))data=[{student_id:STUDENT,teacher_id:TEACHER,student_label:'Михаил'}];
-   if(url.pathname.endsWith('/gostudy_finance_lesson_selection'))data=[{student_id:STUDENT,teacher_id:TEACHER,lesson_path:selected}];
+   if(url.pathname.endsWith('/rpc/gostudy_assignment_overrides')){
+    assert.equal(url.searchParams.get('p_student_id'),STUDENT);
+    data=[{student_id:STUDENT,course:'business-ai-finance',lesson_path:selected,source:'finance_selection'}];
+   }
    await route.fulfill({status:200,json:data});
   });
   const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));
