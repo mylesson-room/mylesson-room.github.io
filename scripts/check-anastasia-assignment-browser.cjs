@@ -43,6 +43,10 @@ const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while
     const course=url.searchParams.get('course');
     return json([TEACHER,STUDENT].includes(actor)&&course==='eq.art-b1'?[{id:'0591193c-22e4-43db-b8a7-e8eaf4c682bd',student_id:STUDENT,teacher_id:TEACHER,student_label:'Анастасия'}]:[]);
    }
+   if(url.pathname.endsWith('/rpc/gostudy_assignment_overrides')){
+    assert.equal(req.method(),'GET');assert.equal(url.searchParams.get('p_student_id'),STUDENT);
+    return json([TEACHER,STUDENT].includes(actor)?[{student_id:STUDENT,course:'art-b1',lesson_path:selected,source:'art_selection'}]:[]);
+   }
    if(url.pathname.endsWith('/gostudy_art_lesson_selection')){
     if(![TEACHER,STUDENT].includes(actor))return json([]);
     if(req.method()==='PATCH'){
