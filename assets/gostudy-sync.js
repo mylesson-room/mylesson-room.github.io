@@ -719,7 +719,7 @@
           script.src=src;script.onload=resolve;script.onerror=()=>reject(Error('Не удалось загрузить кабинет. Обновите страницу.'));
           document.body.append(script);
         });
-        await loadScript('assets/gostudy-v1-cabinet.js?v=cabinet-greeting');
+        await loadScript('assets/gostudy-v1-cabinet.js?v=profile-names-20261202');
         document.dispatchEvent(new CustomEvent('gostudy-cabinet-profile', {detail:session?.user?.user_metadata}));
         status.hidden = true;
         content.hidden = true;
@@ -1403,14 +1403,13 @@
       name:'AI in Finance · B2',
       lessons:[{title:'AI in Finance · Lesson 2',lesson:financeLesson,homework:'business-ai-finance-b2-02-homework.html'}],
     }};
-    const courses = new Map(Object.entries(teacherCatalog).map(([id,course]) => [id,course.name]));
+    const courses = new Map(Object.entries(teacherCatalog).filter(([id])=>activeCabinetCourses.has(id.replaceAll('_','-'))).map(([id,course]) => [id,course.name]));
     const withoutCourse = 'without_course';
     const addStudent = document.getElementById('teacher-add-student');
     const addStudentForm = addStudent?.querySelector('form');
     const addStudentStatus = document.getElementById('teacher-add-student-status');
     if (addStudentForm) {
       for (const [id,name] of courses) {
-        if (!activeCabinetCourses.has(id.replaceAll('_','-'))) continue;
         if (id === 'engineering_c1' || id === financeCourse || id === generalB2 || id === placement || ['country_house','business_ai','general_english_b1','general_english_b1_stories'].includes(id)) continue;
         const option = document.createElement('option');
         option.value = id;
