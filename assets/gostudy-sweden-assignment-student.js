@@ -69,13 +69,7 @@
       return;
     }
     try{
-      const token=await auth.token();
-      const query='/rest/v1/gostudy_sweden_lesson_selection?'+new URLSearchParams({
-        select:'lesson_path',student_id:'eq.'+auth.userId()
-      });
-      const response=await auth.request(query,{},token);
-      if(!response.ok || !Array.isArray(response.data))throw Error('Не удалось прочитать назначение.');
-      const row=response.data[0];
+      const row=await window.FluenviaAssignmentReader.read(async path=>auth.request(path,{},await auth.token()),auth.userId(),'sweden-a2');
       if(!row){status.textContent='Пока назначен урок 2 в новом дизайне.';return;}
       if(!Object.hasOwn(lessons,row.lesson_path))throw Error('Неизвестный урок в назначении.');
       show(row.lesson_path);
