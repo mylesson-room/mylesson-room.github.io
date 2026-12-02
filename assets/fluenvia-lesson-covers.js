@@ -18,6 +18,7 @@
     'finance-b1-exchange-rate.html': 'assets/finance-b1-240-alert-1.webp',
     'first-sales-c1-03.html': 'assets/first-sales-c1-02-cover.jpg',
     'pharma-ai-evidence-c1-20261118.html': 'assets/pharma-c1-03-cover.jpg',
+    'alla-apartment-a2-02.html': 'assets/fluenvia-apartment-cover.jpg',
   });
   const card=document.querySelector('.fluenvia-cabinet-v2 .lesson-card-link');
   if(!card)return;
