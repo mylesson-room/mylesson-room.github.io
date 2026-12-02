@@ -30,6 +30,7 @@ function makeHandler(route){
  else if(p.includes('gostudy_my_destinations'))result=[{course:'sweden-a2'}];
  else if(p.includes('gostudy_classroom_rooms'))result=[{id:room,teacher_id:teacher,student_id:student,student_label:'Test learner',course:'sweden-a2',lesson_path:'sweden-a2-03.html'}];
  else if(p.includes('gostudy_classroom_events'))result=[];
+ else if(p.endsWith('/rpc/gostudy_assignment_overrides'))result=[{student_id:student,course:'sweden-a2',lesson_path:'sweden-a2-03.html',source:'sweden_selection'}];
  else if(p.includes('gostudy_sweden_lesson_selection'))result=[{student_id:student,teacher_id:teacher,lesson_path:'sweden-a2-03.html'}];
  else if(p.includes('gostudy_sweden_save_word')){
    if(rejectSaves){status=403;result={code:'42501',message:'Synthetic permission denied'};}
