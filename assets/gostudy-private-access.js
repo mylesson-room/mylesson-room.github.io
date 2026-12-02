@@ -93,6 +93,15 @@ async function verify(){
   }
   user=u;show(true);text('');
   document.dispatchEvent(new CustomEvent('gostudy-private-authorized',{detail:{userId:u.id}}));
+  // Central reads use the same authenticated request and authorized owner.
+  // In the IELTS owner preview, preserve the explicitly allowed teacher view.
+  const centralCourse=document.body.dataset.centralAssignmentCourse;
+  const centralStudent=room?.student||document.body.dataset.vocabularyOwner||u.id;
+  if(centralCourse&&window.FluenviaAssignmentReader){
+    const refreshAssignment=()=>window.FluenviaAssignmentReader.refreshFixed(path=>request(path),centralStudent,centralCourse)
+      .catch(error=>console.warn('Cabinet assignment read:',error.message));
+    refreshAssignment();
+  }
   return true;
  }catch(error){user=null;show(false);text('Войдите по email и паролю.');return false;}
 }
