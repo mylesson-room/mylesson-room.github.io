@@ -163,11 +163,19 @@
       return (teacherContext ? savedSession() : null) || tabSession || savedSession();
     } catch { return null; }
   }
+  // Tab storage can be blocked independently of remembered storage.
+  // Keep the authenticated in-memory session usable in that case.
+  function storeTabSession(value) {
+    try {
+      if (value) sessionStorage.setItem(authKey, JSON.stringify(value));
+      else sessionStorage.removeItem(authKey);
+    } catch { /* Remembered storage remains the cross-page fallback. */ }
+  }
   let session = readSession();
   window.addEventListener('storage', event => {
     if (event.key !== rememberedKey || event.newValue !== null || !event.oldValue) return;
     if (json(event.oldValue)?.user?.id !== session?.user?.id) return;
-    sessionStorage.removeItem(authKey);
+    storeTabSession(null);
     session = null;
     location.reload();
   });
@@ -242,7 +250,7 @@
   }
   function saveSession(data, persist = false) {
     session = {...data, expires_at: Date.now() + data.expires_in * 1000};
-    sessionStorage.setItem(authKey, JSON.stringify(session));
+    storeTabSession(session);
     if (persist) localStorage.setItem(rememberedKey, JSON.stringify(session));
   }
   let refreshInFlight;
@@ -263,7 +271,7 @@
       if (!response.ok) {
         if (response.status === 400 || response.status === 401) {
           if (remembered?.user.id === session.user.id) localStorage.removeItem(rememberedKey);
-          sessionStorage.removeItem(authKey);
+          storeTabSession(null);
           session = null;
           if (teacherPage) location.reload();
           throw new Error('Срок входа истёк. Войдите снова.');
@@ -485,7 +493,7 @@
       } catch (error) {
         if (error.message === 'Срок входа истёк. Войдите снова.') {
           if (savedSession()?.user.id === session?.user.id) localStorage.removeItem(rememberedKey);
-          sessionStorage.removeItem(authKey);
+          storeTabSession(null);
           session = null;
         }
         renderSession();
@@ -543,7 +551,7 @@
     retry.addEventListener('click', () => run(loadDestinations));
     signout.addEventListener('click', () => {
       if (savedSession()?.user.id === session?.user.id) localStorage.removeItem(rememberedKey);
-      sessionStorage.removeItem(authKey);
+      storeTabSession(null);
       location.reload();
     });
     renderSession();
@@ -587,7 +595,7 @@
     document.getElementById('cloud-signout').onclick = () => {
       clearTimeout(timer);
       if (savedSession()?.user.id === session?.user.id) localStorage.removeItem(rememberedKey);
-      sessionStorage.removeItem(authKey);
+      storeTabSession(null);
       location.assign(cabinetPage);
     };
     render();
@@ -781,7 +789,7 @@
       mountLesson();
       mountTeacherWords();
     } catch (error) {
-      if (error.message === 'Срок входа истёк. Войдите снова.') sessionStorage.removeItem(authKey);
+      if (error.message === 'Срок входа истёк. Войдите снова.') storeTabSession(null);
       (status.querySelector('span') || status).textContent = error.message;
     }
   }
@@ -1893,7 +1901,7 @@
     document.getElementById('teacher-signout').onclick = () => {
       localStorage.removeItem(teacherSessionKey);
       if (savedSession()?.user.id === session?.user.id) localStorage.removeItem(rememberedKey);
-      sessionStorage.removeItem(authKey);
+      storeTabSession(null);
       location.reload();
     };
     setSignedIn();
