@@ -1,0 +1,84 @@
+/* Visual regression contract; synthetic read-only network, no production user credentials. */
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http'),path=require('node:path'),cp=require('node:child_process');
+const {chromium}=require('playwright');
+const ROOT=process.cwd(),STUDENT='e4f31916-6d4c-49c8-9b80-0e2a233fc6c6',TEACHER='acf2f6a1-f38b-45ef-836d-6cc9a9a5a832';
+const server=http.createServer((req,res)=>{
+ const file=path.resolve(ROOT,'.'+decodeURIComponent(new URL(req.url,'http://local').pathname));
+ if(!file.startsWith(ROOT+path.sep)){res.writeHead(403).end();return;}
+ try{const data=fs.readFileSync(file);const type={'.js':'text/javascript','.css':'text/css','.jpg':'image/jpeg','.svg':'image/svg+xml','.png':'image/png'}[path.extname(file)]||'text/html';res.setHeader('Content-Type',type);res.end(data);}catch{res.writeHead(404).end();}
+});
+(async()=>{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const base=process.env.DESIGN_BASE||'http://127.0.0.1:'+server.address().port;
+ const browser=await chromium.launch({executablePath:process.env.GOSTUDY_CHROME||undefined,headless:true,args:['--no-sandbox']});
+ const errors=[];let selected='business-ai-finance-b2-02.html';
+ fs.mkdirSync('/private/tmp/fluenvia-michael-qa',{recursive:true});
+ try{
+  const ctx=await browser.newContext();
+  await ctx.addInitScript(({STUDENT})=>{
+   const s={access_token:STUDENT,refresh_token:'synthetic',expires_at:Date.now()+3600000,user:{id:STUDENT,email:'student@example.test'}};
+   localStorage.setItem('gostudy-student-session-v1',JSON.stringify(s));sessionStorage.setItem('gostudy-cloud-session-v1',JSON.stringify(s));
+   localStorage.setItem('qa-preserve','unchanged');
+  },{STUDENT});
+  await ctx.route('**/*.supabase.co/**',async route=>{
+   const req=route.request(),url=new URL(req.url());
+   assert.equal(req.method(),'GET','Cabinet navigation must not write user data');
+   let data=[];
+   if(url.pathname==='/auth/v1/user')data={id:STUDENT};
+   if(url.pathname.endsWith('/gostudy_finance_room'))data=[{student_id:STUDENT,teacher_id:TEACHER,student_label:'Михаил'}];
+   if(url.pathname.endsWith('/gostudy_finance_lesson_selection'))data=[{student_id:STUDENT,teacher_id:TEACHER,lesson_path:selected}];
+   await route.fulfill({status:200,json:data});
+  });
+  const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));
+  for(const width of [1671,1440,1280,1024,900,768,600,390,360,320]){
+   await page.setViewportSize({width,height:width>900?1000:844});
+   await page.goto(base+'/student-business-ai-finance.html');
+   await page.locator('.lesson-card-link h2').getByText('Can AI predict a financial crisis before it happens?',{exact:true}).waitFor();
+   await page.evaluate(()=>document.fonts.ready);
+   assert.ok(await page.locator('body').evaluate(el=>el.classList.contains('michael-approved')));
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'viewport overflow at '+width);
+   const geometry=await page.evaluate(()=>{
+    const r=s=>{const b=document.querySelector(s).getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,bottom:b.bottom,width:b.width,height:b.height};};
+    return {title:r('.lesson-card-link h2'),note:r('.lesson-date'),enter:r('.michael-enter'),hw:r('.homework-link'),cards:r('.cards'),ai:r('.vocab-feature--ai'),status:r('.ai-development-status')};
+   });
+   assert.ok(geometry.note.bottom+10<=geometry.enter.y,'lesson copy overlaps CTA at '+width);
+   assert.ok(geometry.hw.bottom<=geometry.cards.bottom,'homework within card at '+width);
+   assert.ok(geometry.status.bottom<=geometry.ai.bottom,'AI badge within card at '+width);
+   assert.equal(await page.locator('.vocab-feature--ai').isDisabled(),true);
+   assert.equal(await page.locator('.account .round,.account .balance').count(),0);
+   assert.equal(await page.locator('.michael-enter').innerText(),'Войти в класс');
+   assert.ok(!(await page.locator('main').innerText()).includes('45 мин'));
+   await page.locator('#practiceCard').click();await page.locator('#words[open]').waitFor();
+   await page.locator('#words form[method=dialog] button').click();
+   await page.locator('#openWords').click();await page.locator('#words[open]').waitFor();
+   await page.locator('#words form[method=dialog] button').click();
+   await page.locator('.michael-practice-nav').click();await page.locator('#words[open]').waitFor();
+   await page.locator('#words form[method=dialog] button').click();
+   await page.locator('#michael-experiments-trigger').click();assert.ok(await page.locator('#michael-experiments-panel').isVisible());
+   await page.keyboard.press('Escape');assert.equal(await page.locator('#michael-experiments-panel').isVisible(),false);
+   assert.equal(await page.evaluate(()=>localStorage.getItem('qa-preserve')),'unchanged');
+   await page.locator('.hello').click();
+   await page.locator('.nav').evaluate(el=>el.scrollLeft=0);
+   if([1671,1440,390,320].includes(width))await page.screenshot({path:'/private/tmp/fluenvia-michael-qa/cabinet-'+width+'.png',fullPage:true});
+  }
+  selected='business-ai-finance-b2-03.html';
+  await page.reload();await page.locator('.lesson-card-link h2').getByText('AI has flagged the payment. What would you do?',{exact:true}).waitFor();
+  assert.equal(await page.locator('.lesson-card-link').getAttribute('href'),selected);
+  assert.equal(await page.locator('.homework-link').getAttribute('href'),'business-ai-finance-b2-03-homework.html');
+  // Shared renderer must produce byte-identical DOM for a cabinet that has not opted in.
+  await page.goto(base+'/student-finance-b1.html');
+  await page.locator('main').waitFor();
+  assert.equal(await page.locator('.michael-approved').count(),0);
+  assert.equal(await page.locator('link[href*="fluenvia-michael-cabinet"]').count(),0);
+  const current=await page.locator('main').innerHTML();
+  if(!process.env.DESIGN_BASE){
+   const before=cp.execFileSync('git',['show','HEAD:assets/gostudy-v1-cabinet.js'],{encoding:'utf8'});
+   await page.route('**/assets/gostudy-v1-cabinet.js*',route=>route.fulfill({contentType:'text/javascript',body:before}));
+   await page.reload();await page.locator('main').waitFor();
+   assert.equal(await page.locator('main').innerHTML(),current,'Other student DOM unchanged');
+  }
+  assert.deepEqual(errors,[]);
+  console.log('PASS: 10 viewport widths, copy/CTA geometry, real assignment links, word dialogs, training shortcut, profile, disabled AI, no data writes, other student unchanged. Screenshots: /private/tmp/fluenvia-michael-qa');
+ }finally{await browser.close();await new Promise(r=>server.close(r));}
+})().catch(e=>{console.error(e);server.close();process.exitCode=1;});

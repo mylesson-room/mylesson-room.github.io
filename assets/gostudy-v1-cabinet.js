@@ -78,6 +78,58 @@
     const card=document.querySelector('#practiceCard');
     if(card)card.setAttribute('aria-label','Словарь и тренировка слов — открыть список слов');
   }
+
+  // Presentation opt-in only: retain the shared nodes, assignment selectors and listeners.
+  // Both the setting and canonical cabinet must match; other students keep the original UI.
+  if (settings.design === 'michael-approved' && settings.cabinet === 'student-business-ai-finance.html') {
+    document.body.classList.add('michael-approved');
+    const icon = paths => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths+'</svg>';
+    const book = icon('<path d="M12 5C8 2 4 3 2 4v15c3-1 7-1 10 2 3-3 7-3 10-2V4c-2-1-6-2-10 1v16"/>');
+    const target = icon('<circle cx="11" cy="13" r="9"/><circle cx="11" cy="13" r="5"/><path d="m11 13 9-10m-4 0h4v4"/>');
+    const spark = icon('<path d="m11 2 2.5 7.5L21 12l-7.5 2.5L11 22l-2.5-7.5L1 12l7.5-2.5L11 2ZM20 1v6m-3-3h6"/>');
+    const documentIcon = icon('<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/>');
+    const camera = icon('<rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4"/>');
+    const brand = document.querySelector('.brand a');
+    brand.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#5484ff" d="M3 29 15 6h16L19 31c-2 5-7 6-11 6H4c-3 0-4-4-1-8Z"/><path fill="#153caa" d="M13 11c2-5 5-7 9-7h13c4 0 4 3 2 7l-3 6H10Z"/><path fill="#2e64ed" d="M8 21h20l-5 10H3Z" opacity=".85"/></svg><span>Fluenvia</span>';
+    document.querySelector('.brand > button').remove();
+    // No notification system or balance exists; do not represent either as an active feature.
+    document.querySelectorAll('.account > .round,.account > .balance').forEach(node => node.remove());
+    const nav = document.querySelector('.nav');
+    nav.children[0].insertAdjacentHTML('afterbegin',icon('<path d="m2 10 10-8 10 8M5 8v13h5v-7h4v7h5V8"/>'));
+    nav.children[1].insertAdjacentHTML('afterbegin',book);
+    const words = document.querySelector('#openWords');
+    words.innerHTML = icon('<path d="m12 2 10 5-10 5L2 7l10-5ZM2 12l10 5 10-5M2 17l10 5 10-5"/>')+'Словарь';
+    const practiceNav = document.createElement('button');
+    practiceNav.type = 'button';
+    practiceNav.className = 'michael-practice-nav';
+    practiceNav.innerHTML = target+'Тренировка слов';
+    practiceNav.setAttribute('aria-haspopup','dialog');
+    practiceNav.setAttribute('aria-controls','words');
+    practiceNav.addEventListener('click',() => document.querySelector('#practiceCard').click());
+    words.after(practiceNav);
+    document.querySelector('.hello').insertAdjacentHTML('afterbegin','<p class="michael-welcome">Добро пожаловать</p>');
+    document.querySelector('.hello').insertAdjacentHTML('beforeend','<p class="michael-subtitle" lang="en">Ready for your next English lesson?</p>');
+    const main = document.querySelector('main');
+    const layout = document.createElement('div');
+    layout.className = 'michael-dashboard';
+    main.append(layout);
+    layout.append(document.querySelector('.cards'),document.querySelector('.vocabulary-home'));
+    const lessonCard = document.querySelector('.lesson-card-link');
+    lessonCard.querySelector('.tile-arrow').remove();
+    lessonCard.insertAdjacentHTML('beforeend','<span class="michael-enter">'+camera+'Войти в класс</span>');
+    const homework = document.querySelector('#assignment');
+    if (homeworkAvailable) {
+      homework.querySelector('h2').innerHTML = documentIcon+'Домашнее задание';
+      homework.querySelectorAll('small,.tile-arrow').forEach(node => node.remove());
+    }
+    const practiceCard = document.querySelector('#practiceCard');
+    practiceCard.querySelector('strong').textContent = 'Тренировки слов';
+    practiceCard.querySelector('.vocab-feature__icon').innerHTML = book;
+    practiceCard.querySelector('.tile-arrow').innerHTML = icon('<path d="M5 12h14m-6-6 6 6-6 6"/>');
+    document.querySelector('.vocab-feature--ai .vocab-feature__icon').innerHTML = spark;
+    document.querySelectorAll('.vocab-feature__art').forEach(node => node.remove());
+  }
+
   const greeting = document.querySelector('.hello h1');
   const cyrillic = {
     а:'a', б:'b', в:'v', г:'g', д:'d', е:'e', ё:'yo', ж:'zh', з:'z', и:'i',
