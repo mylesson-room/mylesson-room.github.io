@@ -36,3 +36,30 @@ test('parallel expiry refresh shares one request',async()=>{let calls=0;const b=
 test('temporary refresh failure retains identity',async()=>{const b=boot({tab:session('student',0),fetch:async()=>({ok:false,status:503,json:async()=>({})})});await assert.rejects(b.auth.token(),/Попробуйте/);assert.equal(b.auth.userId(),'student');});
 test('revoked refresh clears session and denies access',async()=>{const b=boot({tab:session('student',0),student:session('student',0),fetch:async()=>({ok:false,status:401,json:async()=>({})})});await assert.rejects(b.auth.token(),/истёк/);assert.equal(b.auth.userId(),undefined);assert.equal(b.local.has(studentKey),false);assert.equal(b.tabs.has(tabKey),false);});
 test('refresh survives blocked tab writes when remembered storage works',async()=>{const b=boot({student:session('student',0),blockTab:true,fetch:async()=>({ok:true,status:200,json:async()=>({...session(),expires_in:3600})})});assert.equal(await b.auth.token(),'student-access');assert.ok(JSON.parse(b.local.get(studentKey)).expires_at>Date.now());});
+
+// Exercise the actual workflow expression, including delayed merged-PR events.
+const workflow = fs.readFileSync('.github/workflows/publish-pages.yml', 'utf8');
+const concurrency = workflow.match(/^  group: (.+)\$\{\{ (.+) \}\}$/m);
+assert.ok(concurrency, 'workflow concurrency expression must be present');
+function group(event_name, ref, number=110) {
+  return concurrency[1] + vm.runInNewContext(concurrency[2], {
+    github:{event_name,ref,event:{pull_request:{number}}},
+    format:(pattern,value)=>pattern.replace('{0}',String(value)),
+  });
+}
+test('merged PR events cannot cancel main publication',()=>{
+  const main=group('push','refs/heads/main');
+  assert.equal(group('workflow_dispatch','refs/heads/main'),main);
+  for(const ref of ['refs/pull/110/merge','refs/heads/main']) {
+    assert.notEqual(group('pull_request',ref),main);
+    assert.equal(group('pull_request',ref),group('pull_request','refs/pull/110/merge'));
+  }
+});
+test('different PRs and manual branches have independent check groups',()=>{
+  const groups=[group('pull_request','refs/heads/main',110),group('pull_request','refs/heads/main',112),group('workflow_dispatch','refs/heads/auth-fix'),group('workflow_dispatch','refs/heads/other'),group('push','refs/heads/main')];
+  assert.equal(new Set(groups).size,groups.length);
+});
+test('old queued production definitions cannot cancel this release',()=>{
+  assert.notEqual(group('push','refs/heads/main'),'gostudy-pages-production');
+  assert.match(workflow,/publish:\n    if: github.ref == 'refs\/heads\/main' && github.event_name != 'pull_request'\n    needs: verify/);
+});
