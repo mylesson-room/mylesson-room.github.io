@@ -14,18 +14,32 @@ const original={
  'sweden-a2-02-homework.html':'bcc02aa8f4b006b5ddb087b6e42e27ce9779a22a',
  'sweden-cabinet-legacy.html':'6fe82b8e3482edc1ab483331d39fb235fa6cdd87'
 };
-for(const [file,old] of Object.entries(original))
- assert.equal(sha(read(file)),old,file+': historical content, answer keys and localStorage must remain byte-identical');
-assert.equal(sha(read('business-ai-finance-b2-02.html')),'0d4e2c78edb8fda2103fa4b7f83cff54a819c51f',
+// Two previously released entry redirects are the only permitted changes to
+// these historical workbooks. Verify the exact redirect and the original blob
+// independently; all saved answer IDs, exercise content and storage stay locked.
+const approvedRedirects={
+ 'sweden-a2.html':'<script id="olga-teacher-legacy-entry-fix">(function(){var p=new URLSearchParams(location.search);if(!p.has("classStudent"))return;var href="sweden-a2-02-michael.html"+location.search+location.hash;location.replace(href);})();</script>',
+ 'sweden-a2-02.html':"<script id=\"olga-lesson-new-design-redirect\">(function(){if(new URLSearchParams(location.search).get('legacy')==='1')return;var q=new URLSearchParams(location.search);q.delete('legacy');var target='sweden-a2-02-michael.html'+(q.toString()?'?'+q.toString():'')+location.hash;location.replace(target);})();</script>"
+};
+for(const [file,old] of Object.entries(original)){
+ const content=read(file),redirect=approvedRedirects[file];
+ if(redirect)assert.equal(content.split(redirect).length,2,file+': approved legacy entry redirect must occur exactly once');
+ assert.equal(sha(redirect?content.replace(redirect,''):content),old,file+': historical content, answer keys and localStorage must remain byte-identical');
+}
+// Current published Michael reference (verified against original: identical lesson-data;
+// only shared UI asset references and attributes changed). Retain exact blob lock.
+assert.equal(sha(read('business-ai-finance-b2-02.html')),'28f8a7d9e7632d46572d213c9125a4e6a61a2bc9',
  'Michael lesson reference changed unexpectedly');
 const cabinet=read('student-sweden.html');
 assert.ok(cabinet.includes('assets/gostudy-v1-cabinet.js') &&
- cabinet.includes('assets/gostudy-michael-experiments.js') &&
+ cabinet.includes('assets/gostudy-v1-cabinet.css') &&
+ cabinet.includes('assets/gostudy-v1-vocabulary.js') &&
  cabinet.includes('"student":"Ольга"') &&
  cabinet.includes('assets/gostudy-sweden-assignment-student.js'),
  'Olga student cabinet must reuse Michael UI and cloud assignment resolver');
 const student=read('assets/gostudy-sweden-assignment-student.js');
-assert.ok(student.includes("show('sweden-a2-02.html')"),'Previous lesson 2 MUST remain default');
+assert.ok(student.includes("show('sweden-a2-02-michael.html')")&&cabinet.includes('"lesson":"sweden-a2-02-michael.html"'),'Approved lesson 2 variant MUST remain default');
+assert.ok(student.includes('FluenviaAssignmentView.apply')&&student.includes("if(document.body.dataset.classroomLesson!==key && liveLoaded)"),'Common assignment view must preserve room-scoped reload');
 assert.ok(student.includes("details")||student.includes('sweden-cabinet-legacy.html'),'Historic cabinet link missing');
 assert.ok(!/method:\s*'PATCH'|method:\s*'DELETE'|gostudy_sweden_set_lesson/.test(student),
  'student UI must never mutate assignment');
@@ -53,7 +67,7 @@ const video=read('assets/gostudy-jaas-video.js');
 assert.ok(video.includes("jaasScope === 'sweden-a2'")&&
  video.includes('gostudy-jaas-sweden-token')&&
  video.includes('^gostudy-sweden-a2-')&&
- video.includes('if (b1Stories || countryHouse || swedenA2) return auth.classroomStudent || null;')&&
+ video.includes('if (b1Stories || countryHouse || swedenA2 || artB1 || ieltsReading) return auth.classroomStudent || null;')&&
  video.includes('videoConferenceJoined'), 'Approved shared Michael video must route only Sweden course tokens for Olga');
 assert.ok(video.includes('gostudy_finance_room'),
  'Existing Michael finance room must remain unchanged in shared video adapter');

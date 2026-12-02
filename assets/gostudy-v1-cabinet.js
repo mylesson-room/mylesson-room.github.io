@@ -132,6 +132,94 @@
     document.querySelectorAll('.vocab-feature__art').forEach(node => node.remove());
   }
 
+  // Shared presentation boundary for authenticated assignment adapters.
+  // A partial patch never infers homework from the lesson path. Existing course
+  // adapters remain responsible for authorization, room routing and selections.
+  const assignmentCard = document.querySelector('.lesson-card-link');
+  function assignmentPath(value) {
+    if(typeof value !== 'string' || !value.trim()) throw new TypeError('Missing assignment path');
+    const url = new URL(value, document.baseURI);
+    if(url.origin !== location.origin || !url.pathname.endsWith('.html') || url.username || url.password)
+      throw new TypeError('Invalid assignment path');
+    return value;
+  }
+  function assignmentSnapshot() {
+    const hw = document.querySelector('#assignment');
+    return Object.freeze({
+      lesson: assignmentCard.getAttribute('href'),
+      title: assignmentCard.querySelector('h2').textContent,
+      label: assignmentCard.querySelector('.lesson-date')?.textContent || '',
+      homework: hw?.matches('a.homework-link') ? hw.getAttribute('href') : null,
+      homeworkTitle: hw?.matches('a.homework-link') ? hw.querySelector('.homework-subject')?.textContent || '' : ''
+    });
+  }
+  function applyAssignment(patch) {
+    if(!patch || typeof patch !== 'object') throw new TypeError('Invalid assignment');
+    // Validate both links before mutating anything.
+    const lesson = Object.hasOwn(patch,'lesson') ? assignmentPath(patch.lesson) : null;
+    const changesHomework = Object.hasOwn(patch,'homework');
+    const homework = changesHomework && patch.homework != null && patch.homework !== '' ? assignmentPath(patch.homework) : null;
+    const before = assignmentSnapshot();
+    if(lesson) assignmentCard.setAttribute('href',lesson);
+    if(typeof patch.title === 'string') assignmentCard.querySelector('h2').textContent = patch.title;
+    if(typeof patch.ariaLabel === 'string') assignmentCard.setAttribute('aria-label',patch.ariaLabel);
+    else if(typeof patch.title === 'string') assignmentCard.setAttribute('aria-label','Открыть урок: '+patch.title);
+    if(typeof patch.label === 'string') {
+      const note = assignmentCard.querySelector('.lesson-date');
+      if(note) note.textContent = patch.label;
+    }
+    let hw = document.querySelector('#assignment');
+    if(changesHomework && hw) {
+      const available = hw.matches('a.homework-link');
+      if(Boolean(homework) !== available) {
+        const replacement = document.createElement(homework ? 'a' : 'div');
+        replacement.id = 'assignment';
+        replacement.className = 'card homework '+(homework?'homework-link':'homework--unavailable');
+        const heading = document.createElement('h2');
+        heading.textContent = 'Домашнее задание';
+        const subject = document.createElement('p');
+        subject.className = 'homework-subject';
+        replacement.append(heading,subject);
+        if(homework) {
+          replacement.setAttribute('aria-label','Открыть домашнее задание');
+          if(patch.duration && !document.body.classList.contains('fluenvia-cabinet-v2')) {
+            const duration = document.createElement('small');
+            duration.textContent = patch.duration;
+            replacement.append(duration);
+          }
+          if(!document.body.classList.contains('fluenvia-cabinet-v2')) {
+            const arrow = document.createElement('span');
+            arrow.className = 'tile-arrow';
+            arrow.setAttribute('aria-hidden','true');
+            arrow.textContent = '›';
+            replacement.append(arrow);
+          }
+        } else {
+          replacement.setAttribute('aria-disabled','true');
+          replacement.setAttribute('role','group');
+          replacement.setAttribute('aria-label','Домашнее задание пока не назначено');
+          subject.textContent = 'Пока не назначено';
+          const hint = document.createElement('span');
+          hint.className = 'homework-hint';
+          hint.textContent = 'Преподаватель ещё не опубликовал задание';
+          replacement.append(hint);
+        }
+        hw.replaceWith(replacement);
+        hw = replacement;
+      }
+      if(homework) hw.setAttribute('href',homework);
+    }
+    if(hw?.matches('a.homework-link') && typeof patch.homeworkTitle === 'string'){
+      const subject = hw.querySelector('.homework-subject');
+      if(subject) subject.textContent = patch.homeworkTitle;
+    }
+    const after = assignmentSnapshot();
+    if(JSON.stringify(before)!==JSON.stringify(after))
+      document.dispatchEvent(new CustomEvent('fluenvia-assignment-change',{detail:after}));
+    return after;
+  }
+  window.FluenviaAssignmentView = Object.freeze({read:assignmentSnapshot,apply:applyAssignment});
+
   const greeting = document.querySelector('.hello h1');
   const cyrillic = {
     а:'a', б:'b', в:'v', г:'g', д:'d', е:'e', ё:'yo', ж:'zh', з:'z', и:'i',

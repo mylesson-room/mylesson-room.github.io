@@ -153,10 +153,8 @@
         });
         const result = await auth.request('/rest/v1/gostudy_private_lessons?'+query);
         if (result.ok && result.data?.[0]?.slug === next.slug) {
-          const card = $('.lesson-card-link');
-          card.href = next.slug+'.html';
-          card.querySelector('h2').textContent = next.title;
-          card.setAttribute('aria-label', 'Открыть урок · '+next.title);
+          window.FluenviaAssignmentView.apply({lesson:next.slug+'.html',title:next.title,
+            ariaLabel:'Открыть урок · '+next.title});
         }
       }
       return;

@@ -56,13 +56,9 @@
     }
     document.body.dataset.liveCourse='sweden-a2';
     document.body.dataset.classroomLesson=key;
-    card.href=key;
-    card.querySelector('h2').textContent=selected.title;
-    const sub=card.querySelector('.lesson-date');if(sub)sub.textContent=selected.label;
-    card.setAttribute('aria-label','Открыть '+selected.title);
-    homework.href=selected.homework;
-    const title=homework.querySelector('.homework-subject');
-    if(title)title.textContent='Домашнее задание · '+selected.title;
+    window.FluenviaAssignmentView.apply({lesson:key,title:selected.title,label:selected.label,
+      ariaLabel:'Открыть '+selected.title,homework:selected.homework,
+      homeworkTitle:'Домашнее задание · '+selected.title});
     status.textContent='Текущий урок: '+selected.title;
   }
   show('sweden-a2-02-michael.html');

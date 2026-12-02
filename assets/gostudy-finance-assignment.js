@@ -30,9 +30,7 @@ const link=path=>path+'?classStudent='+encodeURIComponent(room.student_id);
 function reflect(){
  const item=catalog[current];if(!item||!room)return;
  if(studentPage){
-  const card=document.querySelector('.lesson-card-link'),hw=document.querySelector('.homework-link');
-  if(card){card.href=current;card.querySelector('h2').textContent=item.title;card.setAttribute('aria-label','Открыть урок: '+item.title);const note=card.querySelector('.lesson-date');if(note)note.textContent=item.label;}
-  if(hw){hw.href=item.homework;const text=hw.querySelector('.homework-subject');if(text)text.textContent=item.title;}
+  window.FluenviaAssignmentView.apply({lesson:current,title:item.title,label:item.label,homework:item.homework,homeworkTitle:item.homeworkTitle || item.title});
   return;
  }
  const list=document.querySelector('#teacher-student-list');
