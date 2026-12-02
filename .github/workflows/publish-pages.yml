@@ -26,6 +26,11 @@ jobs:
           node --check assets/gostudy-v1-exercises.js
           node --check scripts/check-sports-b2.cjs
       - run: npm install --no-save --no-package-lock playwright@1.58.2
+      - name: Alla cabinet v2 access, assignment and mobile regression
+        run: |
+          GOSTUDY_CHROME="$(command -v google-chrome)"
+          export GOSTUDY_CHROME
+          node scripts/check-alla-cabinet-v2.cjs
       - name: Verify all thirteen centrally stored cabinet assignments
         run: |
           GOSTUDY_CHROME="$(command -v google-chrome)"
