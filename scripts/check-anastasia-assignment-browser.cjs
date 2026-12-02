@@ -47,6 +47,13 @@ const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while
     assert.equal(req.method(),'GET');assert.equal(url.searchParams.get('p_student_id'),STUDENT);
     return json([TEACHER,STUDENT].includes(actor)?[{student_id:STUDENT,course:'art-b1',lesson_path:selected,source:'art_selection'}]:[]);
    }
+   if(url.pathname.endsWith('/rpc/gostudy_set_current_lesson')){
+    if(actor!==TEACHER)return json([],403);
+    assert.equal(req.method(),'POST');
+    const body=req.postDataJSON();assert.equal(body.p_student_id,STUDENT);assert.equal(body.p_course,'art-b1');
+    assert.ok([OLD,NEXT].includes(body.p_lesson_path));selected=body.p_lesson_path;
+    return json([{student_id:STUDENT,lesson_path:selected}]);
+   }
    if(url.pathname.endsWith('/gostudy_art_lesson_selection')){
     if(![TEACHER,STUDENT].includes(actor))return json([]);
     if(req.method()==='PATCH'){
