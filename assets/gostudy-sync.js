@@ -1452,6 +1452,7 @@
       });
     }
     const rosterByCourse = new Map();
+    let centralAssignments = new Map();
     let students = [];
     let studentEmails = new Map();
     let signature = '';
@@ -1556,6 +1557,13 @@
 
     function activeCatalog(student) {
       const catalog = teacherCatalog[student.course];
+      const central=student.centralAssignment;
+      if(catalog&&central){
+        const existing=catalog.lessons.find(lesson=>lesson.lesson.split(/[?#]/)[0]===central.lesson);
+        const active={...existing,title:central.title,lesson:central.lesson,
+          homework:central.homework,homeworkTitle:central.homeworkTitle};
+        return {...catalog,lessons:[...catalog.lessons.filter(lesson=>lesson!==existing),active]};
+      }
       const assigned = student.travelPlanAssigned ? travelPlanLesson : student.swedenLesson || student.placementLesson;
       return assigned ? {...catalog,lessons:[...catalog.lessons,assigned]} : catalog;
     }
@@ -1653,7 +1661,7 @@
       const destination = student && destinations.get(student.course.replaceAll('_','-'));
       const hasLessonSelection = student?.course === financeCourse || student?.course === 'art_b1';
       const showDefault = () => showHomework(student?.selection || '', active?.homework, active?.homeworkTitle || active?.title);
-      if (!destination || student.travelPlanAssigned || student.swedenLesson || hasLessonSelection) {
+      if (!destination || student.centralAssignment || student.travelPlanAssigned || student.swedenLesson || hasLessonSelection) {
         showDefault();
       } else {
         const selection = student.selection;
@@ -1744,7 +1752,27 @@
           })));
         };
         const availableCourses = assignedOnly ? [[placement,courses.get(placement)]] : courses;
-        const lookups = assignedOnly ? [] : [lookup(),lookupWithoutCourse()];
+        const readCentralAssignments = async () => {
+          if(!window.FluenviaAssignmentReader||!canProvision)return;
+          // One RLS-protected batch read, not a separate request for every student.
+          const query=new URLSearchParams({
+            select:'lesson_path,title,homework_path,homework_title,label,aria_label,duration,gostudy_classroom_rooms!inner(student_id,course,teacher_id)',
+            'gostudy_classroom_rooms.teacher_id':'eq.'+session.user.id
+          });
+          const response=await request('/rest/v1/gostudy_cabinet_assignments?'+query,{},access);
+          if(!response.ok||!Array.isArray(response.data))throw Error('Не удалось загрузить назначения.');
+          const next=new Map();
+          for(const row of response.data){
+            const room=row.gostudy_classroom_rooms;
+            if(!room?.student_id||!room.course||room.teacher_id!==session.user.id)continue;
+            const patch=window.FluenviaAssignmentReader.fixedPatch({...row,source:'cabinet_assignment'});
+            const key=room.course.replaceAll('-','_')+':'+room.student_id;
+            if(next.has(key))throw Error('Неоднозначное назначение.');
+            next.set(key,patch);
+          }
+          centralAssignments=next;
+        };
+        const lookups = assignedOnly ? [] : [lookup(),lookupWithoutCourse(),readCentralAssignments()];
         const results = await Promise.allSettled([...lookups,...Array.from(availableCourses, async ([course,label]) => {
           if (course === financeCourse) {
             const response = await request('/rest/v1/gostudy_finance_room?select=student_id&teacher_id=eq.' + encodeURIComponent(session.user.id), {}, access);
@@ -1793,7 +1821,7 @@
             } : undefined,
           })));
         })]);
-        const roster = Array.from(courses.keys()).flatMap(course => (rosterByCourse.get(course) || []).map(row => ({...row,email:row.email || studentEmails.get(row.id)})));
+        const roster = Array.from(courses.keys()).flatMap(course => (rosterByCourse.get(course) || []).map(row => ({...row,email:row.email || studentEmails.get(row.id),centralAssignment:centralAssignments.get(row.selection)})));
         const assigned = new Set(roster.map(student=>student.id));
         roster.push(...(rosterByCourse.get(withoutCourse) || []).filter(student=>!assigned.has(student.id)));
         const next = JSON.stringify(roster);

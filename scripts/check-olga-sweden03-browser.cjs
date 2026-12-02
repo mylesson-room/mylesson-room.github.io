@@ -46,9 +46,12 @@ async function pageFor(browser,base,{file,mobile=false,role='student',assigned='
     answer=[{student_id:student,teacher_id:teacher,lesson_path:selected}];
     if(role!=='teacher' && p.includes('/rpc/'))status=403;
   }
-  if(p.includes('/rpc/gostudy_sweden_set_lesson')){
-    if(role==='teacher'){const body=JSON.parse(route.request().postData()||'{}');selected=body.p_lesson_path;postCount++;answer=[{student_id:student,lesson_path:selected}];}
-    else status=403;
+  if(p.endsWith('/rpc/gostudy_set_current_lesson')){
+    if(role==='teacher'){
+      assert.equal(route.request().method(),'POST');
+      const body=route.request().postDataJSON();assert.equal(body.p_student_id,student);assert.equal(body.p_course,'sweden-a2');
+      selected=body.p_lesson_path;postCount++;answer=[{student_id:student,lesson_path:selected}];
+    }else status=403;
   }
   if(p.includes('/gostudy_classroom_rooms'))answer=[{id:room,teacher_id:teacher,student_id:student,course:'sweden-a2',lesson_path:'sweden-a2-03.html',student_label:'Ольга'}];
   if(p.includes('/gostudy_sweden_words'))answer=cloudWords;

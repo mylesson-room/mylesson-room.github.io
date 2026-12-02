@@ -96,10 +96,8 @@ function mount(){
   if(busy||!Object.hasOwn(catalog,chosen)||chosen===current)return;
   busy=true;form.elements.lesson.disabled=true;reflect();status.textContent='Сохраняем назначение…';
   try{
-   const rows=await api('/rest/v1/'+spec.table+'?'+new URLSearchParams({student_id:'eq.'+room.student_id,teacher_id:'eq.'+room.teacher_id}),{
-    method:'PATCH',headers:{Prefer:'return=representation'},body:{lesson_path:chosen,updated_at:new Date().toISOString()}
-   });
-   if(!Array.isArray(rows)||rows.length!==1||rows[0].lesson_path!==chosen)throw Error('Сервер не подтвердил назначение.');
+   const a=auth();
+   await window.FluenviaAssignmentReader.write(async (path,options)=>a.request(path,options,await a.token()),room.student_id,spec.profileCourse.replaceAll('_','-'),chosen);
    current=chosen;delete form.dataset.dirty;
    status.textContent='Назначено: '+catalog[current].title+'. Главная '+spec.ofName+' обновится автоматически в течение 5 секунд.';
   }catch(error){status.textContent=error.message+' Обновите страницу, чтобы проверить текущее назначение.';}
