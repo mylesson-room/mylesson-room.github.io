@@ -155,7 +155,16 @@ async function renderHomework(){
    article.append(input,note);root.append(article);
   }
   if(!root.children.length)status.textContent='Нет поддерживаемых упражнений в этом задании.';
- }catch(e){status.textContent=e.message;}
+ }catch(e){
+  status.textContent=e.message;
+  const auth=window.GoStudyFinanceAuth;
+  if(auth?.loginHref && !auth.userId()){
+   const link=document.createElement('a');
+   link.href=auth.loginHref;
+   link.textContent='Войти и открыть домашнее задание';
+   status.append(' ',link);
+  }
+ }
 }
 window.GoStudyHomework={definitions,renderLesson,renderHomework};
 })();
