@@ -9,6 +9,15 @@
     // NEW is a visual variant of the same lesson, not a different topic.
     'business-ai-finance-b2-02-new.html': 'assets/fluenvia-michael-finance.jpg',
     'business-ai-finance-b2-03.html': 'assets/finance-b1-02-cover.jpg',
+    // Verified existing lesson artwork. Reuse assets only for matching topics.
+    'art-b1-06.html': 'assets/art-b1-06-mural-proposals.jpg',
+    'general-english-b1-stories-01.html': 'assets/gostudy-b1-would-you-live-here.svg',
+    'general-english-b1-01.html': 'assets/gostudy-weekend-cinema.jpg',
+    'country-house-travel-a2-05.html': 'assets/travel-lake-local.svg',
+    'tiktok-a2.html': 'assets/feed-visual.webp',
+    'finance-b1-exchange-rate.html': 'assets/finance-b1-240-alert-1.webp',
+    'first-sales-c1-03.html': 'assets/first-sales-c1-02-cover.jpg',
+    'pharma-ai-evidence-c1-20261118.html': 'assets/pharma-c1-03-cover.jpg',
   });
   const card=document.querySelector('.fluenvia-cabinet-v2 .lesson-card-link');
   if(!card)return;
