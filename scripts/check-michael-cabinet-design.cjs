@@ -2,6 +2,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http'),path=require('node:path'),cp=require('node:child_process');
 const {chromium}=require('playwright');
+const OUTPUT=path.join(require('node:os').tmpdir(),'fluenvia-michael-qa');
 const ROOT=process.cwd(),STUDENT='e4f31916-6d4c-49c8-9b80-0e2a233fc6c6',TEACHER='acf2f6a1-f38b-45ef-836d-6cc9a9a5a832';
 const server=http.createServer((req,res)=>{
  const file=path.resolve(ROOT,'.'+decodeURIComponent(new URL(req.url,'http://local').pathname));
@@ -13,8 +14,8 @@ const server=http.createServer((req,res)=>{
  const base=process.env.DESIGN_BASE||'http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({executablePath:process.env.GOSTUDY_CHROME||undefined,headless:true,args:['--no-sandbox']});
  const errors=[];let selected='business-ai-finance-b2-02.html';
- fs.mkdirSync('/private/tmp/fluenvia-michael-qa',{recursive:true});
  try{
+  fs.mkdirSync(OUTPUT,{recursive:true});
   const ctx=await browser.newContext();
   await ctx.addInitScript(({STUDENT})=>{
    const s={access_token:STUDENT,refresh_token:'synthetic',expires_at:Date.now()+3600000,user:{id:STUDENT,email:'student@example.test'}};
@@ -60,7 +61,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.evaluate(()=>localStorage.getItem('qa-preserve')),'unchanged');
    await page.locator('.hello').click();
    await page.locator('.nav').evaluate(el=>el.scrollLeft=0);
-   if([1671,1440,390,320].includes(width))await page.screenshot({path:'/private/tmp/fluenvia-michael-qa/cabinet-'+width+'.png',fullPage:true});
+   if([1671,1440,390,320].includes(width))await page.screenshot({path:path.join(OUTPUT,'cabinet-'+width+'.png'),fullPage:true});
   }
   selected='business-ai-finance-b2-03.html';
   await page.reload();await page.locator('.lesson-card-link h2').getByText('AI has flagged the payment. What would you do?',{exact:true}).waitFor();
@@ -79,6 +80,6 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('main').innerHTML(),current,'Other student DOM unchanged');
   }
   assert.deepEqual(errors,[]);
-  console.log('PASS: 10 viewport widths, copy/CTA geometry, real assignment links, word dialogs, training shortcut, profile, disabled AI, no data writes, other student unchanged. Screenshots: /private/tmp/fluenvia-michael-qa');
+  console.log('PASS: 10 viewport widths, copy/CTA geometry, real assignment links, word dialogs, training shortcut, profile, disabled AI, no data writes, other student unchanged. Screenshots in system temporary directory');
  }finally{await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});
