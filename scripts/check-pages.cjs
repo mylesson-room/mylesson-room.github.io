@@ -1399,7 +1399,7 @@ async function checkCabinetGreetings(browser, origin) {
     const studentId = '33333333-3333-4333-8333-333333333333';
     await context.addInitScript(id => {
       localStorage.setItem('gostudy-student-session-v1', JSON.stringify({
-        user:{id}, access_token:'test-student', expires_at:Date.now()+3600000,
+        user:{id}, access_token:'test-student', refresh_token:'test-refresh', expires_at:Date.now()+3600000,
       }));
     }, studentId);
     await context.route('https://*.supabase.co/**', route => {
