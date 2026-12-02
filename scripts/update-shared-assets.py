@@ -38,8 +38,10 @@ for path in sorted(ROOT.glob('*.html')):
     original = path.read_text()
     html = classroom_controls(original)
     if 'id="cabinet-settings"' not in html and 'data-vocab-course=' not in html and 'data-finance-live' not in html and 'data-ielts-private-lesson' not in html and 'data-placement-' not in html and path.name not in {'login.html','gostudy-account.html','gostudy-teacher.html','gostudy-ui-kit.html'}:
-        if html != original:
-            path.write_text(ASSET.sub(lambda match: f'{match[1]}?v={digest(match[1])}', html))
+        if html != original or 'gostudy-v1-cabinet.js' in html:
+            updated = ASSET.sub(lambda match: f'{match[1]}?v={digest(match[1])}', html)
+            if updated != original:
+                path.write_text(updated)
         continue
     # Course-restricted cabinets mount Michael's shared vocabulary dynamically
     # only after the existing Supabase enrollment/role check succeeds.

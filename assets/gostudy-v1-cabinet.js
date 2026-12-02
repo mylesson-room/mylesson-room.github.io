@@ -1,5 +1,35 @@
 (() => {
-  const settings = JSON.parse(document.querySelector('#cabinet-settings').textContent);
+  const cyrillic = {
+    а:'a', б:'b', в:'v', г:'g', д:'d', е:'e', ё:'yo', ж:'zh', з:'z', и:'i',
+    й:'y', к:'k', л:'l', м:'m', н:'n', о:'o', п:'p', р:'r', с:'s', т:'t',
+    у:'u', ф:'f', х:'kh', ц:'ts', ч:'ch', ш:'sh', щ:'shch', ъ:'', ы:'y',
+    ь:'', э:'e', ю:'yu', я:'ya',
+  };
+  function latinFirstName(value) {
+    if (typeof value !== 'string') return '';
+    const name = value.trim();
+    if (!/^[A-Za-zÀ-ÖØ-öø-ÿА-Яа-яЁё'’ -]+$/.test(name) ||
+        /^(ученик|ученица|student|пользователь|user|unknown)$/i.test(name)) return '';
+    return name.split(/ +/, 1)[0].replace(/[А-Яа-яЁё]/g, letter => {
+      const lower = letter.toLowerCase();
+      const latin = cyrillic[lower];
+      return letter === lower ? latin : latin.charAt(0).toUpperCase() + latin.slice(1);
+    });
+  }
+
+  function firstProfileName(metadata) {
+    return [metadata?.given_name, metadata?.first_name, metadata?.display_name, metadata?.full_name, metadata?.name]
+      .map(latinFirstName).find(Boolean) || '';
+  }
+
+  function formatGreeting(name) {
+    return name ? 'Hi, ' + name + '!' : 'Hi!';
+  }
+
+  window.GoStudyCabinetGreeting = {latinFirstName, firstProfileName, formatGreeting};
+  const settingsNode = document.querySelector('#cabinet-settings');
+  if (!settingsNode) return;
+  const settings = JSON.parse(settingsNode.textContent);
   const markup = `
 <p class="classroom-access" role="status">Открываем кабинет… <a href="login.html">Войти в GoStudy</a></p>
 <header class="top">
@@ -79,34 +109,15 @@
     if(card)card.setAttribute('aria-label','Словарь и тренировка слов — открыть список слов');
   }
   const greeting = document.querySelector('.hello h1');
-  const cyrillic = {
-    а:'a', б:'b', в:'v', г:'g', д:'d', е:'e', ё:'yo', ж:'zh', з:'z', и:'i',
-    й:'y', к:'k', л:'l', м:'m', н:'n', о:'o', п:'p', р:'r', с:'s', т:'t',
-    у:'u', ф:'f', х:'kh', ц:'ts', ч:'ch', ш:'sh', щ:'shch', ъ:'', ы:'y',
-    ь:'', э:'e', ю:'yu', я:'ya',
-  };
-  function latinFirstName(value) {
-    if (typeof value !== 'string') return '';
-    const name = value.trim();
-    if (!/^[A-Za-zÀ-ÖØ-öø-ÿА-Яа-яЁё'’ -]+$/.test(name) ||
-        /^(ученик|ученица|student|пользователь|user|unknown)$/i.test(name)) return '';
-    return name.split(/ +/, 1)[0].replace(/[А-Яа-яЁё]/g, letter => {
-      const lower = letter.toLowerCase();
-      const latin = cyrillic[lower];
-      return letter === lower ? latin : latin.charAt(0).toUpperCase() + latin.slice(1);
-    });
-  }
-
   let profileName = '';
   let roomName = '';
   const configuredName = latinFirstName(settings.student);
   function renderGreeting() {
     const name = profileName || roomName || configuredName;
-    greeting.textContent = name ? 'Hi, ' + name + '!' : 'Hi!';
+    greeting.textContent = formatGreeting(name);
   }
   function useProfile(metadata) {
-    profileName = [metadata?.given_name, metadata?.first_name, metadata?.display_name, metadata?.full_name, metadata?.name]
-      .map(latinFirstName).find(Boolean) || '';
+    profileName = firstProfileName(metadata);
     renderGreeting();
   }
   const readProfile = () => useProfile(
