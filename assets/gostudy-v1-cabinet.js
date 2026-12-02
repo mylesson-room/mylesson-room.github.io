@@ -80,9 +80,11 @@
   }
 
   // Presentation opt-in only: retain the shared nodes, assignment selectors and listeners.
-  // Both the setting and canonical cabinet must match; other students keep the original UI.
-  if (settings.design === 'michael-approved' && settings.cabinet === 'student-business-ai-finance.html') {
-    document.body.classList.add('michael-approved');
+  // The generic presentation is opt-in; existing cabinets keep their original UI.
+  const michaelLegacyDesign = settings.design === 'michael-approved' && settings.cabinet === 'student-business-ai-finance.html';
+  if (settings.design === 'fluenvia-v2' || michaelLegacyDesign) {
+    document.body.classList.add('fluenvia-cabinet-v2');
+    if(settings.cabinet === 'student-business-ai-finance.html') document.body.classList.add('michael-approved');
     const icon = paths => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths+'</svg>';
     const book = icon('<path d="M12 5C8 2 4 3 2 4v15c3-1 7-1 10 2 3-3 7-3 10-2V4c-2-1-6-2-10 1v16"/>');
     const target = icon('<circle cx="11" cy="13" r="9"/><circle cx="11" cy="13" r="5"/><path d="m11 13 9-10m-4 0h4v4"/>');

@@ -37,7 +37,9 @@ const server=http.createServer((req,res)=>{
    await page.goto(base+'/student-business-ai-finance.html');
    await page.locator('.lesson-card-link h2').getByText('Can AI predict a financial crisis before it happens?',{exact:true}).waitFor();
    await page.evaluate(()=>document.fonts.ready);
-   assert.ok(await page.locator('body').evaluate(el=>el.classList.contains('michael-approved')));
+   assert.ok(await page.locator('body').evaluate(el=>el.classList.contains('fluenvia-cabinet-v2')&&el.classList.contains('michael-approved')));
+   await page.waitForFunction(()=>document.querySelector('.lesson-card-link').dataset.coverLesson==='business-ai-finance-b2-02.html');
+   assert.ok((await page.locator('.lesson-card-link').evaluate(el=>getComputedStyle(el).backgroundImage)).includes('fluenvia-michael-finance.jpg'));
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'viewport overflow at '+width);
    const geometry=await page.evaluate(()=>{
     const r=s=>{const b=document.querySelector(s).getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,bottom:b.bottom,width:b.width,height:b.height};};
@@ -69,14 +71,29 @@ const server=http.createServer((req,res)=>{
    await page.locator('.nav').evaluate(el=>el.scrollLeft=0);
    if([1671,1440,390,320].includes(width))await page.screenshot({path:path.join(OUTPUT,'cabinet-'+width+'x'+height+'.png'),fullPage:true});
   }
+  // Change the mocked server selection while the same dashboard remains open.
+  await page.setViewportSize({width:1280,height:720});
   selected='business-ai-finance-b2-03.html';
-  await page.reload();await page.locator('.lesson-card-link h2').getByText('AI has flagged the payment. What would you do?',{exact:true}).waitFor();
+  await page.locator('.lesson-card-link h2').getByText('AI has flagged the payment. What would you do?',{exact:true}).waitFor({timeout:15000});
+  await page.waitForFunction(()=>document.querySelector('.lesson-card-link').dataset.coverLesson==='business-ai-finance-b2-03.html');
+  assert.ok((await page.locator('.lesson-card-link').evaluate(el=>getComputedStyle(el).backgroundImage)).includes('finance-b1-02-cover.jpg'));
   assert.equal(await page.locator('.lesson-card-link').getAttribute('href'),selected);
   assert.equal(await page.locator('.homework-link').getAttribute('href'),'business-ai-finance-b2-03-homework.html');
+  await page.reload();
+  await page.waitForFunction(()=>document.querySelector('.lesson-card-link').dataset.coverLesson==='business-ai-finance-b2-03.html');
+  selected='business-ai-finance-b2-02-new.html';
+  await page.waitForFunction(()=>document.querySelector('.lesson-card-link').dataset.coverLesson==='business-ai-finance-b2-02-new.html',{},{timeout:15000});
+  assert.ok((await page.locator('.lesson-card-link').evaluate(el=>getComputedStyle(el).backgroundImage)).includes('fluenvia-michael-finance.jpg'));
+  // Unknown path and external URLs must not reuse the old cover.
+  for(const href of ['unregistered-lesson.html','https://example.invalid/business-ai-finance-b2-02.html']){
+   await page.locator('.lesson-card-link').evaluate((el,href)=>el.setAttribute('href',href),href);
+   await page.waitForFunction(()=>!document.querySelector('.lesson-card-link').dataset.coverLesson);
+   assert.ok(!(await page.locator('.lesson-card-link').evaluate(el=>getComputedStyle(el).backgroundImage)).includes('url('));
+  }
   // Shared renderer must produce byte-identical DOM for a cabinet that has not opted in.
   await page.goto(base+'/student-finance-b1.html');
   await page.locator('main').waitFor();
-  assert.equal(await page.locator('.michael-approved').count(),0);
+  assert.equal(await page.locator('.michael-approved,.fluenvia-cabinet-v2').count(),0);
   assert.equal(await page.locator('link[href*="fluenvia-michael-cabinet"]').count(),0);
   const current=await page.locator('main').innerHTML();
   if(!process.env.DESIGN_BASE){
