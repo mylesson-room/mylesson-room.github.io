@@ -39,6 +39,10 @@ const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while
    const json=(body,status=200)=>route.fulfill({status,json:body});
    if(url.pathname==='/auth/v1/user')return json(actor?{id:actor,email:'fixture@example.test'}:{},actor?200:401);
    if(url.pathname.endsWith('/gostudy_finance_room'))return json([TEACHER,STUDENT].includes(actor)?[{student_id:STUDENT,teacher_id:TEACHER}]:[]);
+   if(url.pathname.endsWith('/rpc/gostudy_assignment_overrides')){
+    assert.equal(req.method(),'GET');assert.equal(url.searchParams.get('p_student_id'),STUDENT);
+    return json([TEACHER,STUDENT].includes(actor)?[{student_id:STUDENT,course:'business-ai-finance',lesson_path:selected,source:'finance_selection'}]:[]);
+   }
    if(url.pathname.endsWith('/gostudy_finance_lesson_selection')){
     if(![TEACHER,STUDENT].includes(actor))return json([]);
     if(req.method()==='PATCH'){
