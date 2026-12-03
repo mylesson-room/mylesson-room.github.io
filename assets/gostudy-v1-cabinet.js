@@ -204,6 +204,17 @@
   // A partial patch never infers homework from the lesson path. Existing course
   // adapters remain responsible for authorization, room routing and selections.
   const assignmentCard = document.querySelector('.lesson-card-link');
+  // Pilot: only an explicit same-tab click on the current class requests a call.
+  assignmentCard.addEventListener('click', event => {
+    if (!event.isTrusted || event.defaultPrevented || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const target = new URL(assignmentCard.href);
+    if (target.origin !== location.origin || target.pathname !== '/business-ai-finance-b2-02.html' ||
+        target.searchParams.has('classStudent')) return;
+    try {
+      sessionStorage.setItem('fluenvia-class-join-v1', JSON.stringify({path:target.pathname,at:Date.now()}));
+    } catch { /* Opening the lesson still works; manual video remains available. */ }
+  });
   function assignmentPath(value) {
     if(typeof value !== 'string' || !value.trim()) throw new TypeError('Missing assignment path');
     const url = new URL(value, document.baseURI);

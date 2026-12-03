@@ -30,7 +30,7 @@ const fakeExternalApi = `
       window.__lastJitsiOptions = { interfaceConfigOverwrite: options.interfaceConfigOverwrite, configOverwrite: options.configOverwrite };
       window.__jitsiCommands = [];
       this.audioMuted = true;
-      this.videoMuted = false;
+      this.videoMuted = !!options.configOverwrite.startWithVideoMuted;
       this.events = {};
       this.iframe = document.createElement('iframe');
       this.iframe.src = 'about:blank';
@@ -151,6 +151,23 @@ async function exercise(browser, origin, opts) {
     const errors = [];
     page.on('pageerror', error=>errors.push(error.message));
     await page.goto(origin+'/business-ai-finance-b2-02.html');
+    if (opts.fromCabinet) {
+      assert.equal(await page.locator('.jaas-frame').count(),0,'Direct lesson links do not start a call');
+      await page.goto(origin+'/student-business-ai-finance.html');
+      await page.locator('.lesson-card-link').click();
+      await page.waitForURL('**/business-ai-finance-b2-02.html');
+      await page.waitForFunction(() => document.querySelector('.video-state')?.textContent === 'Вы в видеозвонке');
+      const options=await page.evaluate(() => window.__lastJitsiOptions.configOverwrite);
+      assert.equal(options.prejoinConfig.enabled,false);
+      assert.equal(options.prejoinPageEnabled,false);
+      assert.equal(options.startWithVideoMuted,true);
+      assert.equal(options.startWithAudioMuted,true);
+      assert.equal(await page.evaluate(() => sessionStorage.getItem('fluenvia-class-join-v1')),null);
+      await page.reload();
+      await page.locator('.jaas-connect').waitFor({state:'visible'});
+      assert.equal(await page.locator('.jaas-frame').count(),0,'Reload does not start the call again');
+      return;
+    }
     const header=page.locator('header').first();
     const home=header.getByRole('link',{name:'Домой'});
     assert.ok((await header.boundingBox()).height<=54,'Lesson header stays compact');
@@ -163,7 +180,7 @@ async function exercise(browser, origin, opts) {
     const panel = page.locator('#lessonVideo .video-preview');
     const cards = panel.locator('.jaas-person-tile');
     assert.equal(await cards.count(),2,'Video preview must show both participants');
-    assert.deepEqual(await cards.locator('.jaas-person-label').allTextContents(),['Преподаватель','Ученик']);
+    assert.equal(await cards.locator('.jaas-person-label').count(),0,'Role captions are not shown in video placeholders');
     assert.match(await panel.evaluate(el=>getComputedStyle(el.parentElement).backgroundImage), /rgb\(46, 55, 73\).*rgb\(17, 24, 39\)/);
     const primaryTile = await cards.nth(0).boundingBox();
     const studentTile = await cards.nth(1).boundingBox();
@@ -308,6 +325,8 @@ async function exercise(browser, origin, opts) {
     await exercise(browser,origin,{mobile:false,fail:false});
     await exercise(browser,origin,{mobile:true,fail:false});
     await exercise(browser,origin,{mobile:false,fail:true});
+    await exercise(browser,origin,{mobile:false,fail:false,fromCabinet:true});
+    await exercise(browser,origin,{mobile:true,fail:false,fromCabinet:true});
     console.log('JaaS design: cabinet-colored preview, inset student tile, desktop click/mobile tap, Jitsi controls, persisted iframe PASS');
   } finally { await browser.close();server.close(); }
 })().catch(error => {console.error(error);server.close();process.exitCode=1;});
