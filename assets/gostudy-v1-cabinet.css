@@ -424,3 +424,13 @@ dialog.fluenvia-vocab-choice{position:fixed}
   .practice-dialog[open]{gap:6px;padding:10px}
   .practice-dialog .practice-modes button{padding-block:7px}
 }
+
+/* Fit the fifth mode and its controls without resizing the dialog. */
+[data-fluenvia-speech-practice] .practice-dialog .practice-modes{grid-template-columns:repeat(5,minmax(0,1fr))}
+[data-fluenvia-speech-practice] .practice-dialog .practice-modes button{min-width:0;white-space:normal}
+[data-fluenvia-speech-practice] .practice-dialog .practice-speech{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 10px;max-width:100%}
+[data-fluenvia-speech-practice] .practice-dialog .practice-speech[hidden]{display:none}
+[data-fluenvia-speech-practice] .practice-dialog .practice-speech button{min-height:44px;white-space:normal}
+[data-fluenvia-speech-practice] .practice-dialog .practice-speech p{flex:0 0 100%;margin:3px 0 0;font-size:13px;color:var(--words-muted,#52617a)}
+@media(max-width:650px){[data-fluenvia-speech-practice] .practice-dialog .practice-modes{grid-template-columns:repeat(3,minmax(0,1fr))}}
+[data-fluenvia-speech-practice] #practiceSpeechStart{display:inline-flex;align-items:center;gap:8px}
