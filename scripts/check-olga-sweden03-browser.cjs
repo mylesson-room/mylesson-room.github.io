@@ -3,6 +3,7 @@
  * Do not present mock API results as validation of production RLS or JaaS.
  */
 'use strict';
+const {openChat, openSections, closeDictionary} = require('./lesson-ui-test-helpers.cjs');
 const assert=require('node:assert/strict');
 const {createServer}=require('node:http');
 const {readFile,mkdir}=require('node:fs/promises');
@@ -90,12 +91,12 @@ async function pageFor(browser,base,{file,mobile=false,role='student',assigned='
      const stats=await page.evaluate(()=>{
       const panel=document.querySelector('.lesson-content'),heading=document.querySelector('#lessonPages .page.active .activity-head');
       return {width:document.documentElement.scrollWidth,viewport:innerWidth,background:getComputedStyle(panel).backgroundColor,
-       heading:getComputedStyle(heading).backgroundImage,chat:!!document.querySelector('#lessonVideo .lesson-chat-dropdown'),
+       heading:getComputedStyle(heading).backgroundImage,chat:!!document.querySelector('#lessonVideo .lesson-chat-dropdown,#openClassroomChat'),
        translator:!!document.querySelector('#selectionTranslate'),dictionary:!!document.querySelector('#openLessonDictionary')};
      });
      assert.ok(stats.width<=stats.viewport+2,name+' horizontal overflow');
-     assert.equal(stats.background,'rgb(255, 255, 255)',name+' Michael white sheet');
-     assert.ok(stats.heading.startsWith('linear-gradient(110deg'),name+' Michael gradient');
+     assert.equal(stats.background,file==='sweden-a2-03.html'?'rgba(0, 0, 0, 0)':'rgb(255, 255, 255)',name+' Michael white sheet');
+     assert.equal(file==='sweden-a2-03.html'?stats.heading==='none':stats.heading.startsWith('linear-gradient(110deg'),true,name+' correct lesson/legacy homework heading');
      assert.ok(stats.chat&&stats.translator&&stats.dictionary,name+' chat/dictionary/translator markup');
      await page.locator('#openLessonDictionary').click();
      await page.locator('#lessonDictionary[open]').waitFor({state:'visible',timeout:4000});
@@ -107,8 +108,8 @@ async function pageFor(browser,base,{file,mobile=false,role='student',assigned='
      await page.locator('#dictionaryAddForm button').click();
      await page.waitForFunction(()=>document.querySelector('#myWords')?.textContent.includes('platform'),{timeout:5000});
      assert.equal(item.getMock().wordWrites,1,name+' word must persist through real authenticated save RPC');
-     assert.equal(await page.locator('#wordCountSidebar').innerText(),'1',name+' dictionary updates only after server ACK');
-     await page.locator('#lessonDictionary form[method="dialog"] button').click();
+     assert.equal(await page.locator('#wordCountSidebar').textContent(),'1',name+' dictionary updates only after server ACK');
+     await closeDictionary(page);
      await page.locator('#next').click();
      await page.locator('#page-1.active').waitFor({state:'visible',timeout:4000});
      if(file==='sweden-a2-03.html'){

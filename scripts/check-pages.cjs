@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const {openChat, openSections, closeDictionary} = require('./lesson-ui-test-helpers.cjs');
 const { createServer } = require('node:http');
 const { readFile, writeFile } = require('node:fs/promises');
 const { runInNewContext } = require('node:vm');
@@ -334,7 +335,10 @@ async function checkMigratedRooms(browser, origin) {
           await chat.locator('summary').click();
           await chat.locator('#finance-live-status').getByText('Онлайн · общая комната').waitFor();
         } else {
+          await page.waitForFunction(()=>window.FinanceLive?.connected());
+          await openChat(page);
           await page.getByText('Онлайн · общая комната',{exact:true}).waitFor();
+          await openSections(page);
         }
         const tools = await page.locator('.video-workspace').boundingBox();
         const content = await page.locator('.lesson').boundingBox();
@@ -359,7 +363,7 @@ async function checkMigratedRooms(browser, origin) {
         await teacherPicker.locator('summary').click();
         await teacherPicker.getByRole('button',{name:'show a painting or object publicly',exact:true}).click();
         await studentPicker.locator('summary').filter({hasText:'show a painting or object publicly'}).waitFor();
-        await tp.getByRole('button',{name:'Dictionary'}).click();
+        await tp.locator('#openLessonDictionary').click();
         await tp.locator('#dictionarySource').fill('shared entry');
         await tp.locator('#dictionaryTranslation').fill('общее слово');
         await tp.locator('#dictionaryAddForm button[type=submit]').click();
@@ -917,6 +921,8 @@ async function checkDariaPrivateRoom(browser,origin) {
     await classroom.click();
     await teacherPage.waitForURL(origin+'/ielts-reading-04.html?classStudent='+studentId);
     for(const participant of [page,teacherPage]){
+      await participant.waitForFunction(()=>window.FinanceLive?.connected());
+      await openChat(participant);
       await participant.locator('#finance-live-status').getByText('Онлайн · общая комната').waitFor();
       await participant.locator('#finance-messages').getByText('Ранее сохранённое сообщение').waitFor();
     }
@@ -947,7 +953,7 @@ async function checkDariaPrivateRoom(browser,origin) {
     assert.equal(Number(await divider.getAttribute('aria-valuenow')),dragged-2);
 
     async function selectPhrase(participant,touch=false){
-      await participant.locator('.lesson-section-menu summary').click();
+      await openSections(participant);
       await participant.locator('#lessonSections [data-page="1"]').click();
       const passage=participant.locator('.gostudy-ielts-passage p');
       await passage.scrollIntoViewIfNeeded();
@@ -979,12 +985,12 @@ async function checkDariaPrivateRoom(browser,origin) {
     await teacherPage.locator('#selectionSave').getByText('✓').waitFor();
     await teacherPage.keyboard.press('Escape');
 
-    await page.locator('.lesson-section-menu summary').click();
+    await openSections(page);
     await page.locator('#lessonSections [data-page="2"]').click();
     await page.locator('#reading-answer-1').selectOption('A');
     await page.waitForTimeout(1600);
     assert.equal(saved.get(studentId)?.state.answers['1'],'A','Cloud answer was not persisted');
-    await page.locator('.lesson-section-menu summary').click();
+    await openSections(page);
     await page.locator('#lessonSections [data-page="6"]').click();
     await page.locator('#reading-words .term button').first().click();
     await page.waitForTimeout(1700);
@@ -992,9 +998,10 @@ async function checkDariaPrivateRoom(browser,origin) {
     assert.equal(words.get('artificial lighting')?.russian,'искусственное освещение');
     await page.reload();
     await page.locator('#lessonPages>.page.active').waitFor();
-    await page.locator('.lesson-section-menu summary').click();
+    await openSections(page);
     await page.locator('#lessonSections [data-page="2"]').click();
     assert.equal(await page.locator('#reading-answer-1').inputValue(),'A','Saved answer was not restored');
+    await openChat(page);
     await page.locator('#finance-messages').getByText('Ответ преподавателя',{exact:true}).waitFor();
     await page.locator('#gostudyAccessSignout').click();
     await page.locator('#gostudyAccessGate:visible').waitFor();
@@ -1316,19 +1323,20 @@ async function checkVietnamA2PrivateClassroom(browser,origin){
     const tp=await teacher.newPage();
     await tp.goto(origin+'/my-trip-to-vietnam-a2.html?classStudent='+studentId);
     await tp.waitForFunction(()=>document.querySelector('#finance-live-status')?.textContent?.trim()==='Онлайн · общая комната');
+    await openSections(tp);
     await tp.locator('#moveStudent').waitFor();
     await tp.locator('#moveStudent').click();
     await sp.locator('#page-0.active').waitFor();
     await sp.locator('#finance-chat-form input').fill('Test Vietnam A2 class message');
     await sp.locator('#finance-chat-form button').click();
     await tp.locator('#finance-messages').getByText('Test Vietnam A2 class message',{exact:true}).waitFor();
-    await tp.getByRole('button',{name:'Dictionary',exact:true}).click();
+    await tp.locator('#openLessonDictionary').click();
     await tp.locator('#dictionarySource').fill('travel');
     await tp.locator('#dictionaryTranslation').fill('путешествовать');
     await tp.locator('#dictionaryAddForm button').click();
-    await sp.getByRole('button',{name:'Dictionary',exact:true}).click();
+    await sp.locator('#openLessonDictionary').click();
     await sp.locator('#myWords').getByText('путешествовать',{exact:false}).waitFor();
-    await sp.getByRole('button',{name:'Close dictionary'}).click();
+    await closeDictionary(sp);
     await sp.locator('#next').click();
     await sp.locator('#page-1.active .vocab article b').first().waitFor();
     await sp.locator('#page-1 .vocab article b').first().evaluate(node=>{
@@ -1337,7 +1345,7 @@ async function checkVietnamA2PrivateClassroom(browser,origin){
       document.dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));
     });
     await sp.locator('#selectionTranslate.is-visible').waitFor();
-    await tp.getByRole('button',{name:'Close dictionary'}).click();
+    await closeDictionary(tp);
     // Reset the actual opening section, not whichever reset button happens to be visible
     // after the teacher/student navigation events. Preserve the real-time reset assertion.
     await tp.locator('.lesson-section-menu summary').click();
@@ -1394,11 +1402,7 @@ async function checkVietnamA2PrivateClassroom(browser,origin){
 }
 
 // Approved lesson chat is intentionally collapsed until the learner opens it.
-async function openApprovedLessonChat(page) {
-  const dropdown=page.locator('#lessonVideo .lesson-chat-dropdown');
-  if(await dropdown.count() && !(await dropdown.evaluate(node=>node.open)))
-    await dropdown.locator('summary').click();
-}
+const openApprovedLessonChat = openChat;
 
 async function main() {
   await checkVictoriaB2Methodology();
@@ -1626,6 +1630,7 @@ async function main() {
           await tp.waitForFunction(({key,value})=>
             document.querySelector('[data-exercise-field="'+key+'"]')?.value===value,
             {key:e.answer,value:e.value});
+          await openSections(tp);
           await tp.locator('#moveStudent').waitFor({state:'visible'});
           await tp.locator('#moveStudent').click();
           await sp.locator('#page-0.active').waitFor();
@@ -1634,8 +1639,7 @@ async function main() {
           // Open the real approved collapsible chat in each role: its controls
           // and messages must remain hidden until the participant expands it.
           for(const page of [sp,tp]){
-            const chat=page.locator('#lessonVideo .lesson-chat-dropdown');
-            if(await chat.count()) await chat.locator('summary').click();
+            await openChat(page);
           }
           await sp.locator('#finance-chat-form input').fill('Shared migration chat');
           await sp.locator('#finance-chat-form button').click();
@@ -1661,7 +1665,7 @@ async function main() {
               document.querySelector('#finance-live-status')?.textContent?.trim() === 'Онлайн · общая комната' &&
               window.FinanceLive?.connected() === true);
             await page.getByRole('heading',{name:'From Discovery to Value: The Follow-Up That Wins Trust'}).first().waitFor();
-            await page.getByRole('button',{name:'Dictionary',exact:true}).waitFor();
+            await page.locator('#openLessonDictionary').waitFor();
           }
           assert.equal(await sp.locator('#lessonPages>.page').count(),8);
           await sp.locator('#lessonVideo button.jaas-connect.call-btn').waitFor({state:'visible'});
@@ -1690,6 +1694,7 @@ async function main() {
           await sp.locator('[data-exercise-field="fs3-recap-note"]').fill('We know they send reminders manually.');
           await tp.waitForFunction(()=>document.querySelector('[data-exercise-field="fs3-recap-note"]')?.value==='We know they send reminders manually.');
           await sp.locator('#next').click();
+          await openSections(tp);
           await tp.locator('#moveStudent').waitFor();
           await tp.locator('#moveStudent').click();
           await sp.locator('#page-0.active').waitFor();
@@ -1710,13 +1715,13 @@ async function main() {
           await sp.locator('#finance-chat-form input').fill('First Sales C1 continuation test');
           await sp.locator('#finance-chat-form button').click();
           await tp.locator('#finance-messages').getByText('First Sales C1 continuation test',{exact:true}).waitFor();
-          await tp.getByRole('button',{name:'Dictionary',exact:true}).click();
+          await tp.locator('#openLessonDictionary').click();
           await tp.locator('#dictionarySource').fill('value proposition');
           await tp.locator('#dictionaryTranslation').fill('ценностное предложение');
           await tp.locator('#dictionaryAddForm button').click();
-          await sp.getByRole('button',{name:'Dictionary',exact:true}).click();
+          await sp.locator('#openLessonDictionary').click();
           await sp.locator('#myWords').getByText('ценностное предложение',{exact:false}).waitFor();
-          await tp.getByRole('button',{name:'Close dictionary'}).click();
+          await closeDictionary(tp);
           await tp.getByRole('button',{name:'Сбросить ответы'}).first().click();
           await sp.reload();
           await sp.locator('#page-2.active').waitFor();
@@ -1794,6 +1799,7 @@ async function main() {
           await sp.locator('[data-exercise-field="aiLeadReason"]').fill('Clinical benefits have not yet been proven.');
           await tp.waitForFunction(()=>document.querySelector('[data-exercise-field="aiLeadReason"]')?.value==='Clinical benefits have not yet been proven.');
           await sp.locator('#next').click();
+          await openSections(tp);
           await tp.locator('#moveStudent').waitFor();
           await tp.locator('#moveStudent').click();
           await sp.locator('#page-0.active').waitFor();
@@ -1822,13 +1828,13 @@ async function main() {
           await sp.locator('#finance-chat-form input').fill('Pharma C1 evidence review test');
           await sp.locator('#finance-chat-form button').click();
           await tp.locator('#finance-messages').getByText('Pharma C1 evidence review test',{exact:true}).waitFor();
-          await tp.getByRole('button',{name:'Dictionary',exact:true}).click();
+          await tp.locator('#openLessonDictionary').click();
           await tp.locator('#dictionarySource').fill('post-market surveillance');
           await tp.locator('#dictionaryTranslation').fill('пострегистрационный мониторинг');
           await tp.locator('#dictionaryAddForm button').click();
-          await sp.getByRole('button',{name:'Dictionary',exact:true}).click();
+          await sp.locator('#openLessonDictionary').click();
           await sp.locator('#myWords').getByText('пострегистрационный мониторинг',{exact:false}).waitFor();
-          await tp.getByRole('button',{name:'Close dictionary'}).click();
+          await closeDictionary(tp);
           await tp.getByRole('button',{name:'Сбросить ответы'}).first().click();
           await sp.reload();
           await sp.locator('#page-3.active').waitFor();
@@ -1903,6 +1909,7 @@ async function main() {
           await sp.locator('[data-exercise-field="warm1"]').fill('Music crosses language barriers.');
           await tp.waitForFunction(() => document.querySelector('[data-exercise-field="warm1"]')?.value === 'Music crosses language barriers.');
           await sp.locator('#next').click();
+          await openSections(tp);
           await tp.locator('#moveStudent').waitFor();
           await tp.locator('#moveStudent').click();
           await sp.locator('#page-0.active').waitFor();
@@ -1919,11 +1926,11 @@ async function main() {
           await sp.locator('#finance-chat-form input').fill('Korean Wave classroom test');
           await sp.locator('#finance-chat-form button').click();
           await tp.locator('#finance-messages').getByText('Korean Wave classroom test',{exact:true}).waitFor();
-          await tp.getByRole('button',{name:'Dictionary',exact:true}).click();
+          await tp.locator('#openLessonDictionary').click();
           await tp.locator('#dictionarySource').fill('cultural exchange');
           await tp.locator('#dictionaryTranslation').fill('культурный обмен');
           await tp.locator('#dictionaryAddForm button').click();
-          await sp.getByRole('button',{name:'Dictionary',exact:true}).click();
+          await sp.locator('#openLessonDictionary').click();
           await sp.locator('#myWords').getByText('культурный обмен',{exact:false}).waitFor();
           await sp.reload();
           await sp.locator('#page-2.active .definition-picker').first().waitFor();
@@ -2018,6 +2025,7 @@ async function main() {
           await tp.waitForFunction(() => document.querySelector('[data-exercise-field="warm1"]')?.value === 'I check my balance.'
             && document.querySelector('[data-exercise-field="warm2a"]')?.checked);
           await sp.locator('#next').click();
+          await openSections(tp);
           await tp.locator('#moveStudent').waitFor();
           await tp.locator('#moveStudent').click();
           await sp.locator('#page-0.active').waitFor();
@@ -2029,16 +2037,16 @@ async function main() {
           await sp.locator('#finance-chat-form input').fill('Finance B1 test chat');
           await sp.locator('#finance-chat-form button').click();
           await tp.locator('#finance-messages').getByText('Finance B1 test chat',{exact:true}).waitFor();
-          await tp.getByRole('button',{name:'Dictionary',exact:true}).click();
+          await tp.locator('#openLessonDictionary').click();
           await tp.locator('#dictionarySource').fill('fraud');
           await tp.locator('#dictionaryTranslation').fill('мошенничество');
           await tp.locator('#dictionaryAddForm button').click();
-          await sp.getByRole('button',{name:'Dictionary',exact:true}).click();
+          await sp.locator('#openLessonDictionary').click();
           await sp.locator('#myWords').getByText('мошенничество',{exact:false}).waitFor();
           await sp.reload();
           await sp.locator('#page-1.active [data-exercise-field="gap0"]').waitFor();
           assert.equal(await sp.locator('[data-exercise-field="gap0"]').inputValue(),'fraud');
-          await tp.locator('#lessonDictionary form[method="dialog"] button').click();
+          await closeDictionary(tp);
           for (const page of [sp,tp]) {
             await page.locator('.lesson-section-menu summary').click();
             await page.locator('#lessonSections button').nth(6).click();

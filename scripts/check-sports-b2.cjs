@@ -1,6 +1,7 @@
 // Sports B2: methodology and two-person Michael shared-classroom regression.
 // All users, API responses and events are synthetic. No real password or account data.
 'use strict';
+const {openChat, openSections, closeDictionary} = require('./lesson-ui-test-helpers.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
 const {createServer}=require('node:http'),{chromium}=require('playwright');
 const root=process.cwd();
@@ -153,7 +154,7 @@ async function createContext(browser,id){
 
    assert.equal(await page.locator('a[href*="telemost"]').count(),0);
    assert.equal(await page.locator('#selectionTranslate').count(),1);
-   assert.equal(await page.locator('.lesson-chat-dropdown').count(),1);
+   assert.equal(await page.locator('#openClassroomChat').count(),1);
   }
   // Actual text selection, Google RU translation and '+' saved-word control,
   // not just the presence of an empty translator component.
@@ -180,7 +181,7 @@ async function createContext(browser,id){
   await sp.waitForFunction(()=>document.querySelector('#selectionSave')?.textContent==='✓',{timeout:9000});
   await sp.locator('#openLessonDictionary').click();
   await sp.locator('#myWords').getByText(/coaching/).waitFor({timeout:9000});
-  await sp.locator('#lessonDictionary form[method="dialog"] button').click();
+  await closeDictionary(sp);
   await sp.keyboard.press('Escape');
   // Teacher adds a word in Michael's shared dictionary; Savva sees it live.
   await tp.locator('#openLessonDictionary').click();
@@ -190,8 +191,8 @@ async function createContext(browser,id){
   await sp.locator('#finance-toast').getByText(/grassroots football/).waitFor({timeout:12000});
   await sp.locator('#openLessonDictionary').click();
   await sp.locator('#myWords').getByText(/grassroots football/).waitFor({timeout:12000});
-  await sp.locator('#lessonDictionary form[method="dialog"] button').click();
-  await tp.locator('#lessonDictionary form[method="dialog"] button').click();
+  await closeDictionary(sp);
+  await closeDictionary(tp);
   // Both teacher and student enter the same signed video room; the iframe
   // must persist while the teacher moves the student between lesson pages.
   for(const p of [sp,tp]){
@@ -218,17 +219,17 @@ async function createContext(browser,id){
   }
 
   assert.equal(await sp.locator('input[name="academy-04-real-world:0"][value="0"]').isChecked(),true);
-  const chat=sp.locator('.lesson-chat-dropdown');await chat.locator('summary').click();
+  await openChat(sp);
   await sp.locator('#finance-chat-form input').fill('Football academy: protect education');
   await sp.locator('#finance-chat-form button').click();
-  const tcChat=tp.locator('.lesson-chat-dropdown');await tcChat.locator('summary').click();
+  await openChat(tp);
   await tp.locator('#finance-messages li').filter({hasText:'Football academy: protect education'}).waitFor({timeout:12000});
   await sp.locator('#openLessonDictionary').click();
   await sp.locator('#dictionarySource').fill('talent pathway');
   await sp.locator('#dictionaryTranslation').fill('путь развития таланта');
   await sp.locator('#dictionaryAddForm button').click();
   await sp.locator('#myWords').getByText(/talent pathway/).waitFor();
-  await sp.locator('#lessonDictionary form[method="dialog"] button').click();
+  await closeDictionary(sp);
   await sp.goto(base+'/'+homework);
   await sp.waitForFunction(()=>window.FinanceLive?.connected()===true,{timeout:12000});
   assert.equal(await sp.locator('#lessonPages>.page').count(),2);

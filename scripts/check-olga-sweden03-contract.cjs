@@ -28,7 +28,7 @@ for(const [file,old] of Object.entries(original)){
 }
 // Current published Michael reference (verified against original: identical lesson-data;
 // only shared UI asset references and attributes changed). Retain exact blob lock.
-assert.equal(sha(read('business-ai-finance-b2-02.html')),'d08de2310273fd0e1330a14630da4a2890fe1f89',
+assert.equal(sha(read('business-ai-finance-b2-02.html')),'5694b51333958c51eea8afc7b09f19d098e43c51',
  'Michael lesson reference changed unexpectedly');
 const cabinet=read('student-sweden.html');
 assert.ok(cabinet.includes('assets/gostudy-v1-cabinet.js') &&

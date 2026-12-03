@@ -1,6 +1,7 @@
 /* Synthetic member sessions and persistent in-memory classroom transport only.
    GOSTUDY_HOTEL_PAYLOAD optionally checks the private draft locally; never commit it. */
 'use strict';
+const {openChat, openSections, closeDictionary} = require('./lesson-ui-test-helpers.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http'),path=require('node:path');
 const {chromium}=require('playwright');
 const student='10000000-0000-4000-8000-000000000003',teacher='10000000-0000-4000-8000-000000000001',other='10000000-0000-4000-8000-000000000009',room='10000000-0000-4000-8000-000000000002';
@@ -45,7 +46,7 @@ const nav=async(p,n)=>{if(!await p.locator('.lesson-section-menu').evaluate(e=>e
    for(const option of [wrong,correct]){await sp.locator('[data-exercise-field="'+field+'"] summary').click();await sp.locator('[data-exercise-field="'+field+'"] [data-choice="'+option+'"]').click();}
    await tp.waitForFunction(({field,correct})=>document.querySelector('[data-exercise-field="'+field+'"] [data-choice="'+correct+'"]').getAttribute('aria-pressed')==='true',{field,correct});
    assert.match(await sp.locator('#page-1 [data-grade]').first().textContent(),/Correct/);
-   await sp.locator('[data-lesson-word="0"]').click();await sp.locator('#openLessonDictionary').click();await sp.locator('#myWords').getByText(payload.lessonWords[0].en,{exact:true}).waitFor();await sp.getByRole('button',{name:'Close dictionary',exact:true}).click();
+   await sp.locator('[data-lesson-word="0"]').click();await sp.locator('#openLessonDictionary').click();await sp.locator('#myWords').getByText(payload.lessonWords[0].en,{exact:true}).waitFor();await closeDictionary(sp);
    for(let page=1;page<=4;page++){
     await nav(sp,page);
     for(let slot=0;slot<payload.steps[page].items.length;slot++){

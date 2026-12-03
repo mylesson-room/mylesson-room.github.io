@@ -3,7 +3,8 @@
 (() => {
   'use strict';
   const body = document.body;
-  if (body.dataset.fluenviaClassroom !== 'michael' || body.hasAttribute('data-homework-layout')) return;
+  if (!['michael', 'shared'].includes(body.dataset.fluenviaClassroom) || body.hasAttribute('data-homework-layout') || window.FluenviaClassroom) return;
+  const michael = body.dataset.fluenviaClassroom === 'michael';
   const $ = selector => document.querySelector(selector);
   const lesson = window.GoStudyLesson;
   const sidebar = $('#lessonVideo');
@@ -34,7 +35,7 @@
   divider.setAttribute('aria-valuemax', '50');
   divider.setAttribute('aria-valuetext', '33 % ширины рабочей области');
 
-  const workspace = $('.video-workspace');
+  const workspace = sidebar.querySelector('.video-workspace');
   const actions = workspace.querySelector('.jaas-control-bar');
   const join = workspace.querySelector('.jaas-connect');
   if (actions && join) {
@@ -161,7 +162,9 @@
   chatPanel.id = 'classroomChatPanel';
   chatPanel.className = 'fluenvia-side-panel';
   chat.querySelector('h2')?.remove();
+  const legacyChat = chat.closest('.lesson-chat-dropdown');
   chatPanel.append(chat);
+  legacyChat?.remove();
   const send = chat.querySelector('#finance-chat-form button');
   send.setAttribute('aria-label', 'Отправить');
   send.title = 'Отправить';
@@ -233,10 +236,12 @@
     if (kind === 'chat' && !own && !initial && activePanel !== 1) { unread++; updateTools(); }
   });
 
-  const metadata = document.createElement('div');
-  metadata.className = 'fluenvia-lesson-meta';
-  metadata.innerHTML = '<span>Business English</span><b>B2</b>';
-  $('.hero').prepend(metadata);
+  if (michael) {
+    const metadata = document.createElement('div');
+    metadata.className = 'fluenvia-lesson-meta';
+    metadata.innerHTML = '<span>Business English</span><b>B2</b>';
+    $('.hero').prepend(metadata);
+  }
   const pager = $('.pager');
   $('.lesson').append(pager);
   const progressGroup = document.createElement('div');
@@ -255,7 +260,7 @@
       progress.max = parts.length;
       progress.value = index + 1;
       counter.textContent = `${index + 1} / ${parts.length}`;
-      $('#next').textContent = 'Continue';
+      if (michael) $('#next').textContent = 'Continue';
       for (const [i, button] of [...$('#lessonSections').children].entries()) {
         if (button.dataset.fluenviaSection) continue;
         button.dataset.fluenviaSection = 'true';
@@ -263,7 +268,7 @@
         number.className = 'fluenvia-section-number';
         number.textContent = String(i + 1).padStart(2, '0');
         const label = document.createElement('span');
-        label.textContent = button.textContent;
+        label.textContent = [...button.childNodes].filter(node => !node.matches?.('.num')).map(node => node.textContent).join('').trim();
         button.replaceChildren(number, label);
       }
     },
@@ -271,8 +276,9 @@
       const teacher = window.FinanceLive?.connected() && window.FinanceLive.teacher();
       studentPosition.hidden = !teacher || index === null;
       studentPosition.textContent = teacher && index !== null
-        ? `Ученик: ${(lesson.labels || lesson.steps)[index]?.label || ''}` : '';
+        ? `Ученик: ${(lesson.labels || lesson.steps || [])[index]?.label || ''}` : '';
     }
   };
+  body.setAttribute('data-fluenvia-ui-ready', '');
   updateTools();
 })();

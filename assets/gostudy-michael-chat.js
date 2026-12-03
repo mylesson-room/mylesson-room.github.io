@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   if (document.body.dataset.premiumFeed !== 'michael-v1') return;
-  if (document.body.dataset.fluenviaClassroom === 'michael') return;
+  if (window.FluenviaClassroom || document.body.dataset.fluenviaClassroom === 'michael') return;
 
   const chat = document.querySelector('#lessonVideo .finance-chat');
   if (!chat || chat.closest('.lesson-chat-dropdown')) return;

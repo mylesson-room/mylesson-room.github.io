@@ -1,6 +1,7 @@
 /* Real Chromium, synthetic student/teacher sessions, isolated API responses.
    No production writes. Run from repository root with Playwright available. */
 'use strict';
+const {openChat, openSections, closeDictionary} = require('./lesson-ui-test-helpers.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
@@ -41,9 +42,9 @@ async function run(browser,base,mobile,role){
  await page.goto(url);await page.locator('#lessonPages .page.active').waitFor();
  assert.equal(await page.locator('#lessonPages .page').count(),7);
  await page.locator('#openLessonDictionary').click();await page.locator('#lessonDictionary[open]').waitFor();
- await page.getByRole('button',{name:'Close dictionary',exact:true}).click();
+ await closeDictionary(page);
  assert.equal(await page.locator('#selectionTranslate').count(),1);
- assert.equal(await page.locator('#lessonVideo .lesson-chat-dropdown').count(),1);
+ assert.equal(await page.locator('#openClassroomChat, #lessonVideo .lesson-chat-dropdown').count(),1);
  assert.equal(await page.locator('.video-workspace').count(),1);
  for(let i=0;i<5;i++)await page.locator('#next').click();
  await page.locator('#page-5.active').waitFor();

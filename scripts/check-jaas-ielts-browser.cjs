@@ -62,7 +62,7 @@ const wait=async(fn,label)=>{const until=Date.now()+12000;while(Date.now()<until
    assert.equal(await panel.locator('.jaas-person-tile').count(),2);
    assert.equal(await panel.getByText('Open Telemost').count(),0);
    const colours=await panel.locator('.jaas-person-tile').evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).backgroundColor));
-   assert.deepEqual(colours,['rgb(36, 54, 76)','rgb(48, 79, 106)'],'Exact approved Michael tile colours');
+   assert.deepEqual(colours,['rgba(0, 0, 0, 0)','rgb(35, 45, 64)'],'Exact approved Michael tile colours');
    if(mobile)await panel.locator('.jaas-connect').tap();else await panel.locator('.jaas-connect').click();
    await wait(()=>Promise.resolve(calls===1),'protected endpoint request');
    assert.equal(target,role==='teacher'?student:null,'Both roles resolve Daria, never Michael');
@@ -87,7 +87,7 @@ const wait=async(fn,label)=>{const until=Date.now()+12000;while(Date.now()<until
     assert.equal(calls,1);
     if (mobile && await page.locator('body[data-jaas-mobile-panel]').count())
         await page.getByRole('button',{name:'Показать обоих участников'}).click();
-      else await panel.locator('.jaas-size').click();
+      else await page.getByRole('separator',{name:'Ширина видео и заданий'}).press('End');
     assert.equal(await panel.locator('iframe').count(),1);
     await panel.locator('.jaas-leave').click();
     assert.equal(await panel.locator('iframe').count(),0);

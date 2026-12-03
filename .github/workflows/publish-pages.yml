@@ -17,6 +17,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Verify classroom design coverage
+        run: node scripts/check-fluenvia-rollout.cjs
+      - name: Confirm rollout is presentation-only
+        if: github.head_ref == 'design/fluenvia-active-lessons-rollout'
+        run: node scripts/check-fluenvia-rollout.cjs --check-original
       - run: python3 scripts/update-shared-assets.py
       - name: Verify local lesson cover registry
         run: node scripts/check-fluenvia-lesson-covers.cjs
