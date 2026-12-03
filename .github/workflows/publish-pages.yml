@@ -128,6 +128,7 @@ jobs:
         run: |
           GOSTUDY_CHROME="$(command -v google-chrome)"
           export GOSTUDY_CHROME
+          node scripts/check-fluenvia-homework-browser.cjs
           node scripts/check-pages.cjs
       - name: Prepare static site
         if: github.ref == 'refs/heads/main'

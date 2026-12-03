@@ -1,0 +1,151 @@
+/* Test the existing shared homework workbook + opt-in chrome, not a mock UI.
+   Gate is opened only by a local fixture on request; network is blocked. */
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { chromium } = require('playwright');
+const root = path.resolve(__dirname, '..');
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, 'http://local');
+  const file = path.resolve(root, '.' + url.pathname);
+  if (!file.startsWith(root + path.sep)) return res.writeHead(403).end();
+  try {
+    let data = fs.readFileSync(file);
+    const ext = path.extname(file);
+    const type = { '.js':'text/javascript', '.css':'text/css', '.html':'text/html; charset=utf-8', '.svg':'image/svg+xml', '.webp':'image/webp' }[ext];
+    if (ext === '.html' && url.searchParams.has('fixture')) {
+      data = data.toString();
+      if (!data.includes('data-fluenvia-homework')) data = data.replace('<body ', '<body data-fluenvia-homework ').replace('</head>', '<link rel="stylesheet" href="assets/fluenvia-homework.css"><script defer src="assets/fluenvia-homework.js"></script></head>');
+    }
+    res.writeHead(200, { 'Content-Type':type || 'application/octet-stream' }).end(data);
+  } catch { res.writeHead(404).end(); }
+});
+(async () => {
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const browser = await chromium.launch({executablePath:process.env.GOSTUDY_CHROME || undefined, args:['--no-sandbox']});
+  try {
+    for (const width of [1280, 320]) {
+      const page = await browser.newPage({ viewport:{width,height:800}, hasTouch:width<500 });
+      await page.route('**/*', r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+      await page.goto(base+'/tiktok-a2-homework.html?fixture');
+      const header = page.locator('header.fluenvia-homework-top');
+      await header.waitFor({state:'attached'});
+      assert.equal(await header.isVisible(), false, 'classroom gate still holds for unauthorized users');
+      assert.equal(await page.locator('#lessonPages').isVisible(), false);
+      await page.evaluate(() => document.body.classList.add('classroom-authorized'));
+      await header.waitFor();
+      const controls = header.locator('.fluenvia-homework-control');
+      assert.deepEqual(await controls.allTextContents().then(x=>x.map(y=>y.trim())), ['Разделы','Словарь','Домой']);
+      assert.equal(await page.locator('#lessonVideo').isVisible(),false);
+      assert.equal(await page.locator('.finance-chat').isVisible(),false);
+      assert.equal(await page.locator('#lessonDivider').isVisible(),false);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      const sections = header.getByRole('button',{name:'Разделы'});
+      await sections.click();
+      const navigation = header.getByRole('navigation',{name:'Разделы домашнего задания'});
+      await navigation.waitFor();
+      const panel = await navigation.boundingBox();
+      assert.ok(panel.x>=0 && panel.x+panel.width<=width, 'popup stays onscreen');
+      const parent = await header.boundingBox();
+      assert.ok(panel.width<=300 && panel.y<=parent.y+parent.height+12, JSON.stringify(panel));
+      const rows=navigation.getByRole('button');
+      assert.ok(await rows.count()>1, 'uses existing assignments');
+      await rows.nth(1).click();
+      assert.equal(await page.locator('#page-1').isVisible(),true,'native workbook advances');
+      assert.equal(await page.locator('#page-0').isVisible(),false);
+      assert.equal(await sections.getAttribute('aria-expanded'),'false');
+      await sections.click();
+      assert.equal(await rows.nth(1).getAttribute('aria-current'),'step');
+      await rows.nth(1).focus();
+      await page.keyboard.press('Escape');
+      assert.equal(await sections.evaluate(el=>el===document.activeElement),true);
+      assert.equal(await navigation.isVisible(),false);
+      const exercise = page.locator('#page-1 input[type="text"], #page-1 textarea').first();
+      await exercise.fill('is going to rain');
+      await exercise.blur();
+      await sections.click();
+      await rows.nth(0).click();
+      await sections.click();
+      await rows.nth(1).click();
+      assert.equal(await exercise.inputValue(), 'is going to rain', 'answer survives section switching');
+      await header.getByRole('button',{name:'Словарь'}).click();
+      await page.locator('#lessonDictionary[open]').waitFor();
+      await page.keyboard.press('Escape');
+      assert.equal(await page.locator('#lessonDictionary').isVisible(),false);
+      assert.match(await header.getByRole('link',{name:'Домой'}).getAttribute('href'),/student-tiktok-a2/);
+      if(process.env.FLUENVIA_HOMEWORK_SCREENSHOTS) await page.screenshot({path:'/tmp/fluenvia-homework-'+width+'.png'});
+      await page.close();
+      console.log('PASS shared homework toolbar, section switching and auth gate at '+width+'px');
+    }
+    const student='10000000-0000-4000-8000-000000000001';
+    const teacher='10000000-0000-4000-8000-000000000002';
+    const outsider='10000000-0000-4000-8000-000000000003';
+    const routePath='/engineering-c1-01-homework.html';
+    const cabinet='student-engineering-c1.html';
+    const payload={
+      title:'Synthetic engineering homework', cabinet, course:'engineering-c1',
+      key:'synthetic-engineering-homework', wordsKey:'synthetic-engineering-words',
+      answerNamespace:'fixture-hw:',
+      steps:[
+        {id:'fixture-start',title:'Start',type:'note',instruction:'Synthetic exercise'},
+        {id:'fixture-writing',title:'Writing',type:'write',instruction:'Synthetic writing task'}
+      ]
+    };
+    for (const uid of [null,outsider,student,teacher]) {
+      const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+      const errors=[]; page.on('pageerror',err=>errors.push(err.message));
+      if(uid) await page.addInitScript(id=>{
+        sessionStorage.setItem('gostudy-cloud-session-v1',JSON.stringify({
+          user:{id},access_token:id,expires_at:Date.now()+3600000
+        }));
+      },uid);
+      let materialReads=0;
+      const member=uid===student||uid===teacher;
+      await page.route('**/*',route=>{
+        const request=route.request(), url=new URL(request.url());
+        if(url.origin===base || url.protocol==='data:') return route.continue();
+        assert.ok(!url.hostname.endsWith('8x8.vc'),'homework never loads video');
+        if(!url.hostname.endsWith('.supabase.co')) return route.abort();
+        const headers={'access-control-allow-origin':base,'access-control-allow-methods':'GET, POST, OPTIONS',
+          'access-control-allow-headers':request.headers()['access-control-request-headers'] || 'authorization, apikey, content-type'};
+        if(request.method()==='OPTIONS') return route.fulfill({status:204,headers});
+        const json=(json,status=200)=>route.fulfill({status,json,headers});
+        if(url.pathname==='/auth/v1/user') return uid?json({id:uid}):json({},401);
+        if(url.pathname.endsWith('/gostudy_classroom_rooms')) return json(member?[{student_id:student,teacher_id:teacher}]:[]);
+        if(url.pathname.endsWith('/gostudy_private_lessons')){
+          materialReads++;
+          return json(member?[{student_id:student,teacher_id:teacher,lesson_payload:payload}]:[]);
+        }
+        return json([]);
+      });
+      await page.goto(base+routePath+(uid===teacher?'?classStudent='+student:''));
+      if(!member){
+        await page.locator('#gostudyAccessGate').waitFor();
+        await page.evaluate(()=>window.GoStudyPrivateAccess.ready);
+        assert.equal(await page.locator('#lesson-data').count(),0);
+        assert.equal(await page.locator('header.fluenvia-homework-top').count(),0);
+        assert.equal(materialReads,0);
+      } else {
+        const header=page.locator('header.fluenvia-homework-top');
+        await header.waitFor();
+        await page.locator('#lessonPages .page.active').waitFor();
+        const sections=header.getByRole('button',{name:'Разделы'});
+        await sections.click();
+        await page.locator('#lessonSections').getByRole('button',{name:'Writing'}).click();
+        assert.equal(await page.locator('#page-1').isVisible(),true);
+        await header.getByRole('button',{name:'Словарь'}).click();
+        await page.locator('#lessonDictionary[open]').waitFor();
+        assert.equal(await header.getByRole('link',{name:'Домой'}).getAttribute('href'),uid===teacher?'gostudy-teacher.html':cabinet);
+        assert.equal(await page.locator('#lessonVideo').isVisible(),false);
+        assert.equal(await page.locator('.finance-chat').isVisible(),false);
+        assert.equal(materialReads,1);
+      }
+      assert.deepEqual(errors,[]);
+      await page.close();
+    }
+    console.log('PASS private Engineering homework: student/teacher, native controls, anonymous and unrelated deny');
+  } finally { await browser.close(); }
+})().catch(error=>{console.error(error);process.exitCode=1}).finally(()=>server.close());
