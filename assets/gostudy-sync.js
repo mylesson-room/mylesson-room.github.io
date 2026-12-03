@@ -177,6 +177,7 @@
   const teacherContext = teacherPage || classroomStudent !== null;
   const studentSessionKey = 'gostudy-student-session-v1';
   const unifiedLoginPage = currentPage === 'login.html';
+  const studentLogoutEntry = unifiedLoginPage && new URLSearchParams(location.search).get('entry') === 'student-signout';
   let rememberedKey = teacherContext ? teacherSessionKey : studentSessionKey;
   function savedSession(key = rememberedKey) {
     try {
@@ -185,6 +186,9 @@
     } catch { return null; }
   }
   function readSession() {
+    // A student who deliberately signed out should see the real login form,
+    // not be routed into a separately remembered teacher account.
+    if (studentLogoutEntry) return null;
     let tabSession = null;
     try {
       const value = json(sessionStorage.getItem(authKey));
@@ -223,6 +227,20 @@
     session = null;
     location.reload();
   });
+  function signOutStudent() {
+    if (!session || teacherContext) return;
+    const studentId = session.user.id;
+    clearTimeout(timer);
+    session = null;
+    storeTabSession(null);
+    try {
+      if (savedSession(studentSessionKey)?.user.id === studentId) localStorage.removeItem(studentSessionKey);
+    } catch { /* A blocked store has no usable remembered session. */ }
+    location.replace('login.html?entry=student-signout');
+  }
+  if (currentPage.startsWith('student-') && !teacherContext) {
+    window.GoStudyStudentSession = {signOut: signOutStudent};
+  }
   let queue = Promise.resolve();
   let timer;
   const conflicts = new Set();
@@ -303,7 +321,9 @@
     const latestSaved = savedSession();
     if (latestSaved?.user.id === session.user.id && latestSaved.expires_at > session.expires_at) session = latestSaved;
     if (session.expires_at > Date.now() + 30000) return session.access_token;
+    const refreshUserId = session.user.id;
     const refresh = async () => {
+      if (session?.user?.id !== refreshUserId) throw new Error('Войдите снова.');
       const remembered = savedSession();
       if (remembered?.user.id === session.user.id && remembered.expires_at > Date.now() + 30000) {
         session = remembered;
@@ -312,6 +332,7 @@
       const response = await request('/auth/v1/token?grant_type=refresh_token', {
         method: 'POST', body: {refresh_token: remembered?.user.id === session.user.id ? remembered.refresh_token : session.refresh_token},
       });
+      if (session?.user?.id !== refreshUserId) throw new Error('Войдите снова.');
       if (!response.ok) {
         if (response.status === 400 || response.status === 401) {
           if (remembered?.user.id === session.user.id) localStorage.removeItem(rememberedKey);
@@ -835,6 +856,18 @@
       status.hidden = true;
       content.hidden = false;
       mountStudentHome();
+      if (course === 'travel-b2') {
+        // The retained legacy route has no v1 profile/header component.
+        const header = document.querySelector('header.topbar');
+        if (header) {
+          const logout = document.createElement('button');
+          logout.type = 'button';
+          logout.className = 'theme-control';
+          logout.textContent = 'Выйти';
+          logout.addEventListener('click', signOutStudent);
+          header.append(logout);
+        }
+      }
       mountLesson();
       mountTeacherWords();
     } catch (error) {

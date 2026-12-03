@@ -48,6 +48,26 @@ function clearSession(){
  session=null;user=null;room=null;sessionStorage.removeItem(sessionKey);
  for(const k of [studentKey,teacherKey]){const v=json(localStorage.getItem(k));if(v?.user?.id===uid)localStorage.removeItem(k);}
 }
+function clearStudentSession(){
+ const uid=session?.user?.id;
+ if(!uid || selectedStudent)return false;
+ session=null;user=null;room=null;
+ try{sessionStorage.removeItem(sessionKey);}catch{}
+ try{
+  if(json(localStorage.getItem(studentKey))?.user?.id===uid)localStorage.removeItem(studentKey);
+ }catch{}
+ return true;
+}
+function signOutStudent(){
+ if(clearStudentSession())location.replace('login.html?entry=student-signout');
+}
+if(location.pathname.split('/').pop().startsWith('student-')){
+ window.addEventListener('storage',event=>{
+  if(event.key!==studentKey || event.newValue!==null || !event.oldValue || !session)return;
+  if(json(event.oldValue)?.user?.id!==session.user.id)return;
+  signOutStudent();
+ });
+}
 async function raw(path,opts={},bearer){
  const headers={apikey:publishableKey,...(bearer?{Authorization:'Bearer '+bearer}:{}),...(opts.body!==undefined?{'Content-Type':'application/json'}:{}),...(opts.headers||{})};
  const response=await fetch(project+path,{method:opts.method||'GET',headers,body:opts.body!==undefined?JSON.stringify(opts.body):undefined,signal:AbortSignal.timeout(14000)});
@@ -59,7 +79,9 @@ async function token(){
  if(Number(session.expires_at)>Date.now()+40000)return session.access_token;
  if(refreshInFlight)return refreshInFlight;
  refreshInFlight=(async()=>{
+   const refreshUser=session.user.id;
   const r=await raw('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:session.refresh_token}});
+  if(session?.user?.id!==refreshUser)throw Error('Войдите заново.');
   if(!r.ok||!r.data?.access_token){clearSession();throw Error('Войдите заново.');}
   remember(r.data,!!rememberedKey);return session.access_token;
  })().finally(()=>{refreshInFlight=null;});
@@ -106,7 +128,7 @@ async function verify(){
  }catch(error){user=null;show(false);text('Войдите по email и паролю.');return false;}
 }
 const api=window.GoStudyPrivateAccess={
- ready,room:()=>room,userId:()=>user?.id||null,token,request,getUser:()=>user
+ ready,room:()=>room,userId:()=>user?.id||null,token,request,getUser:()=>user,signOutStudent
 };
 form?.addEventListener('submit',async event=>{
  event.preventDefault();

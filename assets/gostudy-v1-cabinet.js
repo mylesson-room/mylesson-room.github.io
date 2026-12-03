@@ -66,6 +66,59 @@
     HOMEWORK_DURATION:settings.duration ? '<small>'+escape(settings.duration)+'</small>' : '',
   };
   document.body.insertAdjacentHTML('afterbegin', markup.replace(/%%([A-Z_]+)%%/g, (_,key) => values[key]));
+
+  function mountStudentProfile() {
+    const account = document.querySelector('.top .account');
+    if (!account || new URLSearchParams(location.search).has('classStudent')) return;
+    const avatar = account.querySelector('.avatar');
+    const profile = account.querySelector('.profile');
+    const chevron = account.querySelector('.profile-chevron');
+
+    const disclosure = document.createElement('div');
+    disclosure.className = 'student-account-menu';
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'student-account-menu__trigger';
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.setAttribute('aria-controls', 'student-account-panel');
+    trigger.append(avatar, profile, chevron);
+    const panel = document.createElement('div');
+    panel.id = 'student-account-panel';
+    panel.hidden = true;
+    const logout = document.createElement('button');
+    logout.type = 'button';
+    logout.className = 'student-account-menu__logout';
+    logout.textContent = 'Выйти';
+    panel.append(logout);
+    disclosure.append(trigger, panel);
+    account.append(disclosure);
+    account.closest('header')?.classList.add('has-student-account-menu');
+
+    const style = document.createElement('link');
+    style.rel = 'stylesheet';
+    style.href = 'assets/fluenvia-student-account.css?v=1';
+    document.head.append(style);
+    const setOpen = (open, restoreFocus = false) => {
+      panel.hidden = !open;
+      trigger.setAttribute('aria-expanded', String(open));
+      if (restoreFocus) trigger.focus();
+    };
+    trigger.addEventListener('click', () => setOpen(panel.hidden));
+    document.addEventListener('pointerdown', event => {
+      if (!disclosure.contains(event.target)) setOpen(false);
+    });
+    disclosure.addEventListener('focusout', event => {
+      if (event.relatedTarget && !disclosure.contains(event.relatedTarget)) setOpen(false);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !panel.hidden) setOpen(false, disclosure.contains(document.activeElement));
+    });
+    logout.addEventListener('click', () => {
+      if (window.GoStudyPrivateAccess?.userId?.()) window.GoStudyPrivateAccess.signOutStudent();
+      else window.GoStudyStudentSession?.signOut();
+    });
+  }
+  mountStudentProfile();
   if(document.body.hasAttribute('data-word-mastery')){
     const navWords=document.querySelector('#openWords');
     if(navWords)navWords.textContent='Словарь и тренировка слов';

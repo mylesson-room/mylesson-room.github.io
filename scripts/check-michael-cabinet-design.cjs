@@ -67,8 +67,12 @@ const server=http.createServer((req,res)=>{
    await page.locator('#words form[method=dialog] button').click();
    await page.locator('.michael-practice-nav').click();await page.locator('#words[open]').waitFor();
    await page.locator('#words form[method=dialog] button').click();
-   await page.locator('#michael-experiments-trigger').click();assert.ok(await page.locator('#michael-experiments-panel').isVisible());
-   await page.keyboard.press('Escape');assert.equal(await page.locator('#michael-experiments-panel').isVisible(),false);
+   await page.locator('.student-account-menu__trigger').click();
+   assert.ok(await page.locator('#student-account-panel').isVisible());
+   assert.equal(await page.locator('#student-account-panel').innerText(),'Выйти');
+   assert.equal(await page.locator('a[href="michael-travel-animation-lab.html"]').count(),0);
+   await page.keyboard.press('Escape');
+   assert.equal(await page.locator('#student-account-panel').isVisible(),false);
    assert.equal(await page.evaluate(()=>localStorage.getItem('qa-preserve')),'unchanged');
    await page.locator('.hello').click();
    await page.locator('.nav').evaluate(el=>el.scrollLeft=0);
