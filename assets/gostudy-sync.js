@@ -740,6 +740,11 @@
           document.body.append(script);
         });
         await loadScript('assets/gostudy-v1-cabinet.js?v=profile-names-20261202');
+        if (document.body.classList.contains('fluenvia-cabinet-v2')) {
+          const covers = document.createElement('script');
+          covers.src = 'assets/fluenvia-lesson-covers.js?v=alla-cover-1';
+          document.body.append(covers);
+        }
         document.dispatchEvent(new CustomEvent('gostudy-cabinet-profile', {detail:session?.user?.user_metadata}));
         // Existing course destination RPC has already authorized this cabinet.
         const studentId=session?.user?.id;
