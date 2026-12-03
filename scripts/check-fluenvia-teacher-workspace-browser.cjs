@@ -1,0 +1,105 @@
+/* Exercise the real shared teacher entry with two synthetic roles and no live backend. */
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const {chromium} = require('playwright');
+
+const root = path.resolve(__dirname, '..');
+const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css'};
+const server = http.createServer((req,res) => {
+  const file = path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
+  if (!file.startsWith(root+path.sep)) return res.writeHead(403).end();
+  try {
+    const body = fs.readFileSync(file);
+    res.writeHead(200,{'Content-Type':types[path.extname(file)] || 'application/octet-stream'}).end(body);
+  } catch {
+    res.writeHead(404).end();
+  }
+});
+
+(async () => {
+  await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
+  const base = 'http://127.0.0.1:'+server.address().port;
+  const teacherId = '10000000-0000-4000-8000-000000000001';
+  const namedId = '10000000-0000-4000-8000-000000000002';
+  const noEmailId = '10000000-0000-4000-8000-000000000003';
+  const unassignedId = '10000000-0000-4000-8000-000000000004';
+  const assignedId = '10000000-0000-4000-8000-000000000005';
+  const browser = await chromium.launch({executablePath:process.env.GOSTUDY_CHROME || undefined});
+  try {
+    for(const assigned of [false,true]) {
+      for(const width of [1280,350]) {
+        const ctx = await browser.newContext({viewport:{width,height:850}});
+        try {
+          const errors = [];
+          const page = await ctx.newPage();
+          page.on('pageerror',error=>errors.push(error.message));
+          const called = new Set();
+          await ctx.route('**/*',route=>{
+            const req=route.request(),url=new URL(req.url());
+            if(url.origin===base)return route.continue();
+            if(!url.hostname.endsWith('.supabase.co'))return route.abort();
+            const headers={
+              'access-control-allow-origin':base,
+              'access-control-allow-methods':'GET, POST, OPTIONS',
+              'access-control-allow-headers':req.headers()['access-control-request-headers'] || 'authorization, apikey, content-type'
+            };
+            if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+            const name=url.pathname.split('/').at(-1);
+            called.add(name);
+            let json=[];
+            if(name==='token')json={user:{id:teacherId,email:'teacher@example.test'},access_token:'mock-teacher',refresh_token:'mock-refresh',expires_in:3600};
+            else if(name==='gostudy_my_destinations')json=[{course:assigned?'teacher-assigned':'teacher'}];
+            else if(name==='gostudy_classroom_rooms'&&url.searchParams.get('course')===(assigned?'eq.english-placement':'eq.general-english-b2')){
+              json=assigned?[{student_id:assignedId,student_label:'Алла (тест)'}]:[
+                {student_id:namedId,student_label:'Ученик Имя'},
+                {student_id:noEmailId,student_label:'Имя без адреса'}
+              ];
+            }else if(name==='gostudy_teacher_student_emails')json=[{id:namedId,email:'very-long-student-address@example.test'}];
+            else if(name==='gostudy_students_without_course')json=[{id:unassignedId,email:'no-name@example.test'}];
+            return route.fulfill({status:200,headers,json});
+          });
+
+          await page.goto(base+'/gostudy-teacher.html');
+          await page.locator('#teacher-email').fill('teacher@example.test');
+          await page.locator('#teacher-password').fill('fictional-password');
+          await page.locator('#teacher-login button').click();
+          const rows=page.locator('#teacher-student-list .teacher-student-row');
+          await page.waitForFunction(expected=>document.querySelectorAll('#teacher-student-list .teacher-student-row').length===expected,assigned?1:3);
+          if(width<760)await page.locator('#teacher-mobile-picker').click();
+          await rows.first().waitFor({state:'visible'});
+          assert.equal(await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(248, 247, 249)');
+          assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,'no page overflow');
+          assert.equal(await page.locator('#teacher-add-student').isVisible(),!assigned);
+          if(assigned) {
+            assert.equal(await rows.first().locator('.teacher-student-identity').innerText(),'Алла (тест)');
+            assert.equal(called.has('gostudy_teacher_student_emails'),false,'assigned teacher keeps current permissions');
+            assert.equal(called.has('gostudy_students_without_course'),false,'assigned teacher does not see owner-only students');
+          } else {
+            const identity=rows.first().locator('.teacher-student-identity');
+            assert.equal(await identity.locator('strong').innerText(),'Ученик Имя');
+            assert.equal(await identity.locator('small').innerText(),'very-long-student-address@example.test');
+            assert.equal(await identity.evaluate(el=>el.querySelector('small').getBoundingClientRect().top>=el.querySelector('strong').getBoundingClientRect().bottom),true,'email below name');
+            assert.equal(await rows.nth(1).locator('.teacher-student-identity').innerText(),'Имя без адреса');
+            assert.equal(await rows.nth(2).locator('.teacher-student-identity strong').innerText(),'Ученик');
+            assert.equal(await rows.nth(2).locator('.teacher-student-email').innerText(),'no-name@example.test');
+            assert.equal(await rows.nth(2).locator('.teacher-student-no-course').innerText(),'Без курса');
+            await page.locator('#teacher-student-search').fill('very-long-student');
+            assert.equal(await rows.count(),1,'email search still works');
+          }
+          assert.equal(await rows.first().locator('.teacher-enter-class').isVisible(),true,'class link preserved');
+          await rows.first().locator('.teacher-student-profile').click();
+          if(width<760)assert.equal(await page.locator('#teacher-roster-sheet').isVisible(),false);
+          await page.locator('#teacher-homework-tab').click();
+          assert.equal(await page.locator('#teacher-homework-panel').isVisible(),true);
+          await page.locator('#teacher-words-tab').click();
+          assert.equal(await page.locator('#teacher-words-panel').isVisible(),true);
+          assert.deepEqual(errors,[]);
+          console.log('PASS '+(assigned?'assigned teacher':'primary teacher')+' at '+width+'px');
+        }finally{await ctx.close();}
+      }
+    }
+  }finally{await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>server.close());

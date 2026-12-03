@@ -560,7 +560,7 @@
       if (!options.length && session.user.app_metadata?.gostudy_without_course === true) {
         rememberedKey = studentSessionKey;
         localStorage.setItem(rememberedKey, JSON.stringify(session));
-        document.title = 'Личный кабинет · GoStudy';
+        document.title = 'Личный кабинет · Fluenvia';
         document.getElementById('unified-title').textContent = 'Личный кабинет';
         document.getElementById('unified-description').textContent = 'Преподаватель пока не назначил курс.';
         list.replaceChildren();
@@ -1641,10 +1641,12 @@
       const count = document.getElementById('teacher-student-count');
       if (count) count.textContent = 'Количество учеников '+new Set(students.map(student=>student.id)).size;
       for (const student of students) {
-        const label = student.label || student.email || 'Ученик';
+        const email = typeof student.email === 'string' ? student.email.trim() : '';
+        const storedName = typeof student.label === 'string' ? student.label.trim() : '';
+        const label = storedName && storedName.toLowerCase() !== email.toLowerCase() ? storedName : 'Ученик';
         const catalog = activeCatalog(student);
         const course = catalog?.name || 'Без курса';
-        if (!(label+' '+(student.email || '')+' '+course).toLowerCase().includes(query)) continue;
+        if (!(label+' '+email+' '+course).toLowerCase().includes(query)) continue;
         const row = document.createElement('div');
         row.className = 'teacher-student-row';
         const avatar = document.createElement('span');
@@ -1654,11 +1656,14 @@
         const info = document.createElement('div');
         const name = document.createElement('strong');
         name.textContent = label;
-        const subtitle = document.createElement('small');
-        subtitle.textContent = student.email || course;
-        const level = document.createElement('small');
-        level.textContent = student.email ? course : '';
-        info.append(name,subtitle,level);
+        info.className = 'teacher-student-identity';
+        info.append(name);
+        if (email) {
+          const subtitle = document.createElement('small');
+          subtitle.className = 'teacher-student-email';
+          subtitle.textContent = email;
+          info.append(subtitle);
+        }
         row.append(avatar,info);
         if (catalog) {
           const enter = document.createElement('a');
@@ -1666,11 +1671,16 @@
           enter.href = classroomLink(catalog.lessons.at(-1).lesson,student.id);
           enter.textContent = '→ Войти в класс';
           row.append(enter);
+        } else {
+          const noCourse = document.createElement('small');
+          noCourse.className = 'teacher-student-no-course';
+          noCourse.textContent = course;
+          row.append(noCourse);
         }
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'teacher-student-profile';
-        button.setAttribute('aria-label','Карточка ученика · '+label);
+        button.setAttribute('aria-label','Карточка ученика · '+(label === 'Ученик' && email ? email : label));
         button.textContent = 'Открыть';
         button.dataset.selection = student.selection;
         button.setAttribute('aria-pressed', String(studentPicker.value === student.selection));
