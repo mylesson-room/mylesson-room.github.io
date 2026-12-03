@@ -81,7 +81,7 @@ const server = http.createServer((req,res)=>{
      if(phone){
       await trigger.tap();
       assert.equal(await panel.isVisible(),true);
-      await page.locator('.hello h1').tap();
+      await page.touchscreen.tap(5, 120);
      }else{
       await trigger.focus();
       await page.keyboard.press('Enter');
