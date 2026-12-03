@@ -243,9 +243,113 @@ if(masteryEnabled && wordsDialog){
   wordsList.before(tabs);
 }
 const practiceModes = ['cards','choice','type','listen'];
+const speechPracticeEnabled = document.body.hasAttribute('data-fluenvia-speech-practice') && Boolean(document.querySelector('#practiceSpeechStart'));
+if (speechPracticeEnabled) practiceModes.push('speech');
 let practiceMode = 'cards';
 const practiceEl = selector => document.querySelector(selector);
 const normalized = text => String(text).trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?,;:]+$/,'');
+const englishAnswer = text => normalized(String(text).normalize('NFKC').replace(/[‘’]/g,"'").replace(/[-‐‑]/g,' '));
+let speechVersion = 0, speechAttempt = null, speechTimeout = null, speechSolved = false;
+const speechLanguage = 'en-US';
+const speechConfig = {langs:[speechLanguage],processLocally:true};
+const speechStatus = text => { practiceEl('#practiceSpeechStatus').textContent=text; };
+const speechStart = () => practiceEl('#practiceSpeechStart');
+const speechInstall = () => practiceEl('#practiceSpeechInstall');
+function localSpeechConstructor() {
+  // Never fall back to a potentially server-backed recognition service.
+  return [window.SpeechRecognition,window.webkitSpeechRecognition].find(Ctor =>
+    typeof Ctor === 'function' && 'processLocally' in Ctor.prototype && typeof Ctor.available === 'function');
+}
+function stopPracticeSpeech() {
+  speechVersion++;
+  if (speechTimeout !== null) clearTimeout(speechTimeout);
+  speechTimeout=null;
+  const attempt=speechAttempt;
+  speechAttempt=null;
+  if (attempt) {
+    attempt.onresult=attempt.onerror=attempt.onend=null;
+    try { attempt.abort(); } catch {}
+  }
+  const label=speechStart()?.querySelector('span');
+  if (label) label.textContent='Сказать в микрофон';
+}
+async function checkPracticeSpeech() {
+  const version=++speechVersion, Ctor=localSpeechConstructor();
+  speechStart().disabled=true;
+  speechInstall().hidden=true;
+  if (!Ctor) {
+    speechStatus('Этот браузер не распознаёт речь на устройстве. Можно ответить текстом.');
+    return;
+  }
+  speechStatus('Проверяем локальное распознавание…');
+  let availability='unavailable';
+  try { availability=await Ctor.available(speechConfig); } catch {}
+  if (version!==speechVersion || practiceMode!=='speech') return;
+  const installed=availability==='available';
+  speechStart().disabled=!installed;
+  speechInstall().hidden=installed || !['downloadable','downloading'].includes(availability) || typeof Ctor.install!=='function';
+  speechStatus(installed ? 'Аудио остаётся на устройстве.' :
+    !speechInstall().hidden ? 'Для распознавания нужен английский языковой пакет. Можно ответить текстом.' :
+    'Локальное распознавание недоступно. Можно ответить текстом.');
+}
+function acceptPracticeAnswer(word,text) {
+  const canonical = practiceMode==='speech' ? englishAnswer : normalized;
+  if (!word || !canonical(text) || canonical(text)!==canonical(word.en)) return false;
+  showFeedback('Верно! '+word.en+' — '+word.ru,true);
+  if (!solvedThisPractice.has(practiceIndex)) {
+    solvedThisPractice.add(practiceIndex);
+    markLearned(word);
+  }
+  return true;
+}
+function startPracticeSpeech() {
+  if (speechAttempt) {
+    stopPracticeSpeech();
+    speechStatus('Распознавание остановлено. Можно попробовать ещё раз.');
+    return;
+  }
+  const Ctor=localSpeechConstructor(), word=practiceWords[practiceIndex], version=speechVersion;
+  if (!Ctor || !word || speechSolved || practiceMode!=='speech' || speechStart().disabled) return;
+  const retry = text => {
+    if (version!==speechVersion) return;
+    stopPracticeSpeech();
+    speechStatus(text);
+  };
+  try {
+    const recognition=new Ctor();
+    recognition.processLocally=true;
+    if (recognition.processLocally!==true) throw new Error('Local speech recognition unavailable');
+    recognition.lang=speechLanguage;
+    recognition.continuous=false;
+    recognition.interimResults=false;
+    recognition.maxAlternatives=1;
+    speechAttempt=recognition;
+    recognition.onresult=event=>{
+      if (speechAttempt!==recognition || version!==speechVersion) return;
+      const heard=event.results[event.resultIndex || 0]?.[0]?.transcript?.trim();
+      if (!heard) return retry('Не удалось распознать слово. Попробуйте ещё раз.');
+      stopPracticeSpeech();
+      speechStatus('');
+      if (acceptPracticeAnswer(word,heard)) {
+        speechSolved=true;
+        speechStart().disabled=true;
+        practiceEl('#practiceSpeechType').disabled=true;
+        practiceEl('#practiceTypeForm').hidden=true;
+      } else speechStatus('Распознано: «'+heard+'». Если браузер расслышал неверно, повторите или ответьте текстом.');
+    };
+    recognition.onerror=event=>retry(['not-allowed','service-not-allowed','audio-capture'].includes(event.error) ?
+      'Микрофон или локальное распознавание недоступны. Проверьте разрешения или ответьте текстом.' :
+      'Не удалось распознать слово. Можно повторить или ответить текстом.');
+    recognition.onend=()=>retry('Не удалось распознать слово. Попробуйте ещё раз.');
+    practiceEl('#practiceAnswer').hidden=true;
+    speechStart().querySelector('span').textContent='Остановить';
+    speechStatus('Слушаем… Скажите слово по-английски.');
+    speechTimeout=setTimeout(()=>retry('Не удалось распознать слово. Попробуйте ещё раз.'),10000);
+    recognition.start();
+  } catch {
+    retry('Не удалось включить локальное распознавание. Можно ответить текстом.');
+  }
+}
 function speakPracticeWord() {
   if (!window.speechSynthesis || !practiceWords[practiceIndex]) return;
   window.speechSynthesis.cancel();
@@ -259,27 +363,36 @@ function showFeedback(text,correct=false) {
   if (correct) {practiceEl('#revealWord').hidden=true;practiceEl('#nextWord').hidden=false;}
 }
 function drawPractice() {
+  stopPracticeSpeech();
+  speechSolved=false;
   practiceEl('.practice-stage').scrollTop=0;
   const isEmpty=practiceWords.length===0, finished=!isEmpty && practiceIndex>=practiceWords.length;
   for (const control of practiceEl('#practiceModes').querySelectorAll('button'))control.setAttribute('aria-pressed',String(control.dataset.mode===practiceMode));
   practiceEl('#practiceFlashcard').hidden=isEmpty||finished;
   practiceEl('#practiceEmpty').hidden=!isEmpty;
   practiceEl('#revealWord').hidden=isEmpty||finished;
+  practiceEl('#revealWord').textContent=practiceMode==='speech'?'Показать ответ':'Показать перевод';
   practiceEl('#nextWord').hidden=true;
   practiceEl('#restartPractice').hidden=!finished;
   practiceEl('#practiceAnswer').hidden=true;
   practiceEl('#practiceTypeForm').hidden=true;
   practiceEl('#practiceOptions').hidden=true;
-  practiceEl('#speakWord').hidden=isEmpty||finished||practiceMode==='type';
-  practiceEl('#practiceQuestion').hidden=isEmpty||finished||practiceMode==='listen';
+  if (speechPracticeEnabled) {
+    practiceEl('#practiceSpeech').hidden=isEmpty||finished||practiceMode!=='speech';
+    practiceEl('#practiceSpeechType').disabled=false;
+  }
+  practiceEl('#speakWord').hidden=isEmpty||finished||['type','speech'].includes(practiceMode);
+  const question=practiceEl('#practiceQuestion');
+  question.hidden=isEmpty||finished||practiceMode==='listen';
   const progress=finished?practiceWords.length:practiceIndex;
   practiceEl('#practiceMeter').style.width=(isEmpty?0:100*progress/practiceWords.length)+'%';
   practiceEl('#practiceProgress').textContent=isEmpty?'Сохранённых слов пока нет':finished?'Все слова повторены — '+practiceWords.length+' из '+practiceWords.length:(practiceIndex+1)+' из '+practiceWords.length;
   if(isEmpty||finished)return;
   const word=practiceWords[practiceIndex];
-  const labels={cards:'Вспомните русский перевод',choice:'Выберите правильный перевод',type:'Напишите слово по-английски',listen:'Прослушайте и выберите перевод'};
+  const labels={cards:'Вспомните русский перевод',choice:'Выберите правильный перевод',type:'Напишите слово по-английски',listen:'Прослушайте и выберите перевод',speech:'Скажите слово по-английски'};
   practiceEl('#practicePrompt').textContent=labels[practiceMode];
-  practiceEl('#practiceQuestion').textContent=practiceMode==='type'?word.ru:word.en;
+  question.textContent=['type','speech'].includes(practiceMode)?word.ru:word.en;
+  if (practiceMode==='speech') void checkPracticeSpeech();
   if (practiceMode==='type') {
     practiceEl('#practiceTypeForm').hidden=false;
     practiceEl('#practiceInput').value='';
@@ -299,7 +412,7 @@ function drawPractice() {
   }
 }
 function setPracticeMode(mode) {
-  if(!practiceModes.includes(mode))return;
+  if(!practiceModes.includes(mode)||(mode==='speech'&&mode===practiceMode))return;
   practiceMode=mode;practiceIndex=0;drawPractice();
 }
 function openPractice(selection = null) {
@@ -354,8 +467,62 @@ wordsDialog.addEventListener('close', () => {
 });
 practiceEl('#practiceModes').addEventListener('click',event=>{const mode=event.target.closest('button')?.dataset.mode;if(mode)setPracticeMode(mode);});
 practiceEl('#speakWord').addEventListener('click',speakPracticeWord);
-practiceEl('#practiceTypeForm').addEventListener('submit',event=>{event.preventDefault();const word=practiceWords[practiceIndex];if(normalized(practiceEl('#practiceInput').value)===normalized(word.en)){showFeedback('Верно! '+word.en+' — '+word.ru,true);if(!solvedThisPractice.has(practiceIndex)){solvedThisPractice.add(practiceIndex);markLearned(word);}}else showFeedback('Попробуйте ещё раз.');});
-practiceEl('#revealWord').addEventListener('click',()=>{const word=practiceWords[practiceIndex];showFeedback(word.en+' — '+word.ru,true);});
+practiceEl('#practiceTypeForm').addEventListener('submit',event=>{
+  event.preventDefault();
+  if (acceptPracticeAnswer(practiceWords[practiceIndex],practiceEl('#practiceInput').value)) {
+    if (practiceMode==='speech') {
+      speechSolved=true;
+      stopPracticeSpeech();
+      speechStart().disabled=true;
+      speechStatus('');
+      practiceEl('#practiceSpeechType').disabled=true;
+      practiceEl('#practiceTypeForm').hidden=true;
+    }
+  } else showFeedback('Попробуйте ещё раз.');
+});
+if (speechPracticeEnabled) {
+  speechStart().addEventListener('click',startPracticeSpeech);
+  speechInstall().addEventListener('click',async()=>{
+    const Ctor=localSpeechConstructor(), version=speechVersion;
+    if (!Ctor || typeof Ctor.install!=='function' || practiceMode!=='speech') return;
+    speechInstall().disabled=true;
+    speechStatus('Загружаем английский языковой пакет…');
+    try { await Ctor.install(speechConfig); } catch {}
+    speechInstall().disabled=false;
+    if (version===speechVersion && practiceMode==='speech') void checkPracticeSpeech();
+  });
+  practiceEl('#practiceSpeechType').addEventListener('click',()=>{
+    if (speechAttempt) {
+      stopPracticeSpeech();
+      speechStatus('Распознавание остановлено.');
+    }
+    practiceEl('#practiceTypeForm').hidden=false;
+    const input=practiceEl('#practiceInput');
+    input.value='';
+    input.focus({preventScroll:false});
+  });
+  practiceDialog.addEventListener('close',stopPracticeSpeech);
+  document.addEventListener('visibilitychange',()=>{
+    if (document.hidden && speechAttempt) {
+      stopPracticeSpeech();
+      speechStatus('Распознавание остановлено. Можно попробовать ещё раз.');
+    }
+  });
+  window.addEventListener('pagehide',stopPracticeSpeech);
+}
+practiceEl('#revealWord').addEventListener('click',()=>{
+  const word=practiceWords[practiceIndex];
+  if (practiceMode==='speech') {
+    speechSolved=true;
+    stopPracticeSpeech();
+    speechStart().disabled=true;
+    speechInstall().hidden=true;
+    speechStatus('');
+    practiceEl('#practiceSpeechType').disabled=true;
+    practiceEl('#practiceTypeForm').hidden=true;
+  }
+  showFeedback(word.en+' — '+word.ru,true);
+});
 practiceEl('#nextWord').addEventListener('click',()=>{practiceIndex++;drawPractice();});
 practiceEl('#restartPractice').addEventListener('click',()=>{practiceIndex=0;drawPractice();});
 window.addEventListener('pageshow',()=>{updateVocabularyCount();loadMastery();});

@@ -31,19 +31,49 @@ const server = http.createServer((req, res) => {
   const browser = await chromium.launch({ executablePath: process.env.GOSTUDY_CHROME || undefined, args: ['--no-sandbox'] });
   try {
     for (const testCase of [
-      { entry: '/student-business-ai-finance.html', key: 'gostudy-business-ai-shared-v1', mastery: true },
+      { entry: '/student-business-ai-finance.html', key: 'gostudy-business-ai-shared-v1', mastery: true, supportedSpeech: true },
+      { entry: '/student-business-ai-finance.html', key: 'gostudy-business-ai-shared-v1', mastery: true, mobile: true },
       { entry: '/student-travel-a2.html', key: 'gostudy-travel-a2plus-04-v1', mastery: false },
     ]) {
-      const context = await browser.newContext(testCase.mastery ? { viewport: { width: 1440, height: 960 } } :
+      const context = await browser.newContext(!testCase.mobile && testCase.mastery ? { viewport: { width: 1440, height: 960 } } :
         { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
       const masteryWrites = [];
       const existingMastery = testCase.mastery ? [{ word_key: 'care', studied_at: '2026-01-01T00:00:00Z' }] : [];
-      await context.addInitScript(({ key, words, id }) => {
+      await context.addInitScript(({ key, words, id, localSpeech }) => {
         const auth = { access_token: id, refresh_token: 'synthetic', expires_at: Date.now() + 3600000, user: { id, email: 'vocabulary@example.test' } };
         localStorage.setItem('gostudy-student-session-v1', JSON.stringify(auth));
         sessionStorage.setItem('gostudy-cloud-session-v1', JSON.stringify(auth));
         localStorage.setItem(key, JSON.stringify({ words }));
-      }, { key: testCase.key, words: vocabulary, id: syntheticStudent });
+        window.webkitSpeechRecognition = undefined;
+        window.__speechStarts = 0;
+        window.__speechAborts = 0;
+        window.__speechPackState = 'downloadable';
+        if (!localSpeech) {
+          window.SpeechRecognition = undefined;
+          // Legacy browser might have a server-backed constructor. Never call it.
+          window.webkitSpeechRecognition = class { start(){ throw Error('Remote speech must not start'); } };
+          return;
+        }
+        window.SpeechRecognition = class {
+          static async available(options) {
+            if(!options.processLocally || options.langs[0]!=='en-US')throw Error('Unexpected speech config');
+            return window.__speechPackState;
+          }
+          static async install(options) {
+            if(!options.processLocally)throw Error('Unexpected remote language pack');
+            window.__speechPackState='available';
+            return true;
+          }
+          get processLocally(){return this.local;}
+          set processLocally(value){this.local=value;}
+          start() {
+            if(this.processLocally!==true)throw Error('Remote speech must not start');
+            window.__speechStarts++;
+            window.__speechAttempt=this;
+          }
+          abort(){window.__speechAborts++;}
+        };
+      }, { key: testCase.key, words: vocabulary, id: syntheticStudent, localSpeech: Boolean(testCase.supportedSpeech) });
       await context.route('**/*', route => {
         const url = new URL(route.request().url());
         if (url.origin === base) return route.continue();
@@ -97,14 +127,14 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator('#practiceProgress').innerText(), '1 из 1');
       assert.equal(await page.locator('#practiceQuestion').innerText(), 'pursue');
       assert.equal(await practice.locator('.dialog-top .dialog-description').count(), 0);
-      const sizes = testCase.mastery ? [page.viewportSize()] : [page.viewportSize(), { width: 320, height: 500 }];
+      const sizes = !testCase.mobile && testCase.mastery ? [page.viewportSize()] : [page.viewportSize(), { width: 320, height: 500 }];
       for (const size of sizes) {
         await page.setViewportSize(size);
         const footer = practice.locator('.dialog-actions');
         const bounds = await practice.boundingBox();
         const footerBounds = await footer.boundingBox();
         assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= size.height);
-        for (const mode of ['choice', 'type', 'listen', 'cards']) {
+        for (const mode of ['choice', 'type', 'listen', ...(testCase.mastery ? ['speech'] : []), 'cards']) {
           await practice.locator(`[data-mode="${mode}"]`).click();
           assert.deepEqual(await practice.boundingBox(), bounds, `dialog bounds stable in ${mode} at ${size.width}x${size.height}`);
           assert.deepEqual(await footer.boundingBox(), footerBounds, `footer doesn't move in ${mode}`);
@@ -134,6 +164,49 @@ const server = http.createServer((req, res) => {
       await prompt.getByRole('button', { name: 'Да', exact: true }).click();
       await practice.waitFor();
       assert.equal(await page.locator('#practiceProgress').innerText(), '1 из 3');
+      const question=practice.locator('#practiceQuestion');
+      const visibleEnglish=await question.innerText();
+      const expected=vocabulary.find(x=>x.en===visibleEnglish);
+      assert.ok(expected);
+      assert.equal(await practice.locator('#revealWord').innerText(),'Показать перевод');
+      await practice.locator('#revealWord').click();
+      assert.match(await practice.locator('#practiceAnswer').innerText(),new RegExp(expected.ru));
+
+      if(testCase.mastery){
+        await practice.getByRole('button',{name:'Сказать слово',exact:true}).click();
+        assert.equal(await question.innerText(),expected.ru);
+        await practice.locator('#speakWord').waitFor({state:'hidden'});
+        const mic=practice.locator('#practiceSpeechStart'), status=practice.locator('#practiceSpeechStatus');
+        assert.equal(await page.evaluate(()=>window.__speechStarts),0);
+        if(testCase.supportedSpeech) {
+          await practice.getByRole('button',{name:'Скачать английский для распознавания'}).click();
+          assert.ok(await mic.isEnabled());
+          await mic.click();
+          await page.evaluate(()=>window.__speechAttempt.onerror({error:'no-speech'}));
+          assert.match(await status.innerText(),/Не удалось распознать/);
+          assert.equal(await practice.locator('#nextWord').isVisible(),false);
+          await mic.click();
+          await page.evaluate(()=>window.__speechAttempt.onresult({results:[[{transcript:'unrelated word'}]]}));
+          assert.match(await status.innerText(),/unrelated word/);
+          assert.equal(await practice.locator('#nextWord').isVisible(),false);
+          await mic.click();
+          await page.evaluate(answer=>window.__speechAttempt.onresult({results:[[{transcript:answer}]]}),expected.en.toUpperCase()+'.');
+          assert.match(await practice.locator('#practiceAnswer').innerText(),/Верно/);
+          assert.equal(await page.evaluate(()=>window.__speechStarts),3);
+          await practice.locator('#nextWord').click();
+          await mic.click();
+          await practice.getByRole('button',{name:'Закрыть',exact:true}).click();
+          await page.waitForFunction(()=>window.__speechAborts===4);
+        } else {
+          assert.ok(await mic.isDisabled());
+          assert.match(await status.innerText(),/Можно ответить текстом/);
+          await practice.getByRole('button',{name:'Ответить текстом'}).click();
+          await practice.locator('#practiceInput').fill(expected.en);
+          await practice.getByRole('button',{name:'Проверить',exact:true}).click();
+          assert.match(await practice.locator('#practiceAnswer').innerText(),/Верно/);
+          assert.equal(await page.evaluate(()=>window.__speechStarts),0);
+        }
+      } else assert.equal(await practice.locator('[data-mode="speech"]').count(),0,'Speech pilot is not enabled in other cabinets');
       assert.equal(await page.evaluate(key => localStorage.getItem(key), testCase.key), saved);
       assert.deepEqual(errors, []);
       await context.close();

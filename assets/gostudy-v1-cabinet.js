@@ -56,11 +56,24 @@
 <dialog id="practiceDialog" class="vocab-dialog practice-dialog" aria-labelledby="practiceTitle">
 <div class="dialog-top"><h2 id="practiceTitle">Тренировки слов</h2><form method="dialog"><button aria-label="Закрыть">×</button></form></div>
 <div id="practiceModes" class="practice-modes" role="group" aria-label="Режим тренировки">
-<button type="button" data-mode="cards" aria-pressed="true">Карточки</button><button type="button" data-mode="choice" aria-pressed="false">Выбрать перевод</button><button type="button" data-mode="type" aria-pressed="false">Ввести слово</button><button type="button" data-mode="listen" aria-pressed="false">На слух</button>
+<button type="button" data-mode="cards" aria-pressed="true">Карточки</button><button type="button" data-mode="choice" aria-pressed="false">Выбрать перевод</button><button type="button" data-mode="type" aria-pressed="false">Ввести слово</button><button type="button" data-mode="listen" aria-pressed="false">На слух</button>${document.body.hasAttribute("data-fluenvia-speech-practice") ? '<button type="button" data-mode="speech" aria-pressed="false">Сказать слово</button>' : ''}
 </div>
 <div class="practice-progress"><p id="practiceProgress" class="dialog-description" role="status"></p><div class="practice-meter" aria-hidden="true"><span id="practiceMeter"></span></div></div>
 <div class="practice-stage">
-<div class="practice-flashcard" id="practiceFlashcard"><span class="practice-flashcard__label" id="practicePrompt">Переведите слово</span><strong id="practiceQuestion"></strong><button type="button" id="speakWord" class="practice-speak" aria-label="Прослушать слово">🔊 Озвучить</button><div id="practiceOptions" class="practice-options" hidden></div><form id="practiceTypeForm" hidden><label for="practiceInput">Ваш ответ на английском</label><input id="practiceInput" autocomplete="off" spellcheck="false" required><button type="submit" class="primary">Проверить</button></form><span class="practice-flashcard__answer" id="practiceAnswer" role="status" hidden></span></div>
+<div class="practice-flashcard" id="practiceFlashcard">
+  <span class="practice-flashcard__label" id="practicePrompt">Переведите слово</span>
+  <strong id="practiceQuestion"></strong>
+  <button type="button" id="speakWord" class="practice-speak" aria-label="Прослушать слово">🔊 Озвучить</button>
+  <div id="practiceOptions" class="practice-options" hidden></div>
+  <div id="practiceSpeech" class="practice-speech" hidden>
+    <button id="practiceSpeechStart" class="primary" type="button" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 10.5a7 7 0 0 0 14 0M12 17.5V21m-4 0h8"/></svg><span>Сказать в микрофон</span></button>
+    <button id="practiceSpeechInstall" type="button" class="secondary" hidden>Скачать английский для распознавания</button>
+    <button id="practiceSpeechType" type="button" class="secondary">Ответить текстом</button>
+    <p id="practiceSpeechStatus" role="status"></p>
+  </div>
+  <form id="practiceTypeForm" hidden><label for="practiceInput">Ваш ответ на английском</label><input id="practiceInput" autocomplete="off" spellcheck="false" required><button type="submit" class="primary">Проверить</button></form>
+  <span class="practice-flashcard__answer" id="practiceAnswer" role="status" hidden></span>
+</div>
 <p id="practiceEmpty" class="dialog-description" hidden>Для тренировки нужны слова с переводами. Добавьте их в словарь на уроке.</p>
 </div>
 <div class="dialog-actions"><button class="primary" id="revealWord" type="button">Показать перевод</button><button class="primary" id="nextWord" type="button" hidden>Следующее слово →</button><button class="secondary" id="restartPractice" type="button" hidden>Начать заново</button></div>
