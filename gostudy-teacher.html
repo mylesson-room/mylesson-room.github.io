@@ -6,17 +6,24 @@
 <title>Fluenvia · Кабинет преподавателя</title>
 <link rel="stylesheet" href="assets/gostudy-sync.css?v=d9356e89a210">
 <script src="assets/gostudy-assignment-reader.js"></script>
-<script src="assets/gostudy-sync.js?v=emilia-beyond-trail-20261202"></script>
+<script src="assets/gostudy-sync.js?v=teacher-cabinet-v2"></script>
 <style>.teacher-course-links{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px}.teacher-course-links .pharma-lesson-shortcut{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border-radius:10px;background:#2368b0;color:#fff;text-decoration:none;font-weight:650}.teacher-course-links .pharma-lesson-shortcut:hover{background:#164f8d}</style>
 <link rel="stylesheet" href="assets/gostudy-classroom.css?v=b9085c1b0b36">
 <style>#teacher-add-student{margin-top:16px}#teacher-add-student summary{font-weight:700}#teacher-add-student form{max-width:420px;margin-top:12px}#teacher-add-student select{font:inherit;padding:9px}</style>
 <link rel="stylesheet" href="assets/gostudy-cabinet.css?v=3729477e56d0">
-<link rel="stylesheet" href="assets/fluenvia-teacher-workspace.css?v=3">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">
+<link rel="stylesheet" href="assets/fluenvia-teacher-workspace.css?v=cabinet-v2">
 </head>
 <body class="cloud-account teacher-page">
 <main>
-  <header class="teacher-top"><strong>Fluenvia</strong><a href="login.html">Общий вход</a></header>
-  <h1>Кабинет преподавателя</h1>
+  <header class="teacher-top">
+    <strong>Fluenvia</strong>
+    <a href="login.html">Общий вход</a>
+  </header>
+  <div class="teacher-title">
+    <p>Рабочее пространство</p>
+    <h1>Кабинет преподавателя</h1>
+  </div>
   <form id="teacher-login" method="post" hidden>
     <label for="teacher-email">Электронная почта</label>
     <input id="teacher-email" type="email" name="email" autocomplete="username" required>
