@@ -154,7 +154,7 @@ async function exercise(browser, origin, opts) {
     const cards = panel.locator('.jaas-person-tile');
     assert.equal(await cards.count(),2,'Video preview must show both participants');
     assert.deepEqual(await cards.locator('.jaas-person-label').allTextContents(),['Преподаватель','Ученик']);
-    assert.match(await panel.evaluate(el=>getComputedStyle(el).backgroundImage), /rgb\(46, 55, 73\).*rgb\(17, 24, 39\)/);
+    assert.match(await panel.evaluate(el=>getComputedStyle(el.parentElement).backgroundImage), /rgb\(46, 55, 73\).*rgb\(17, 24, 39\)/);
     const primaryTile = await cards.nth(0).boundingBox();
     const studentTile = await cards.nth(1).boundingBox();
     assert.ok(studentTile.width < primaryTile.width && studentTile.x + studentTile.width <= primaryTile.x + primaryTile.width,
@@ -162,11 +162,12 @@ async function exercise(browser, origin, opts) {
     const dock = page.locator('#lessonVideo .jaas-control-bar');
     assert.equal(await dock.isVisible(),true,'Minimal controls must be visible before connecting');
     assert.equal(await dock.evaluate(el=>getComputedStyle(el).flexDirection),'row');
-    assert.equal(await page.locator('#lessonVideo .jaas-mic').isVisible(),true);
+    assert.equal(await page.locator('#lessonVideo .jaas-mic').isVisible(),false);
     assert.equal(await page.locator('#lessonVideo .jaas-connect').isVisible(),true);
     assert.equal(await page.locator('#lessonVideo .jaas-camera').isVisible(),false);
-    assert.equal(await page.locator('#lessonVideo .jaas-leave').isVisible(),true);
-    if (mobile) await panel.tap({timeout:6500});
+    assert.equal(await page.locator('#lessonVideo .jaas-leave').isVisible(),false);
+    assert.equal(await button.getAttribute('aria-label'),'Войти в звонок');
+    if (mobile) await button.tap({timeout:6500});
     else await button.click({timeout:6500});
     if (fail) {
       await page.locator('.jaas-message').getByText(/Проверка доступа не пройдена/).waitFor({timeout:5000});
@@ -202,6 +203,18 @@ async function exercise(browser, origin, opts) {
       const commands = await page.evaluate(() => window.__jitsiCommands);
       assert.ok(commands.includes('toggleAudio') && commands.includes('toggleVideo'),'UI controls must use real Jitsi commands');
       assert.equal(await endCall.isVisible(),true);
+      const more=page.getByRole('button',{name:'Ещё настройки видео'});
+      const share=page.getByRole('button',{name:'Показать экран'});
+      assert.equal(await share.isVisible(),false);
+      await more.click();
+      assert.equal(await more.getAttribute('aria-expanded'),'true');
+      await share.click();
+      assert.equal(await more.getAttribute('aria-expanded'),'false');
+      assert.ok(await page.evaluate(() => window.__jitsiCommands.includes('toggleShareScreen')));
+      await more.click();
+      await more.press('Escape');
+      assert.equal(await more.getAttribute('aria-expanded'),'false');
+      assert.ok(await more.evaluate(el=>el===document.activeElement));
       const before = await page.evaluate(() => {
         window.__savedJitsiIframe = document.querySelector('.jaas-frame iframe');
         return window.__jitsiStarts;
@@ -213,6 +226,11 @@ async function exercise(browser, origin, opts) {
       assert.equal(await page.evaluate(() => window.__jitsiDisposed || 0),0,'Video disposed on exercise navigation');
       const call = page.locator('.video-workspace.jaas-on-call');
       if (mobile) {
+        await more.tap();
+        await page.getByRole('button',{name:'Увеличить видео'}).tap();
+        assert.equal(await page.locator('.jaas-compact').count(),0,'Options expand video without a new call');
+        await more.tap();
+        await page.getByRole('button',{name:'Свернуть видео'}).tap();
         assert.equal(await page.locator('.jaas-compact').count(),1,'Phone starts with compact video within the layout');
         assert.equal(await page.locator('.jaas-frame').isVisible(),true,'Video hidden on mobile');
         const compact = await page.locator('.jaas-frame').boundingBox();

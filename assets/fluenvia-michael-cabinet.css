@@ -155,3 +155,12 @@ body.fluenvia-cabinet-v2 .homework--unavailable .homework-hint{display:none}
    access messages on gated pages and leave background synchronization intact. */
 body.fluenvia-cabinet-v2 .gostudy-cloud-bar,
 body.fluenvia-cabinet-v2:not([data-finance-live]) > .classroom-access{display:none!important}
+
+/* Keep the profile menu readable without a heavy blue ring/fill. */
+.michael-approved .student-account-menu .student-account-menu__trigger:is(:hover,[aria-expanded="true"]){
+  background:#f2f0f4;border-color:#e5e4ea;
+}
+.michael-approved .student-account-menu .student-account-menu__trigger:focus-visible{
+  outline:2px solid #566178;outline-offset:2px;
+}
+.michael-approved .student-account-menu .student-account-menu__trigger:focus:not(:focus-visible){outline:none}

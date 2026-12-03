@@ -490,9 +490,9 @@ async function checkFinanceRoom(browser, origin) {
     }
 
     await cabinet.locator('#vocabCount').filter({hasText:'1 слово'}).waitFor();
-    await sp.getByRole('button',{name:'Dictionary',exact:true}).click();
-    await sp.getByRole('dialog').getByText('stress test',{exact:true}).waitFor();
-    await sp.getByRole('button',{name:'Закрыть словарь'}).click();
+    await sp.getByRole('tab',{name:'Словарь',exact:true}).click();
+    await sp.getByRole('tabpanel',{name:'Словарь'}).getByText('stress test',{exact:true}).waitFor();
+    await sp.getByRole('tab',{name:'Разделы',exact:true}).click();
     assert.equal(events.filter(event => event.kind === 'word').length,0,'Opening a classroom must not import local words implicitly');
     await cabinet.locator('#openWords').click();
     await cabinet.locator('#importFinanceWords').click();
@@ -531,9 +531,9 @@ async function checkFinanceRoom(browser, origin) {
     }
     for(const page of [sp,tp]){
       await page.locator('#finance-toast').filter({hasText:'уточнённый прогноз'}).waitFor();
-      await page.getByRole('button',{name:'Dictionary',exact:true}).click();
-      await page.getByRole('dialog').getByText('уточнённый прогноз',{exact:false}).waitFor();
-      await page.getByRole('button',{name:'Закрыть словарь'}).click();
+      await page.getByRole('tab',{name:'Словарь',exact:true}).click();
+      await page.getByRole('tabpanel',{name:'Словарь'}).getByText('уточнённый прогноз',{exact:false}).waitFor();
+      await page.getByRole('tab',{name:'Разделы',exact:true}).click();
     }
     await cabinet.locator('#vocabCount').filter({hasText:'2 слова'}).waitFor();
     await cabinet.locator('#practiceCard').click();
@@ -592,7 +592,7 @@ async function checkFinanceRoom(browser, origin) {
     await sp.setViewportSize({width:390,height:844});
     const openMichaelChat = async page => {
       const toggle = page.locator('#openClassroomChat');
-      assert.equal(await toggle.getAttribute('aria-expanded'), 'false', 'Chat starts closed');
+      assert.equal(await toggle.getAttribute('aria-selected'), 'false', 'Chat starts closed');
       await toggle.click();
       await page.getByRole('textbox', {name:'Сообщение'}).waitFor({state:'visible'});
       assert.equal(await page.locator('#lessonSections').isVisible(), false, 'Chat replaces the section list');
@@ -647,17 +647,17 @@ async function checkFinanceRoom(browser, origin) {
     await selectPhrase('We should analyze financial crisis patterns.','financial crisis');
     await tp.waitForFunction(()=>document.querySelector('#selectionTranslate')?.classList.contains('is-visible') && document.querySelector('#selectionTarget')?.value==='финансовый кризис');
     await tp.locator('#selectionSave').click();
-    await sp.getByRole('button',{name:'Dictionary',exact:true}).click();
+    await sp.getByRole('tab',{name:'Словарь',exact:true}).click();
     await sp.locator('#myWords').getByText('financial crisis',{exact:false}).waitFor();
-    await sp.getByRole('button',{name:'Закрыть словарь'}).click();
+    await sp.getByRole('tab',{name:'Разделы',exact:true}).click();
     await selectPhrase('Our company director approved the report.','director');
     await tp.waitForFunction(()=>document.querySelector('#selectionTarget')?.value.startsWith('директор, руководитель'));
     await selectPhrase('I recommend concrete actions.','concrete');
     await tp.waitForFunction(()=>document.querySelector('#selectionTarget')?.value.startsWith('конкретные'));
     await tp.locator('#selectionSave').click();
-    await sp.getByRole('button',{name:'Dictionary',exact:true}).click();
+    await sp.getByRole('tab',{name:'Словарь',exact:true}).click();
     await sp.locator('#myWords').getByText('конкретные',{exact:false}).waitFor();
-    await sp.getByRole('button',{name:'Закрыть словарь'}).click();
+    await sp.getByRole('tab',{name:'Разделы',exact:true}).click();
     await selectPhrase('Builders poured concrete into the wall.','concrete');
     await tp.waitForFunction(()=>document.querySelector('#selectionTarget')?.value.startsWith('бетон'));
     await selectPhrase('We need to reach the target.','reach');
@@ -667,14 +667,14 @@ async function checkFinanceRoom(browser, origin) {
     assert.ok(requests.includes('creative'),'Google pilot must translate an unknown selected word, not the whole sentence');
     assert.ok(!requests.includes('We need to reach the target.'),'Google pilot must not translate whole sentences and attempt word diffs');
     // Manual bilingual entry also works after automatic translation is edited.
-    await tp.getByRole('button',{name:'Dictionary',exact:true}).click();
+    await tp.getByRole('tab',{name:'Словарь',exact:true}).click();
     await tp.locator('#dictionarySource').fill('cash flow');
     await tp.locator('#dictionaryTranslation').fill('денежный поток');
     await tp.locator('#dictionaryAddForm button[type=submit]').click();
-    await sp.getByRole('button',{name:'Dictionary',exact:true}).click();
+    await sp.getByRole('tab',{name:'Словарь',exact:true}).click();
     await sp.locator('#myWords').getByText('cash flow',{exact:false}).waitFor();
-    await sp.getByRole('button',{name:'Закрыть словарь'}).click();
-    await tp.getByRole('button',{name:'Закрыть словарь'}).click();
+    await sp.getByRole('tab',{name:'Разделы',exact:true}).click();
+    await tp.getByRole('tab',{name:'Разделы',exact:true}).click();
     console.log('business-ai-finance: teacher roster, local word recovery, vocabulary, training, chat, navigation, answers, shared reset and celebration verified in two contexts');
   } finally {
     await student.close();

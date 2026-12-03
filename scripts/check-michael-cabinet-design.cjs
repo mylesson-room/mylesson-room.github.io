@@ -69,6 +69,9 @@ const server=http.createServer((req,res)=>{
    await page.locator('#words form[method=dialog] button').click();
    await page.locator('.student-account-menu__trigger').click();
    assert.ok(await page.locator('#student-account-panel').isVisible());
+   const profile=page.locator('.student-account-menu__trigger');
+   assert.equal(await profile.evaluate(el=>getComputedStyle(el).outlineStyle),'none','No heavy focus ring on profile click');
+   assert.equal(await profile.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(242, 240, 244)','Quiet profile styling when open');
    assert.equal(await page.locator('#student-account-panel').innerText(),'Выйти');
    assert.equal(await page.locator('a[href="michael-travel-animation-lab.html"]').count(),0);
    await page.keyboard.press('Escape');

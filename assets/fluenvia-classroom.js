@@ -34,36 +34,120 @@
   divider.setAttribute('aria-valuemax', '50');
   divider.setAttribute('aria-valuetext', '33 % ширины рабочей области');
 
+  const workspace = $('.video-workspace');
+  const actions = workspace.querySelector('.jaas-control-bar');
+  const join = workspace.querySelector('.jaas-connect');
+  if (actions && join) {
+    const preview = workspace.querySelector('.video-preview');
+    preview.removeAttribute('role');
+    preview.removeAttribute('tabindex');
+    preview.removeAttribute('aria-label');
+    preview.removeAttribute('title');
+    const label = join.querySelector('span');
+    label.className = 'fluenvia-join-label';
+    label.textContent = 'Войти в звонок';
+
+    const dock = document.createElement('div');
+    dock.className = 'fluenvia-call-dock';
+    dock.setAttribute('role', 'group');
+    dock.setAttribute('aria-label', 'Управление звонком');
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'fluenvia-call-more';
+    more.setAttribute('aria-label', 'Ещё настройки видео');
+    more.setAttribute('aria-expanded', 'false');
+    more.setAttribute('aria-controls', 'fluenviaCallOptions');
+    more.innerHTML = icon('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>');
+    const options = document.createElement('div');
+    options.id = 'fluenviaCallOptions';
+    options.hidden = true;
+    const share = actions.querySelector('.jaas-share');
+    const expand = workspace.querySelector('.jaas-expand');
+    const size = workspace.querySelector('.jaas-size');
+    const shareLabel = document.createElement('span');
+    shareLabel.textContent = share.getAttribute('aria-label');
+    share.append(shareLabel);
+    const leave = actions.querySelector('.jaas-leave');
+    options.append(share, expand, size);
+    dock.append(actions.querySelector('.jaas-mic'), actions.querySelector('.jaas-camera'), more, leave, options);
+    actions.append(dock);
+    const callStatus = document.createElement('span');
+    callStatus.className = 'fluenvia-call-status';
+    callStatus.setAttribute('aria-hidden', 'true'); // The shared status is announced separately.
+    callStatus.textContent = 'В звонке';
+    workspace.append(callStatus);
+    workspace.classList.add('fluenvia-call-layout');
+
+    function setOptions(open, restoreFocus = false) {
+      options.hidden = !open;
+      more.setAttribute('aria-expanded', String(open));
+      if (restoreFocus) more.focus({preventScroll:true});
+    }
+    more.addEventListener('click', () => setOptions(options.hidden));
+    options.addEventListener('click', event => {
+      if (event.target.closest('button:not(:disabled)')) setOptions(false, true);
+    });
+    document.addEventListener('pointerdown', event => {
+      if (!dock.contains(event.target)) setOptions(false);
+    });
+    dock.addEventListener('focusout', event => {
+      if (event.relatedTarget && !dock.contains(event.relatedTarget)) setOptions(false);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !options.hidden) {
+        event.preventDefault();
+        setOptions(false, dock.contains(document.activeElement));
+      }
+    });
+    new MutationObserver(() => {
+      if (!workspace.classList.contains('jaas-on-call')) setOptions(false);
+    }).observe(workspace, {attributes:true, attributeFilter:['class']});
+    function updateJoinLabel() {
+      const joining = join.getAttribute('aria-busy') === 'true';
+      label.textContent = joining ? 'Подключаемся…' : 'Войти в звонок';
+      const name = joining ? label.textContent : 'Войти в звонок';
+      if (join.getAttribute('aria-label') !== name) join.setAttribute('aria-label', name);
+    }
+    updateJoinLabel();
+    new MutationObserver(updateJoinLabel).observe(join, {attributes:true, attributeFilter:['aria-busy','aria-label']});
+    new MutationObserver(() => {
+      shareLabel.textContent = share.getAttribute('aria-label');
+    }).observe(share, {attributes:true, attributeFilter:['aria-label']});
+    leave.addEventListener('click', () => join.focus({preventScroll:true}));
+  }
+
   const utilities = document.createElement('div');
   utilities.className = 'fluenvia-class-tools';
+  utilities.setAttribute('role', 'tablist');
+  utilities.setAttribute('aria-label', 'Панель урока');
+  const sectionsButton = document.createElement('button');
+  sectionsButton.type = 'button';
+  sectionsButton.id = 'openClassroomSections';
+  sectionsButton.textContent = 'Разделы';
   const chatButton = document.createElement('button');
   chatButton.id = 'openClassroomChat';
   chatButton.type = 'button';
-  chatButton.innerHTML = icon('<path d="M21 11a9 9 0 0 1-9 9H4l-3 2 2-7A9 9 0 1 1 21 11Z"/><path d="M7 9h8M7 13h5"/>') + '<span>Чат</span>';
-  chatButton.setAttribute('aria-controls', 'classroomChatPanel');
+  chatButton.innerHTML = '<span>Чат</span>';
   const unreadBadge = document.createElement('span');
   unreadBadge.className = 'fluenvia-chat-unread';
   unreadBadge.hidden = true;
   unreadBadge.setAttribute('aria-live', 'polite');
   chatButton.append(unreadBadge);
-  const closeTools = document.createElement('button');
-  closeTools.type = 'button';
-  closeTools.className = 'fluenvia-panel-close';
-  closeTools.textContent = '×';
-  closeTools.hidden = true;
-  utilities.append(chatButton, dictionaryButton, closeTools);
-  $('.video-workspace').after(utilities);
+  const wordCount = dictionary.querySelector('#wordCountSidebar');
+  // The workbook still owns this count; it no longer needs to be visible.
+  if (wordCount) { wordCount.hidden = true; dictionary.append(wordCount); }
+  dictionaryButton.textContent = 'Словарь';
+  dictionaryButton.removeAttribute('aria-label');
+  dictionaryButton.removeAttribute('aria-haspopup');
+  utilities.append(sectionsButton, chatButton, dictionaryButton);
+  workspace.after(utilities);
 
   const slot = document.createElement('div');
   slot.className = 'fluenvia-class-slot';
   utilities.after(slot);
   const sections = document.createElement('div');
+  sections.id = 'classroomSectionsPanel';
   sections.className = 'fluenvia-class-sections';
-  const heading = document.createElement('div');
-  heading.className = 'fluenvia-sections-heading';
-  const title = document.createElement('h2');
-  title.textContent = 'Разделы урока';
-  heading.append(title);
   menu.open = true;
   menu.querySelector('summary').hidden = true;
   const transfer = document.createElement('div');
@@ -71,78 +155,82 @@
   const studentPosition = document.createElement('p');
   studentPosition.hidden = true;
   transfer.append(studentPosition, $('#moveStudent'));
-  sections.append(heading, menu, transfer);
-  slot.append(sections);
+  sections.append(menu, transfer);
 
   const chatPanel = document.createElement('section');
   chatPanel.id = 'classroomChatPanel';
   chatPanel.className = 'fluenvia-side-panel';
-  chatPanel.setAttribute('aria-label', 'Чат урока');
-  chatPanel.hidden = true;
   chat.querySelector('h2')?.remove();
   chatPanel.append(chat);
-  slot.append(chatPanel, dictionary);
-  dictionary.setAttribute('aria-modal', 'false');
-  dictionary.removeAttribute('aria-labelledby');
-  dictionary.setAttribute('aria-label', 'Словарь урока');
-  const wordCount = dictionary.querySelector('#wordCountSidebar');
-  if (wordCount) {
-    wordCount.setAttribute('aria-hidden', 'true');
-    dictionaryButton.append(wordCount);
-  }
-  dictionaryButton.setAttribute('aria-label', 'Dictionary');
+  const send = chat.querySelector('#finance-chat-form button');
+  send.setAttribute('aria-label', 'Отправить');
+  send.title = 'Отправить';
+  send.innerHTML = icon('<path d="M12 20V4m-6 6 6-6 6 6"/>');
   dictionary.querySelector('.lesson-dictionary-heading')?.remove();
-  dictionaryButton.setAttribute('aria-haspopup', 'false');
+  dictionary.querySelector('form[method="dialog"]')?.remove();
+  dictionary.removeAttribute('aria-modal');
+  dictionary.removeAttribute('aria-label');
+  slot.append(sections, chatPanel, dictionary);
 
-  let activePanel = null;
+  const tabs = [sectionsButton, chatButton, dictionaryButton];
+  const panels = [sections, chatPanel, dictionary];
+  tabs.forEach((tab, index) => {
+    tab.setAttribute('role', 'tab');
+    tab.setAttribute('aria-controls', panels[index].id);
+    panels[index].setAttribute('role', 'tabpanel');
+    panels[index].setAttribute('aria-labelledby', tab.id);
+  });
+  let activePanel = 0;
   let unread = 0;
   function updateTools() {
-    chatButton.setAttribute('aria-expanded', String(activePanel === 'chat'));
-    dictionaryButton.setAttribute('aria-expanded', String(activePanel === 'dictionary'));
-    closeTools.hidden = activePanel === null;
-    closeTools.setAttribute('aria-label', activePanel === 'dictionary' ? 'Закрыть словарь' : 'Закрыть чат');
+    tabs.forEach((tab, index) => {
+      tab.setAttribute('aria-selected', String(index === activePanel));
+      tab.tabIndex = index === activePanel ? 0 : -1;
+      panels[index].hidden = index !== activePanel;
+    });
     unreadBadge.hidden = unread === 0;
     unreadBadge.textContent = unread > 99 ? '99+' : String(unread);
   }
-  function closePanel(focus = true) {
-    const previous = activePanel;
-    activePanel = null;
-    if (dictionary.open) dictionary.close();
-    chatPanel.hidden = true;
-    sections.hidden = false;
+  function openPanel(index, focus = false) {
+    activePanel = index;
+    if (index === 1) unread = 0;
     updateTools();
-    if (focus && previous) (previous === 'chat' ? chatButton : dictionaryButton).focus();
-  }
-  function openPanel(name) {
-    if (activePanel === name) { closePanel(); return; }
-    closePanel(false);
-    activePanel = name;
-    sections.hidden = true;
-    if (name === 'dictionary') {
+    if (index === 2 && !dictionary.open) {
       dictionary.show();
-      $('#dictionarySource').focus();
-    } else {
-      unread = 0;
-      chatPanel.hidden = false;
+      focus = true; // Non-modal dialog.show() can otherwise autofocus the word field.
+    }
+    if (index !== 2 && dictionary.open) dictionary.close();
+    if (index === 1) {
       const messages = $('#finance-messages');
       messages.scrollTop = messages.scrollHeight;
-      const input = $('#finance-chat-form input');
-      (input.disabled ? chatButton : input).focus();
     }
-    updateTools();
+    if (focus) tabs[index].focus({preventScroll:true});
   }
-  chatButton.addEventListener('click', () => openPanel('chat'));
-  closeTools.addEventListener('click', () => closePanel());
+  sectionsButton.addEventListener('click', () => openPanel(0));
+  chatButton.addEventListener('click', () => openPanel(1));
+  // The workbook owns the Dictionary button's click and refreshes the word list.
+  utilities.addEventListener('keydown', event => {
+    const index = tabs.indexOf(event.target);
+    if (index < 0) return;
+    const next = {ArrowRight:(index+1)%tabs.length, ArrowLeft:(index+tabs.length-1)%tabs.length, Home:0, End:tabs.length-1}[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    tabs[next].click();
+    tabs[next].focus({preventScroll:true});
+  });
   dictionary.addEventListener('close', () => {
-    // close() queues its event. A switch to chat must not close the new panel.
-    if (activePanel === 'dictionary' && !dictionary.open) closePanel();
+    if (activePanel === 2 && !dictionary.open) openPanel(0, true);
   });
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && activePanel) { event.preventDefault(); closePanel(); }
+    if (event.key === 'Escape' && !event.defaultPrevented && activePanel !== 0 &&
+        (utilities.contains(event.target) || slot.contains(event.target))) {
+      event.preventDefault();
+      openPanel(0, true);
+    }
   });
   document.addEventListener('finance-event', event => {
     const {kind, own, initial} = event.detail || {};
-    if (kind === 'chat' && !own && !initial && activePanel !== 'chat') { unread++; updateTools(); }
+    if (kind === 'chat' && !own && !initial && activePanel !== 1) { unread++; updateTools(); }
   });
 
   const metadata = document.createElement('div');
@@ -162,7 +250,7 @@
   $('#back').textContent = 'Back';
 
   window.FluenviaClassroom = {
-    openDictionary: () => openPanel('dictionary'),
+    openDictionary: () => openPanel(2),
     updatePage(index, parts) {
       progress.max = parts.length;
       progress.value = index + 1;
