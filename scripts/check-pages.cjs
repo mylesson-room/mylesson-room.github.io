@@ -337,7 +337,10 @@ async function checkMigratedRooms(browser, origin) {
         } else {
           await page.waitForFunction(()=>window.FinanceLive?.connected());
           await openChat(page);
-          await page.getByText('Онлайн · общая комната',{exact:true}).waitFor();
+          const status = page.locator('#finance-live-status');
+          await page.waitForFunction(()=>document.querySelector('#finance-live-status')?.textContent === 'Онлайн · общая комната');
+          if (await page.locator('#openClassroomChat').count()) await status.waitFor({state:'hidden'});
+          else await status.waitFor({state:'visible'});
           await openSections(page);
         }
         const tools = await page.locator('.video-workspace').boundingBox();
@@ -930,7 +933,8 @@ async function checkDariaPrivateRoom(browser,origin) {
     for(const participant of [page,teacherPage]){
       await participant.waitForFunction(()=>window.FinanceLive?.connected());
       await openChat(participant);
-      await participant.locator('#finance-live-status').getByText('Онлайн · общая комната').waitFor();
+      await participant.waitForFunction(()=>document.querySelector('#finance-live-status')?.textContent === 'Онлайн · общая комната');
+      await participant.locator('#finance-live-status').waitFor({state:'hidden'});
       await participant.locator('#finance-messages').getByText('Ранее сохранённое сообщение').waitFor();
     }
     assert.equal(await teacherPage.locator('.lesson-brand').getAttribute('href'),

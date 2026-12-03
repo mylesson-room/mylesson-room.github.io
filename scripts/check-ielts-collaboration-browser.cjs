@@ -64,6 +64,13 @@ const wait=async(fn,label)=>{for(let n=0;n<150;n++){if(await fn())return;await n
    await tp.locator('#next').click();await tp.locator('#lessonPages .page').nth(1).waitFor({state:'visible'});
    assert.ok(await sp.locator('#reading-hypothesis').isVisible(),'Teacher browsing alone does not move the learner');
    await tp.locator('#openClassroomChat').click();
+   const status=tp.locator('#finance-live-status');
+   assert.equal(await status.textContent(),'Онлайн · общая комната');
+   assert.equal(await status.isVisible(),false,'The routine online label is not displayed in chat');
+   await status.evaluate(el=>el.textContent='Нет связи');
+   await status.waitFor({state:'visible'});
+   await status.evaluate(el=>el.textContent='Онлайн · общая комната');
+   await status.waitFor({state:'hidden'});
    const move=tp.locator('.pager #moveStudent');
    await move.waitFor({state:'visible'});
    assert.equal(await tp.locator('#lessonVideo #moveStudent').count(),0,'Move is no longer in the video sidebar');
