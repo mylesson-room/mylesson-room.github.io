@@ -83,7 +83,7 @@ async function checkThreeProgressMeLessons() {
       assert.ok(!lesson.steps.some(step => /role.play|board pitch|defend your plan/i.test(step.instruction)));
     }
     if (spec.course === 'country-house') {
-      assert.ok(cabinet.includes('"lesson":"country-house-travel-a2-05.html"'),'Irina now opens the new A2+ lesson');
+      assert.ok(cabinet.includes('"lesson":"irina-hotel-a2-06.html"'),'Irina now opens the new A2+ hotel lesson');
       assert.ok(cabinet.includes('"homework":"country-house-travel-a2-05-homework-02.html"'),'Irina has the assigned travel homework');
       assert.ok(cabinet.includes('A Sunday Picnic Plan') && cabinethasOldHomeworkHistory(cabinet),
         'Previous lesson and historical homework URL must remain preserved');
@@ -308,15 +308,16 @@ async function checkMigratedRooms(browser, origin) {
       await Promise.all([sp.goto(origin+'/'+lesson.cab),tp.goto(origin+'/gostudy-teacher.html')]);
       const card = sp.locator('.lesson-card');
       const artHistory = lesson.course === 'art-b1';
-      const activeTitle = artHistory ? 'Which Mural Belongs Here?' : lesson.title;
-      const activePath = artHistory ? 'art-b1-06.html' : lesson.path;
+      const irinaHistory = lesson.course === 'country-house';
+      const activeTitle = irinaHistory ? 'A Hotel Stay That Goes Wrong' : artHistory ? 'Which Mural Belongs Here?' : lesson.title;
+      const activePath = irinaHistory ? 'irina-hotel-a2-06.html' : artHistory ? 'art-b1-06.html' : lesson.path;
       await card.getByRole('heading',{name:activeTitle}).waitFor();
       assert.equal(await card.getAttribute('href'),activePath);
       const teacherEntry = tp.locator('.teacher-student-row').filter({hasText:lesson.student}).getByRole('link',{name:/Войти в класс/});
-      if (artHistory) {
+      if (artHistory || irinaHistory) {
         await teacherEntry.waitFor();
         assert.equal(new URL(await teacherEntry.getAttribute('href'),origin).pathname,'/'+activePath);
-        assert.equal(await sp.locator('.homework-link').getAttribute('href'),'art-b1-06-homework.html');
+        assert.equal(await sp.locator('.homework-link').getAttribute('href'),irinaHistory ? 'country-house-travel-a2-05-homework-02.html' : 'art-b1-06-homework.html');
         // Historical exercise and room regression below still runs on lesson 03.
         await Promise.all([sp.goto(origin+'/'+lesson.path),tp.goto(origin+'/'+lesson.path+'?classStudent='+studentId)]);
       } else {
