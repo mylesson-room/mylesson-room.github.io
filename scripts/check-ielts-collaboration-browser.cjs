@@ -11,7 +11,7 @@ const wait=async(fn,label)=>{for(let n=0;n<150;n++){if(await fn())return;await n
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({executablePath:process.env.GOSTUDY_CHROME||undefined,headless:true,args:['--no-sandbox']});
  try{for(const mobile of [false,true]){
-  const events=[],words=new Map(),progress=new Map(),translations=[],errors=[];let seq=0;
+  const events=[],words=new Map(),progress=new Map(),translations=[],errors=[];let seq=0, teacherPollingUnavailable=false;
   async function context(id){
    const ctx=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:1000},isMobile:mobile,hasTouch:mobile});
    await ctx.addInitScript(({id,student})=>{const session=JSON.stringify({user:{id},access_token:'qa-'+id,expires_at:Date.now()+3600000});sessionStorage.setItem('gostudy-cloud-session-v1',session);localStorage.setItem(id===student?'gostudy-student-session-v1':'gostudy-teacher-session-v1',session);},{id,student});
@@ -27,7 +27,10 @@ const wait=async(fn,label)=>{for(let n=0;n<150;n++){if(await fn())return;await n
     if(p==='/auth/v1/user')return json({id});
     if(p.endsWith('/gostudy_private_lessons'))return json([{lesson_payload:fixture}]);
     if(p.endsWith('/gostudy_classroom_rooms'))return json([{id:room,student_id:student,teacher_id:teacher}]);
-    if(p.endsWith('/gostudy_classroom_events'))return json(events.filter(e=>e.seq>Number((u.searchParams.get('seq')||'gt.0').slice(3))));
+    if(p.endsWith('/gostudy_classroom_events')){
+     if(id===teacher&&teacherPollingUnavailable)return json({message:'Temporary room connection failure'},503);
+     return json(events.filter(e=>e.seq>Number((u.searchParams.get('seq')||'gt.0').slice(3))));
+    }
     if(p.endsWith('/rpc/gostudy_classroom_send')){
      const b=req.postDataJSON();assert.equal(b.p_room,room);
      events.push({seq:++seq,actor:id,kind:b.p_kind,payload:b.p_payload});
@@ -67,10 +70,13 @@ const wait=async(fn,label)=>{for(let n=0;n<150;n++){if(await fn())return;await n
    const status=tp.locator('#finance-live-status');
    assert.equal(await status.textContent(),'Онлайн · общая комната');
    assert.equal(await status.isVisible(),false,'The routine online label is not displayed in chat');
-   await status.evaluate(el=>el.textContent='Нет связи');
-   await status.waitFor({state:'visible'});
-   await status.evaluate(el=>el.textContent='Онлайн · общая комната');
-   await status.waitFor({state:'hidden'});
+   // Exercise polling itself: a DOM-only error can be replaced before a frame renders.
+   teacherPollingUnavailable=true;
+   await status.waitFor({state:'visible',timeout:8000});
+   assert.equal(await status.textContent(),'Связь с уроком прервалась.');
+   teacherPollingUnavailable=false;
+   await status.waitFor({state:'hidden',timeout:8000});
+   assert.equal(await status.textContent(),'Онлайн · общая комната');
    const move=tp.locator('.pager #moveStudent');
    await move.waitFor({state:'visible'});
    assert.equal(await tp.locator('#lessonVideo #moveStudent').count(),0,'Move is no longer in the video sidebar');
