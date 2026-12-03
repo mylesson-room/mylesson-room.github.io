@@ -1,0 +1,48 @@
+/* Shared profile disclosure for signed-in student cabinets. */
+.has-student-account-menu { position: relative; z-index: 40; }
+.topbar.has-student-account-menu .student-account-menu {
+  margin-inline-start: auto;
+  grid-column: -2 / -1;
+  grid-row: 1;
+}
+.student-account-menu { position: relative; flex: none; }
+.student-account-menu :is(.student-account-menu__trigger,.student-account-menu__logout) {
+  box-sizing: border-box;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  background: transparent;
+  color: #0c1323;
+  font: inherit;
+  font-weight: 700;
+  text-align: start;
+  cursor: pointer;
+}
+.student-account-menu .student-account-menu__trigger {
+  display: flex;
+  align-items: center;
+  gap: clamp(5px,1vw,10px);
+  padding: 2px 3px;
+}
+.student-account-menu .profile { min-width: 0; max-width: min(24vw,180px); }
+.student-account-menu .profile > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.student-account-menu .profile-chevron { display: inline-flex; flex: none; }
+.student-account-menu [aria-expanded="true"] .profile-chevron { transform: rotate(180deg); }
+.student-account-menu :is(button:hover,[aria-expanded="true"]) {
+  border-color: #e5e4ea;
+  background: #eaf0ff;
+}
+.student-account-menu button:focus-visible { outline: 3px solid #3568e8; outline-offset: 3px; }
+#student-account-panel {
+  position: absolute;
+  inset: calc(100% + 6px) 0 auto auto;
+  width: min(176px, calc(100vw - 28px));
+  box-sizing: border-box;
+  padding: 6px;
+  border: 1px solid #e5e4ea;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 14px 32px #3032491c;
+}
+#student-account-panel[hidden] { display: none; }
+.student-account-menu .student-account-menu__logout { display: block; width: 100%; padding: 8px 12px; }

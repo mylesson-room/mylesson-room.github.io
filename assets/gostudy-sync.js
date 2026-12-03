@@ -176,7 +176,9 @@
   const teacherPage = currentPage === 'gostudy-teacher.html';
   const teacherContext = teacherPage || classroomStudent !== null;
   const studentSessionKey = 'gostudy-student-session-v1';
+  const studentLogoutMarker = 'fluenvia-student-signed-out-v1';
   const unifiedLoginPage = currentPage === 'login.html';
+  const studentLogoutEntry = unifiedLoginPage && new URLSearchParams(location.search).get('entry') === 'student-signout';
   let rememberedKey = teacherContext ? teacherSessionKey : studentSessionKey;
   function savedSession(key = rememberedKey) {
     try {
@@ -185,6 +187,9 @@
     } catch { return null; }
   }
   function readSession() {
+    // A student who deliberately signed out should see the real login form,
+    // not be routed into a separately remembered teacher account.
+    if (studentLogoutEntry) return null;
     let tabSession = null;
     try {
       const value = json(sessionStorage.getItem(authKey));
@@ -211,7 +216,10 @@
   // Keep the authenticated in-memory session usable in that case.
   function storeTabSession(value) {
     try {
-      if (value) sessionStorage.setItem(authKey, JSON.stringify(value));
+      if (value) {
+        sessionStorage.setItem(authKey, JSON.stringify(value));
+        sessionStorage.removeItem(studentLogoutMarker);
+      }
       else sessionStorage.removeItem(authKey);
     } catch { /* Remembered storage remains the cross-page fallback. */ }
   }
@@ -221,8 +229,27 @@
     if (json(event.oldValue)?.user?.id !== session?.user?.id) return;
     storeTabSession(null);
     session = null;
-    location.reload();
+    if (currentPage.startsWith('student-') && !teacherContext) navigateFromStudentSignOut();
+    else location.reload();
   });
+  function navigateFromStudentSignOut() {
+    try { sessionStorage.setItem(studentLogoutMarker, '1'); } catch { /* The current redirect still works. */ }
+    location.replace('login.html?entry=student-signout');
+  }
+  function signOutStudent() {
+    if (!session || teacherContext) return;
+    const studentId = session.user.id;
+    clearTimeout(timer);
+    session = null;
+    storeTabSession(null);
+    try {
+      if (savedSession(studentSessionKey)?.user.id === studentId) localStorage.removeItem(studentSessionKey);
+    } catch { /* A blocked store has no usable remembered session. */ }
+    navigateFromStudentSignOut();
+  }
+  if (currentPage.startsWith('student-') && !teacherContext) {
+    window.GoStudyStudentSession = {signOut: signOutStudent};
+  }
   let queue = Promise.resolve();
   let timer;
   const conflicts = new Set();
@@ -303,7 +330,9 @@
     const latestSaved = savedSession();
     if (latestSaved?.user.id === session.user.id && latestSaved.expires_at > session.expires_at) session = latestSaved;
     if (session.expires_at > Date.now() + 30000) return session.access_token;
+    const refreshUserId = session.user.id;
     const refresh = async () => {
+      if (session?.user?.id !== refreshUserId) throw new Error('Войдите снова.');
       const remembered = savedSession();
       if (remembered?.user.id === session.user.id && remembered.expires_at > Date.now() + 30000) {
         session = remembered;
@@ -312,6 +341,7 @@
       const response = await request('/auth/v1/token?grant_type=refresh_token', {
         method: 'POST', body: {refresh_token: remembered?.user.id === session.user.id ? remembered.refresh_token : session.refresh_token},
       });
+      if (session?.user?.id !== refreshUserId) throw new Error('Войдите снова.');
       if (!response.ok) {
         if (response.status === 400 || response.status === 401) {
           if (remembered?.user.id === session.user.id) localStorage.removeItem(rememberedKey);
@@ -761,7 +791,10 @@
   async function mountProtectedCabinet(content, course, title) {
     const status = document.getElementById('cabinet-status');
     if (!session) {
-      location.replace('login.html');
+      let signedOut = false;
+      try { signedOut = !!sessionStorage.getItem(studentLogoutMarker); } catch {}
+      if (signedOut) navigateFromStudentSignOut();
+      else location.replace('login.html');
       return;
     }
     try {
@@ -835,6 +868,18 @@
       status.hidden = true;
       content.hidden = false;
       mountStudentHome();
+      if (course === 'travel-b2') {
+        // The retained legacy route has no v1 profile/header component.
+        const header = document.querySelector('header.topbar');
+        if (header) {
+          const logout = document.createElement('button');
+          logout.type = 'button';
+          logout.className = 'theme-control';
+          logout.textContent = 'Выйти';
+          logout.addEventListener('click', signOutStudent);
+          header.append(logout);
+        }
+      }
       mountLesson();
       mountTeacherWords();
     } catch (error) {
