@@ -262,7 +262,7 @@ body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([dat
   body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]).jaas-video-active #lessonVideo .jaas-on-call :is(.jaas-frame,.jaas-compact .jaas-frame) {
     flex:none;width:100%;height:auto;min-height:0;max-height:42dvh;aspect-ratio:16/9;border-radius:25px;
   }
-  body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]).jaas-video-active #lessonVideo .jaas-on-call.jaas-compact .jaas-frame {max-height:25dvh}
+  body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]).jaas-video-active #lessonVideo .jaas-on-call.jaas-compact .jaas-frame {width:min(65%,240px);margin-inline:auto;max-height:25dvh}
   body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]).jaas-video-active #lessonVideo .jaas-on-call .jaas-mobile-grip {display:none}
   body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]).jaas-video-active #lessonVideo .jaas-on-call .video-actions.jaas-control-bar{justify-content:center;flex-wrap:wrap;gap:6px;padding:6px;min-height:56px}
   body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]).jaas-video-active #lessonVideo .jaas-on-call .video-actions.jaas-control-bar button{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important}
