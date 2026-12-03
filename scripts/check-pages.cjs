@@ -554,6 +554,7 @@ async function checkFinanceRoom(browser, origin) {
     await cabinet.locator('#practiceCard').click();
     await cabinet.locator('#words').waitFor({state:'visible'});
     await cabinet.locator('#practiceFromWords').click();
+    await cabinet.locator('#fluenvia-vocab-choice').getByRole('button',{name:'Да',exact:true}).click();
     await cabinet.locator('#practiceQuestion').filter({hasText:/forecasted|прогнозируемый|stress test|стресс-тест/i}).waitFor();
 
     // Both participants browse independently; only an explicit teacher command moves the student.
@@ -1375,6 +1376,7 @@ async function checkVietnamA2PrivateClassroom(browser,origin){
     await sp.locator('#openWords').click();
     await sp.locator('#words').getByText('travel',{exact:true}).waitFor();
     await sp.locator('#practiceFromWords').click();
+    await sp.locator('#fluenvia-vocab-choice').getByRole('button',{name:'Да',exact:true}).click();
     await sp.locator('[data-mode="type"]').click();
     await sp.locator('#practiceInput').fill('travel');
     await sp.locator('#practiceTypeForm button').click();
@@ -1746,6 +1748,7 @@ async function main() {
           await sp.locator('#openWords').click();
           await sp.locator('#words').getByText('qualification criteria',{exact:true}).waitFor();
           await sp.locator('#practiceFromWords').click();
+          await sp.locator('#fluenvia-vocab-choice').getByRole('button',{name:'Да',exact:true}).click();
           await sp.locator('[data-mode="type"]').click();
           await sp.locator('#practiceInput').fill('qualification criteria');
           await sp.locator('#practiceTypeForm button').click();
@@ -1860,6 +1863,7 @@ async function main() {
           await sp.locator('#openWords').click();
           await sp.locator('#words').getByText('placebo-controlled',{exact:true}).waitFor();
           await sp.locator('#practiceFromWords').click();
+          await sp.locator('#fluenvia-vocab-choice').getByRole('button',{name:'Да',exact:true}).click();
           await sp.locator('[data-mode="type"]').click();
           await sp.locator('#practiceInput').fill('placebo-controlled');
           await sp.locator('#practiceTypeForm button').click();
@@ -1970,6 +1974,7 @@ async function main() {
           await sp.locator('#openWords').click();
           await sp.locator('#words').getByText('cultural exchange',{exact:true}).waitFor();
           await sp.locator('#practiceFromWords').click();
+          await sp.locator('#fluenvia-vocab-choice').getByRole('button',{name:'Да',exact:true}).click();
           await sp.locator('[data-mode="type"]').click();
           await sp.locator('#practiceInput').fill('cultural exchange');
           await sp.locator('#practiceTypeForm button').click();
@@ -2072,6 +2077,7 @@ async function main() {
           await sp.locator('#openWords').click();
           await sp.locator('#words').getByText('fraud',{exact:true}).waitFor();
           await sp.locator('#practiceFromWords').click();
+          await sp.locator('#fluenvia-vocab-choice').getByRole('button',{name:'Да',exact:true}).click();
           await sp.locator('[data-mode="type"]').click();
           await sp.locator('#practiceInput').fill('fraud');
           await sp.locator('#practiceTypeForm button').click();

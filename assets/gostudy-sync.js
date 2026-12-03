@@ -831,7 +831,7 @@
         status.hidden = true;
         content.hidden = true;
         mountLesson();
-        await loadScript('assets/gostudy-v1-vocabulary.js?v=classroom-controls-1');
+        await loadScript('assets/gostudy-v1-vocabulary.js?v=word-choice-v1');
         if (window.GoStudyWordActions) {
           const lesson = classroomCatalog[catalogCourse]?.lessons.at(-1)?.lesson?.split(/[?#]/)[0];
           if (lesson) {
