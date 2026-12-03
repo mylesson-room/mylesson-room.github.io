@@ -152,7 +152,7 @@
   font-size: .8125rem;
 }
 .teacher-page .teacher-student-profile:hover { background: #f2f5ff; }
-.teacher-page .teacher-enter-class {
+.teacher-page :is(.teacher-enter-class,.teacher-student-no-course) {
   grid-column: 2 / -1;
   grid-row: 2;
   justify-self: start;
@@ -161,6 +161,13 @@
   box-sizing: border-box;
   min-height: 44px;
   font-size: .8125rem;
+}
+.teacher-page .teacher-student-no-course {
+  min-height: 0;
+  padding: 3px 7px;
+  border-radius: 8px;
+  background: #f0f1f6;
+  color: var(--teacher-muted);
 }
 
 .teacher-page .teacher-panel {

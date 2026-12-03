@@ -84,7 +84,8 @@ const server = http.createServer((req,res) => {
             assert.equal(await identity.evaluate(el=>el.querySelector('small').getBoundingClientRect().top>=el.querySelector('strong').getBoundingClientRect().bottom),true,'email below name');
             assert.equal(await rows.nth(1).locator('.teacher-student-identity').innerText(),'Имя без адреса');
             assert.equal(await rows.nth(2).locator('.teacher-student-identity strong').innerText(),'Ученик');
-            assert.equal(await rows.nth(2).locator('small').innerText(),'no-name@example.test');
+            assert.equal(await rows.nth(2).locator('.teacher-student-email').innerText(),'no-name@example.test');
+            assert.equal(await rows.nth(2).locator('.teacher-student-no-course').innerText(),'Без курса');
             await page.locator('#teacher-student-search').fill('very-long-student');
             assert.equal(await rows.count(),1,'email search still works');
           }

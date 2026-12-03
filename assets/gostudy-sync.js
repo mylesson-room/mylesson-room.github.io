@@ -1671,6 +1671,11 @@
           enter.href = classroomLink(catalog.lessons.at(-1).lesson,student.id);
           enter.textContent = '→ Войти в класс';
           row.append(enter);
+        } else {
+          const noCourse = document.createElement('small');
+          noCourse.className = 'teacher-student-no-course';
+          noCourse.textContent = course;
+          row.append(noCourse);
         }
         const button = document.createElement('button');
         button.type = 'button';
