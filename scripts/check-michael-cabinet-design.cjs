@@ -13,7 +13,7 @@ const server=http.createServer((req,res)=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const base=process.env.DESIGN_BASE||'http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({executablePath:process.env.GOSTUDY_CHROME||undefined,headless:true,args:['--no-sandbox']});
- const errors=[];let selected='business-ai-finance-b2-02.html';
+ const errors=[];let selected='business-ai-finance-b2-02.html', holdAssignment=null;
  try{
   fs.mkdirSync(OUTPUT,{recursive:true});
   const ctx=await browser.newContext();
@@ -30,6 +30,7 @@ const server=http.createServer((req,res)=>{
    if(url.pathname.endsWith('/gostudy_finance_room'))data=[{student_id:STUDENT,teacher_id:TEACHER,student_label:'Михаил'}];
    if(url.pathname.endsWith('/rpc/gostudy_assignment_overrides')){
     assert.equal(url.searchParams.get('p_student_id'),STUDENT);
+    if(holdAssignment) await holdAssignment;
     data=[{student_id:STUDENT,course:'business-ai-finance',lesson_path:selected,source:'finance_selection'}];
    }
    await route.fulfill({status:200,json:data});
@@ -61,12 +62,16 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('.account .round,.account .balance').count(),0);
    assert.equal(await page.locator('.michael-enter').innerText(),'Войти в класс');
    assert.ok(!(await page.locator('main').innerText()).includes('45 мин'));
+   assert.equal(await page.locator('header .nav').isVisible(),false,'No duplicate header navigation');
    await page.locator('#practiceCard').click();await page.locator('#words[open]').waitFor();
    await page.locator('#words form[method=dialog] button').click();
-   await page.locator('#openWords').click();await page.locator('#words[open]').waitFor();
-   await page.locator('#words form[method=dialog] button').click();
-   await page.locator('.michael-practice-nav').click();await page.locator('#words[open]').waitFor();
-   await page.locator('#words form[method=dialog] button').click();
+   const practice=page.locator('#practiceCard');
+   assert.equal(await practice.evaluate(el=>getComputedStyle(el).outlineStyle),'none','No outline after pointer closes vocabulary');
+   if(width===1280){
+    await page.keyboard.press('Tab');
+    await practice.focus();
+    assert.equal(await practice.evaluate(el=>getComputedStyle(el).outlineColor),'rgb(86, 97, 120)','Subtle keyboard focus remains visible');
+   }
    await page.locator('.student-account-menu__trigger').click();
    assert.ok(await page.locator('#student-account-panel').isVisible());
    const profile=page.locator('.student-account-menu__trigger');
@@ -89,7 +94,15 @@ const server=http.createServer((req,res)=>{
   assert.ok((await page.locator('.lesson-card-link').evaluate(el=>getComputedStyle(el).backgroundImage)).includes('finance-b1-02-cover.jpg'));
   assert.equal(await page.locator('.lesson-card-link').getAttribute('href'),selected);
   assert.equal(await page.locator('.homework-link').getAttribute('href'),'business-ai-finance-b2-03-homework.html');
-  await page.reload();
+  let releaseAssignment;
+  holdAssignment = new Promise(resolve=>{releaseAssignment=resolve;});
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.locator('#cabinet-loading-title').getByText('Getting ready…',{exact:true}).waitFor();
+  assert.equal(await page.locator('.lesson-card-link').isVisible(),false,'Never flash the template title or open its route while pending');
+  assert.equal(await page.locator('.classroom-access').isVisible(),false,'No second opening/retry strip during normal refresh');
+  holdAssignment=null;releaseAssignment();
+  await page.locator('#cabinet-loading-screen').waitFor({state:'hidden'});
+  await page.locator('.lesson-card-link h2').getByText('AI has flagged the payment. What would you do?',{exact:true}).waitFor();
   await page.waitForFunction(()=>document.querySelector('.lesson-card-link').dataset.coverLesson==='business-ai-finance-b2-03.html');
   selected='business-ai-finance-b2-02-new.html';
   await page.waitForFunction(()=>document.querySelector('.lesson-card-link').dataset.coverLesson==='business-ai-finance-b2-02-new.html',{},{timeout:15000});

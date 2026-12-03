@@ -509,7 +509,7 @@ async function checkFinanceRoom(browser, origin) {
     await sp.getByRole('tabpanel',{name:'Словарь'}).getByText('stress test',{exact:true}).waitFor();
     await sp.getByRole('tab',{name:'Разделы',exact:true}).click();
     assert.equal(events.filter(event => event.kind === 'word').length,0,'Opening a classroom must not import local words implicitly');
-    await cabinet.locator('#openWords').click();
+    await cabinet.locator('#practiceCard').click();
     await cabinet.locator('#importFinanceWords').click();
     await cabinet.locator('#financeImportStatus').filter({hasText:'доступны на других устройствах'}).waitFor();
     await cabinet.locator('#words').getByRole('button',{name:'Закрыть'}).click();

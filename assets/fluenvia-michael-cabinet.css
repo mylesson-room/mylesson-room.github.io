@@ -164,3 +164,11 @@ body.fluenvia-cabinet-v2:not([data-finance-live]) > .classroom-access{display:no
   outline:2px solid #566178;outline-offset:2px;
 }
 .michael-approved .student-account-menu .student-account-menu__trigger:focus:not(:focus-visible){outline:none}
+
+/* Michael: the dashboard cards already expose vocabulary and homework.
+   Keep the profile disclosure available for signing out. */
+.michael-approved .top .nav{display:none}
+.michael-approved .top .account{margin-inline-start:auto}
+.michael-approved #practiceCard:focus-visible{outline:2px solid #566178;outline-offset:2px}
+.michael-approved[data-cabinet-pointer] #practiceCard:focus{outline:none}
+.michael-approved #practiceCard{-webkit-tap-highlight-color:transparent}
