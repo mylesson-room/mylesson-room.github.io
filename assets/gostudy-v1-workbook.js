@@ -64,6 +64,7 @@ function go(n){
   });
   for (const audio of document.querySelectorAll('.page:not(.active) audio')) if (!audio.paused) audio.pause();
   $("#next").textContent=state.page===LESSONS.length-1?"Finish lesson":"Continue";
+  window.FluenviaClassroom?.updatePage(state.page, LESSONS);
   setLessonNavigationAccess();
   updateMoveStudentButton();
   $(".lesson-content").scrollTop=0;
@@ -78,6 +79,7 @@ let latestStudentPage=null;
 let restoredPage=null;
 function updateMoveStudentButton(){
   const button=$("#moveStudent");
+  window.FluenviaClassroom?.updateStudentPage(latestStudentPage);
   button.hidden=!(window.FinanceLive?.connected() && window.FinanceLive.teacher()
     && latestStudentPage!==null && latestStudentPage!==state.page);
 }
@@ -180,7 +182,11 @@ function readStoredWords(){
     return Array.isArray(v.words)?v.words:[];
   } catch { return []; }
 }
-$("#openLessonDictionary").addEventListener("click",()=>{drawWords();$("#lessonDictionary").showModal()});
+$("#openLessonDictionary").addEventListener("click",()=>{
+  drawWords();
+  if (window.FluenviaClassroom) window.FluenviaClassroom.openDictionary();
+  else $("#lessonDictionary").showModal();
+});
 function drawWords(){
   const words = readWords();
   const list = $("#myWords");

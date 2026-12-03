@@ -92,9 +92,19 @@
   cameraButton.type = 'button';
   cameraButton.className = 'jaas-camera';
   cameraButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="2.5" y="5.5" width="13.5" height="13" rx="3"/><path d="m16 9 5.5-3v12L16 15z"/></svg>';
+  const shareButton = document.body.dataset.fluenviaClassroom === 'michael' ? document.createElement('button') : null;
+  if (shareButton) {
+    shareButton.type = 'button';
+    shareButton.className = 'jaas-share';
+    shareButton.setAttribute('aria-label', 'Показать экран');
+    shareButton.setAttribute('aria-pressed', 'false');
+    shareButton.title = 'Показать экран';
+    shareButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 22h8m-4-5v5m-4-12 4-4 4 4m-4-4v8"/></svg>';
+  }
   connect.innerHTML = cameraButton.innerHTML;
   connect.innerHTML += '<span class="jaas-visually-hidden">Включить видео</span>';
   actions.prepend(micButton, connect, cameraButton, leaveButton);
+  if (shareButton) leaveButton.before(shareButton);
   actions.classList.add('jaas-control-bar');
   workspace.append(sizeButton, expand);
   workspace.append(message);
@@ -138,6 +148,7 @@
     setMediaButton(cameraButton, videoMuted, 'video');
     micButton.disabled = !api || !meeting || micPending;
     cameraButton.disabled = !api || !meeting;
+    if (shareButton) shareButton.disabled = !api || !meeting;
   }
   const mobile = () => window.matchMedia?.('(max-width: 800px)').matches ?? false;
   const mobilePanel = document.body.hasAttribute('data-jaas-mobile-panel');
@@ -351,6 +362,12 @@
     audioAvailable = true;
     micPending = false;
     videoMuted = false;
+    if (shareButton) {
+      shareButton.classList.remove('is-sharing');
+      shareButton.setAttribute('aria-pressed', 'false');
+      shareButton.setAttribute('aria-label', 'Показать экран');
+      shareButton.title = 'Показать экран';
+    }
     try { previous?.dispose(); } catch {}
     frame?.remove();
     frame = null;
@@ -557,6 +574,14 @@
         if (typeof event?.muted === 'boolean') videoMuted = event.muted;
         updateMedia();
       });
+      if (shareButton) api.addEventListener('screenSharingStatusChanged', event => {
+        const sharing = event?.on === true;
+        shareButton.classList.toggle('is-sharing', sharing);
+        shareButton.setAttribute('aria-pressed', String(sharing));
+        const label = sharing ? 'Остановить показ экрана' : 'Показать экран';
+        shareButton.setAttribute('aria-label', label);
+        shareButton.title = label;
+      });
       api.addEventListener('errorOccurred', () => status('Jitsi сообщает об ошибке видеозвонка. Попробуйте переподключиться.'));
       api.addEventListener('videoConferenceLeft', end);
       api.addEventListener('readyToClose', end);
@@ -602,6 +627,11 @@
     if (!api || !meeting) return;
     try { api.executeCommand('toggleVideo'); }
     catch { status('Не получилось переключить камеру. Проверьте разрешения браузера.'); }
+  });
+  shareButton?.addEventListener('click', () => {
+    if (!api || !meeting) return;
+    try { api.executeCommand('toggleShareScreen'); }
+    catch { status('Не получилось показать экран. Проверьте поддержку и разрешения браузера.'); }
   });
   sizeButton.addEventListener('click', () => setCompact(!compact));
   leaveButton.addEventListener('click', end);
