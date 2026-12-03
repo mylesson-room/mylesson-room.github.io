@@ -679,3 +679,10 @@ body:is([data-premium-feed="michael-v1"],[data-dud-b1-premium]) #lessonVideo .ja
     outline-offset: -2px;
   }
 }
+
+/* Keep the first connection state inside the pilot lesson's video surface. */
+body[data-premium-feed="michael-v1"] #lessonVideo .jaas-direct-entry.jaas-joining:not(.jaas-status-alert) > .jaas-message {
+  position:absolute;inset:0;z-index:3;display:grid!important;place-items:center;
+  width:auto;height:auto;margin:0;padding:12px;border:0;border-radius:inherit;
+  background:#192232;color:#fff;clip-path:none;pointer-events:none;font-size:14px;
+}

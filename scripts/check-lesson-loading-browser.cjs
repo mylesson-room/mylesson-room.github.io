@@ -83,9 +83,13 @@ const server=http.createServer((req,res)=>{
       const dictionary=tabs.getByRole('tab',{name:'Словарь'});
       const sections=tabs.getByRole('tab',{name:'Разделы'});
       assert.equal(await tabs.getByRole('tab').count(),3);
-      assert.equal(await sections.getAttribute('aria-selected'),'true');
+      assert.equal(await sections.getAttribute('aria-selected'),'false');
+      assert.equal(await page.locator('.fluenvia-class-slot').isVisible(),false,'All tools start collapsed');
       await chat.click();
       assert.equal(await chat.getAttribute('aria-selected'),'true');
+      await chat.click();
+      assert.equal(await page.locator('.fluenvia-class-slot').isVisible(),false,'Second Chat click closes panel');
+      await chat.click();
       assert.equal(await page.locator('#classroomChatPanel h2').count(),0);
       assert.equal(await chat.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(252, 251, 252)');
       const message=page.getByRole('textbox',{name:'Сообщение'});
@@ -109,14 +113,18 @@ const server=http.createServer((req,res)=>{
       }
       await page.keyboard.press('Escape');
       await panel.waitFor({state:'hidden'});
-      assert.equal(await sections.getAttribute('aria-selected'),'true');
+      assert.equal(await sections.getAttribute('aria-selected'),'false');
       await sections.press('ArrowRight');
       assert.equal(await chat.getAttribute('aria-selected'),'true');
       assert.ok(await chat.evaluate(el=>el===document.activeElement && el.matches(':focus-visible')));
       await chat.press('End');
       await panel.waitFor();
+      await dictionary.click();
+      assert.equal(await panel.isVisible(),false,'Second Dictionary click closes panel');
       await sections.click();
       assert.equal(await page.locator('#lessonSections button:visible').count(),7);
+      await page.getByRole('button',{name:'Свернуть панель'}).click();
+      assert.equal(await page.locator('.fluenvia-class-slot').isVisible(),false,'Close button collapses the active panel');
     });
     for(const width of [1280,820]) await scenario('business-ai-finance-b2-02.html',{width},async page=>{
       const divider=page.getByRole('separator',{name:'Ширина видео и заданий'});

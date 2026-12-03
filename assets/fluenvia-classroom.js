@@ -5,6 +5,8 @@
   const body = document.body;
   if (!['michael', 'shared'].includes(body.dataset.fluenviaClassroom) || body.hasAttribute('data-homework-layout') || window.FluenviaClassroom) return;
   const michael = body.dataset.fluenviaClassroom === 'michael';
+  const videoPanelPilot = body.hasAttribute('data-fluenvia-video-panel-pilot');
+  const connectLabel = videoPanelPilot ? 'Connect' : 'Войти в звонок';
   const $ = selector => document.querySelector(selector);
   const lesson = window.GoStudyLesson;
   const sidebar = $('#lessonVideo');
@@ -46,7 +48,8 @@
     preview.removeAttribute('title');
     const label = join.querySelector('span');
     label.className = 'fluenvia-join-label';
-    label.textContent = 'Войти в звонок';
+    label.textContent = connectLabel;
+    label.lang = videoPanelPilot ? 'en' : 'ru';
 
     const dock = document.createElement('div');
     dock.className = 'fluenvia-call-dock';
@@ -105,8 +108,9 @@
     }).observe(workspace, {attributes:true, attributeFilter:['class']});
     function updateJoinLabel() {
       const joining = join.getAttribute('aria-busy') === 'true';
-      label.textContent = joining ? 'Подключаемся…' : 'Войти в звонок';
-      const name = joining ? label.textContent : 'Войти в звонок';
+      label.textContent = joining ? 'Подключаемся…' : connectLabel;
+      const name = joining ? label.textContent : connectLabel;
+      label.lang = !joining && videoPanelPilot ? 'en' : 'ru';
       if (join.getAttribute('aria-label') !== name) join.setAttribute('aria-label', name);
     }
     updateJoinLabel();
@@ -192,14 +196,22 @@
     panels[index].setAttribute('role', 'tabpanel');
     panels[index].setAttribute('aria-labelledby', tab.id);
   });
-  let activePanel = 0;
+  const closeTool = document.createElement('button');
+  closeTool.type = 'button';
+  closeTool.className = 'fluenvia-tool-close';
+  closeTool.setAttribute('aria-label', 'Свернуть панель');
+  closeTool.title = 'Свернуть панель';
+  closeTool.innerHTML = icon('<path d="m6 6 12 12M18 6 6 18"/>');
+  if (videoPanelPilot) slot.append(closeTool);
+  let activePanel = videoPanelPilot ? -1 : 0;
   let unread = 0;
   function updateTools() {
     tabs.forEach((tab, index) => {
       tab.setAttribute('aria-selected', String(index === activePanel));
-      tab.tabIndex = index === activePanel ? 0 : -1;
+      tab.tabIndex = index === Math.max(0,activePanel) ? 0 : -1;
       panels[index].hidden = index !== activePanel;
     });
+    slot.hidden = activePanel < 0;
     unreadBadge.hidden = unread === 0;
     unreadBadge.textContent = unread > 99 ? '99+' : String(unread);
   }
@@ -218,8 +230,18 @@
     }
     if (focus) tabs[index].focus({preventScroll:true});
   }
-  sectionsButton.addEventListener('click', () => openPanel(0));
-  chatButton.addEventListener('click', () => openPanel(1));
+  function collapsePanel() {
+    const previous = activePanel;
+    openPanel(videoPanelPilot ? -1 : 0);
+    if (previous >= 0) tabs[previous].focus({preventScroll:true});
+  }
+  function togglePanel(index) {
+    if (videoPanelPilot && activePanel === index) collapsePanel();
+    else openPanel(index);
+  }
+  closeTool.addEventListener('click', collapsePanel);
+  sectionsButton.addEventListener('click', () => togglePanel(0));
+  chatButton.addEventListener('click', () => togglePanel(1));
   // The workbook owns the Dictionary button's click and refreshes the word list.
   utilities.addEventListener('keydown', event => {
     const index = tabs.indexOf(event.target);
@@ -231,13 +253,13 @@
     tabs[next].focus({preventScroll:true});
   });
   dictionary.addEventListener('close', () => {
-    if (activePanel === 2 && !dictionary.open) openPanel(0, true);
+    if (activePanel === 2 && !dictionary.open) collapsePanel();
   });
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !event.defaultPrevented && activePanel !== 0 &&
+    if (event.key === 'Escape' && !event.defaultPrevented && (videoPanelPilot ? activePanel >= 0 : activePanel !== 0) &&
         (utilities.contains(event.target) || slot.contains(event.target))) {
       event.preventDefault();
-      openPanel(0, true);
+      collapsePanel();
     }
   });
   document.addEventListener('finance-event', event => {
@@ -267,7 +289,7 @@
   $('#back').textContent = 'Back';
 
   window.FluenviaClassroom = {
-    openDictionary: () => openPanel(2),
+    openDictionary: () => togglePanel(2),
     updatePage(index, parts) {
       progress.max = parts.length;
       progress.value = index + 1;

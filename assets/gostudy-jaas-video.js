@@ -8,6 +8,8 @@
   const actions = workspace?.querySelector('.video-actions');
   const state = workspace?.querySelector('.video-state');
   if (!workspace || !placeholder || !actions || !state) return;
+  const oneClickPilot = document.body.hasAttribute('data-fluenvia-video-panel-pilot');
+  if (oneClickPilot) workspace.classList.add('jaas-direct-entry');
   const BASE = 'https://kawfqlohguwvmmplvrny.supabase.co';
   const ANON_KEY = 'sb_publishable_aAZxKwYpLcIXAjCiN5lBSg_qdFxvYwL';
   const b1Stories = document.body?.dataset?.jaasScope === 'b1-stories';
@@ -67,19 +69,22 @@
   // Real participant video continues to render only inside the live Jitsi iframe.
   for (const legacy of actions.querySelectorAll?.(':scope > a, :scope > span') || []) legacy.remove();
   const personIcon = '<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="10.5" r="5.1"/><path d="M6 27v-3c0-5 4.2-9 10-9s10 4 10 9v3"/></svg>';
-  function makeTile(role, label) {
+  function makeTile(role) {
     const tile = document.createElement('div');
     tile.className = 'jaas-person-tile jaas-person-' + role;
     const avatar = document.createElement('div');
     avatar.className = 'jaas-person-icon';
     avatar.innerHTML = personIcon;
-    const caption = document.createElement('span');
-    caption.className = 'jaas-person-label';
-    caption.textContent = label;
-    tile.append(avatar, caption);
+    tile.append(avatar);
+    if (!oneClickPilot) {
+      const caption = document.createElement('span');
+      caption.className = 'jaas-person-label';
+      caption.textContent = role === 'teacher' ? 'Преподаватель' : 'Ученик';
+      tile.append(caption);
+    }
     return tile;
   }
-  placeholder.replaceChildren(makeTile('teacher', 'Преподаватель'), makeTile('student', 'Ученик'));
+  placeholder.replaceChildren(makeTile('teacher'), makeTile('student'));
   placeholder.setAttribute('role','button');
   placeholder.setAttribute('tabindex','0');
   placeholder.setAttribute('aria-label','Включить видеосвязь между преподавателем и учеником');
@@ -112,6 +117,7 @@
   let frame = null;
   let busy = false;
   let meeting = false;
+  let joinTimer = null;
   let scriptPromise = null;
   let compact = true;
   let audioMuted = true; // mirrors startWithAudioMuted until Jitsi emits actual status
@@ -342,10 +348,12 @@
     leaveButton.disabled = !api;
     expand.hidden = !api;
     sizeButton.hidden = !api;
-    workspace.classList.toggle('jaas-joining', busy);
+    workspace.classList.toggle('jaas-joining', busy || joinTimer !== null);
     updateMedia();
   }
   function end() {
+    if (joinTimer !== null) clearTimeout(joinTimer);
+    joinTimer = null;
     const previous = api;
     api = null;
     meeting = false;
@@ -505,7 +513,10 @@
         lang: 'ru',
         configOverwrite: {
           startWithAudioMuted: true,
-          prejoinPageEnabled: true,
+          ...(oneClickPilot ? {
+            prejoinPageEnabled: false,
+            prejoinConfig: { enabled: false },
+          } : { prejoinPageEnabled: true }),
           // Fluenvia renders the call controls below the iframe.
           toolbarButtons: [],
           disableDeepLinking: true,
@@ -535,10 +546,19 @@
           if (meeting && mobile()) setCompact(compact);
         });
       }
+      if (oneClickPilot) {
+        joinTimer = setTimeout(() => {
+          if (meeting) return;
+          end();
+          status('Не удалось подключиться к звонку. Попробуйте ещё раз.');
+        }, 25000);
+      }
       api.addEventListener('videoConferenceJoined', (event = {}) => {
+        if (joinTimer !== null) clearTimeout(joinTimer);
+        joinTimer = null;
         meeting = true;
         status('Вы в видеозвонке');
-        updateMedia();
+        sync();
         void readActualAudio(api);
         // Ask Jitsi to show local + remote participants as a single-column gallery.
         // Jitsi owns the actual video rendering inside its secure iframe.
@@ -589,7 +609,7 @@
       api.addEventListener('errorOccurred', () => status('Jitsi сообщает об ошибке видеозвонка. Попробуйте переподключиться.'));
       api.addEventListener('videoConferenceLeft', end);
       api.addEventListener('readyToClose', end);
-      status('Открываем видеокомнату…');
+      status(oneClickPilot ? 'Подключаемся…' : 'Открываем видеокомнату…');
     } catch (error) {
       end();
       status(error instanceof Error ? error.message : 'Не удалось подключить видео.');
@@ -598,7 +618,7 @@
       sync();
     }
   }
-  connect.addEventListener('click', join);
+  connect.addEventListener('click', () => join());
   placeholder.addEventListener('click', () => { if (!api && !busy) join(); });
   placeholder.addEventListener('keydown', event => {
     if (event.key === 'Enter' || event.key === ' ') {
