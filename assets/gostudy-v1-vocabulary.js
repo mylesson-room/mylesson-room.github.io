@@ -259,6 +259,7 @@ function showFeedback(text,correct=false) {
   if (correct) {practiceEl('#revealWord').hidden=true;practiceEl('#nextWord').hidden=false;}
 }
 function drawPractice() {
+  practiceEl('.practice-stage').scrollTop=0;
   const isEmpty=practiceWords.length===0, finished=!isEmpty && practiceIndex>=practiceWords.length;
   for (const control of practiceEl('#practiceModes').querySelectorAll('button'))control.setAttribute('aria-pressed',String(control.dataset.mode===practiceMode));
   practiceEl('#practiceFlashcard').hidden=isEmpty||finished;

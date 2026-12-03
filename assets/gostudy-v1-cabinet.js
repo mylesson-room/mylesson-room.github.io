@@ -54,13 +54,15 @@
   <div class="dialog-actions"><button type="button" class="primary" id="practiceFromWords">Тренировать</button></div>
 </dialog>
 <dialog id="practiceDialog" class="vocab-dialog practice-dialog" aria-labelledby="practiceTitle">
-<div class="dialog-top"><div><h2 id="practiceTitle">Тренировки слов</h2></div><form method="dialog"><button aria-label="Закрыть">×</button></form></div>
+<div class="dialog-top"><h2 id="practiceTitle">Тренировки слов</h2><form method="dialog"><button aria-label="Закрыть">×</button></form></div>
 <div id="practiceModes" class="practice-modes" role="group" aria-label="Режим тренировки">
 <button type="button" data-mode="cards" aria-pressed="true">Карточки</button><button type="button" data-mode="choice" aria-pressed="false">Выбрать перевод</button><button type="button" data-mode="type" aria-pressed="false">Ввести слово</button><button type="button" data-mode="listen" aria-pressed="false">На слух</button>
 </div>
-<p id="practiceProgress" class="dialog-description" role="status"></p><div class="practice-meter" aria-hidden="true"><span id="practiceMeter"></span></div>
+<div class="practice-progress"><p id="practiceProgress" class="dialog-description" role="status"></p><div class="practice-meter" aria-hidden="true"><span id="practiceMeter"></span></div></div>
+<div class="practice-stage">
 <div class="practice-flashcard" id="practiceFlashcard"><span class="practice-flashcard__label" id="practicePrompt">Переведите слово</span><strong id="practiceQuestion"></strong><button type="button" id="speakWord" class="practice-speak" aria-label="Прослушать слово">🔊 Озвучить</button><div id="practiceOptions" class="practice-options" hidden></div><form id="practiceTypeForm" hidden><label for="practiceInput">Ваш ответ на английском</label><input id="practiceInput" autocomplete="off" spellcheck="false" required><button type="submit" class="primary">Проверить</button></form><span class="practice-flashcard__answer" id="practiceAnswer" role="status" hidden></span></div>
 <p id="practiceEmpty" class="dialog-description" hidden>Для тренировки нужны слова с переводами. Добавьте их в словарь на уроке.</p>
+</div>
 <div class="dialog-actions"><button class="primary" id="revealWord" type="button">Показать перевод</button><button class="primary" id="nextWord" type="button" hidden>Следующее слово →</button><button class="secondary" id="restartPractice" type="button" hidden>Начать заново</button></div>
 </dialog>
 `;

@@ -96,6 +96,28 @@ const server = http.createServer((req, res) => {
       await practice.waitFor();
       assert.equal(await page.locator('#practiceProgress').innerText(), '1 из 1');
       assert.equal(await page.locator('#practiceQuestion').innerText(), 'pursue');
+      assert.equal(await practice.locator('.dialog-top .dialog-description').count(), 0);
+      const sizes = testCase.mastery ? [page.viewportSize()] : [page.viewportSize(), { width: 320, height: 500 }];
+      for (const size of sizes) {
+        await page.setViewportSize(size);
+        const footer = practice.locator('.dialog-actions');
+        const bounds = await practice.boundingBox();
+        const footerBounds = await footer.boundingBox();
+        assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= size.height);
+        for (const mode of ['choice', 'type', 'listen', 'cards']) {
+          await practice.locator(`[data-mode="${mode}"]`).click();
+          assert.deepEqual(await practice.boundingBox(), bounds, `dialog bounds stable in ${mode} at ${size.width}x${size.height}`);
+          assert.deepEqual(await footer.boundingBox(), footerBounds, `footer doesn't move in ${mode}`);
+          if (size.height === 500 && mode === 'listen') {
+            const stage = practice.locator('.practice-stage');
+            assert.ok(await stage.evaluate(element => element.scrollHeight > element.clientHeight),
+              'small viewports scroll inside the exercise instead of expanding the dialog');
+            await practice.locator('#practiceOptions button').last().scrollIntoViewIfNeeded();
+            assert.ok(await stage.evaluate(element => element.scrollTop > 0));
+            assert.deepEqual(await practice.boundingBox(), bounds, 'scrolling does not move the dialog');
+          }
+        }
+      }
       await page.getByRole('button', { name: 'Выбрать перевод' }).click();
       assert.equal(await page.locator('#practiceOptions button').count(), 3, 'single selected word still has distractors');
       await page.getByRole('button', { name: 'преследовать', exact: true }).click();

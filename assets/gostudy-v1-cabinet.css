@@ -259,7 +259,7 @@ dialog h2{font-family:'Playfair Display',Georgia,serif}
 @media(prefers-reduced-motion:reduce){.vocab-feature--whole:hover{transform:none!important}}
 
 /* Country House inspired 4-mode vocabulary training */
-.practice-dialog{width:min(760px,calc(100vw - 26px));max-height:90dvh;overflow-y:auto;background:linear-gradient(145deg,#fff,#f0f5ff 72%,#e9f0ff)}
+.practice-dialog{width:min(760px,calc(100vw - 26px));background:linear-gradient(145deg,#fff,#f0f5ff 72%,#e9f0ff)}
 .practice-dialog .dialog-top h2{font-size:29px}
 .practice-modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:5px;background:#e7effb;border-radius:18px;margin:17px 0 20px}
 .practice-modes button{border:0;background:transparent;color:#405677;border-radius:13px;padding:13px 7px;font:700 13px 'Manrope',sans-serif;cursor:pointer}
@@ -405,3 +405,22 @@ dialog.fluenvia-vocab-choice{position:fixed}
 .fluenvia-vocab-select-row{min-height:44px;cursor:pointer}
 .fluenvia-vocab-select-row:has(input:checked){background:#eaf0ff;border-radius:10px}
 .fluenvia-vocab-select-row:has(input:disabled){cursor:default}
+
+
+/* Only the exercise area scrolls; switching modes never resizes the dialog. */
+.practice-dialog[open]{
+  position:fixed;box-sizing:border-box;
+  height:min(640px,calc(100vh - 24px));height:min(640px,calc(100dvh - 24px));
+  max-height:none;padding:clamp(12px,2.8vw,28px);overflow:hidden;
+  display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;
+  gap:clamp(8px,2vh,16px);
+}
+.practice-dialog .practice-modes,.practice-dialog .dialog-actions{margin:0}
+.practice-dialog #practiceProgress{margin:0 0 6px}
+.practice-dialog .practice-stage{min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.practice-dialog #practiceFlashcard{min-height:100%;margin:0;padding:clamp(14px,3vw,23px);overflow-wrap:anywhere}
+.practice-dialog .dialog-actions{min-height:44px;align-items:center}
+@media(max-height:420px){
+  .practice-dialog[open]{gap:6px;padding:10px}
+  .practice-dialog .practice-modes button{padding-block:7px}
+}
