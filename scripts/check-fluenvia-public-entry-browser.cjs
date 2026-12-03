@@ -62,6 +62,10 @@ const server = createServer(async (req, res) => {
       };
       await verifyPalette();
       assert.match(await page.locator('#unified-login button[type=submit]').evaluate(el => getComputedStyle(el).backgroundImage), /rgb\(17, 24, 39\)/);
+      const columns = await page.locator(".login-shell").evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").map(parseFloat));
+      assert.equal(columns.length, viewport.width > 780 ? 2 : 1);
+      assert.ok(columns[0] > (viewport.width > 780 ? 450 : 300), "login card has room for its content");
+      assert.equal(await page.locator(".login-content").evaluate(el => el.scrollWidth <= el.clientWidth), true);
 
       await page.locator('#unified-login-email').fill('student@example.test');
       await page.locator('#unified-password').fill('synthetic-pass');
