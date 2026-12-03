@@ -560,7 +560,7 @@
       if (!options.length && session.user.app_metadata?.gostudy_without_course === true) {
         rememberedKey = studentSessionKey;
         localStorage.setItem(rememberedKey, JSON.stringify(session));
-        document.title = 'Личный кабинет · GoStudy';
+        document.title = 'Личный кабинет · Fluenvia';
         document.getElementById('unified-title').textContent = 'Личный кабинет';
         document.getElementById('unified-description').textContent = 'Преподаватель пока не назначил курс.';
         list.replaceChildren();
