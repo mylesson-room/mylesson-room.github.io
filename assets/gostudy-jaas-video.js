@@ -8,7 +8,7 @@
   const actions = workspace?.querySelector('.video-actions');
   const state = workspace?.querySelector('.video-state');
   if (!workspace || !placeholder || !actions || !state) return;
-  const oneClickPilot = location.pathname === '/business-ai-finance-b2-02.html';
+  const oneClickPilot = document.body.hasAttribute('data-fluenvia-video-panel-pilot');
   if (oneClickPilot) workspace.classList.add('jaas-direct-entry');
   const BASE = 'https://kawfqlohguwvmmplvrny.supabase.co';
   const ANON_KEY = 'sb_publishable_aAZxKwYpLcIXAjCiN5lBSg_qdFxvYwL';
@@ -76,6 +76,12 @@
     avatar.className = 'jaas-person-icon';
     avatar.innerHTML = personIcon;
     tile.append(avatar);
+    if (!oneClickPilot) {
+      const caption = document.createElement('span');
+      caption.className = 'jaas-person-label';
+      caption.textContent = role === 'teacher' ? 'Преподаватель' : 'Ученик';
+      tile.append(caption);
+    }
     return tile;
   }
   placeholder.replaceChildren(makeTile('teacher'), makeTile('student'));

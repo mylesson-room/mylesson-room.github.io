@@ -5,6 +5,8 @@
   const body = document.body;
   if (!['michael', 'shared'].includes(body.dataset.fluenviaClassroom) || body.hasAttribute('data-homework-layout') || window.FluenviaClassroom) return;
   const michael = body.dataset.fluenviaClassroom === 'michael';
+  const videoPanelPilot = body.hasAttribute('data-fluenvia-video-panel-pilot');
+  const connectLabel = videoPanelPilot ? 'Connect' : 'Войти в звонок';
   const $ = selector => document.querySelector(selector);
   const lesson = window.GoStudyLesson;
   const sidebar = $('#lessonVideo');
@@ -46,8 +48,8 @@
     preview.removeAttribute('title');
     const label = join.querySelector('span');
     label.className = 'fluenvia-join-label';
-    label.textContent = 'Connect';
-    label.lang = 'en';
+    label.textContent = connectLabel;
+    label.lang = videoPanelPilot ? 'en' : 'ru';
 
     const dock = document.createElement('div');
     dock.className = 'fluenvia-call-dock';
@@ -106,9 +108,9 @@
     }).observe(workspace, {attributes:true, attributeFilter:['class']});
     function updateJoinLabel() {
       const joining = join.getAttribute('aria-busy') === 'true';
-      label.textContent = joining ? 'Подключаемся…' : 'Connect';
-      const name = joining ? label.textContent : 'Connect';
-      label.lang = joining ? 'ru' : 'en';
+      label.textContent = joining ? 'Подключаемся…' : connectLabel;
+      const name = joining ? label.textContent : connectLabel;
+      label.lang = !joining && videoPanelPilot ? 'en' : 'ru';
       if (join.getAttribute('aria-label') !== name) join.setAttribute('aria-label', name);
     }
     updateJoinLabel();
@@ -200,8 +202,8 @@
   closeTool.setAttribute('aria-label', 'Свернуть панель');
   closeTool.title = 'Свернуть панель';
   closeTool.innerHTML = icon('<path d="m6 6 12 12M18 6 6 18"/>');
-  if (michael) slot.append(closeTool);
-  let activePanel = michael ? -1 : 0;
+  if (videoPanelPilot) slot.append(closeTool);
+  let activePanel = videoPanelPilot ? -1 : 0;
   let unread = 0;
   function updateTools() {
     tabs.forEach((tab, index) => {
@@ -230,11 +232,11 @@
   }
   function collapsePanel() {
     const previous = activePanel;
-    openPanel(michael ? -1 : 0);
+    openPanel(videoPanelPilot ? -1 : 0);
     if (previous >= 0) tabs[previous].focus({preventScroll:true});
   }
   function togglePanel(index) {
-    if (michael && activePanel === index) collapsePanel();
+    if (videoPanelPilot && activePanel === index) collapsePanel();
     else openPanel(index);
   }
   closeTool.addEventListener('click', collapsePanel);
@@ -254,7 +256,7 @@
     if (activePanel === 2 && !dictionary.open) collapsePanel();
   });
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !event.defaultPrevented && (michael ? activePanel >= 0 : activePanel !== 0) &&
+    if (event.key === 'Escape' && !event.defaultPrevented && (videoPanelPilot ? activePanel >= 0 : activePanel !== 0) &&
         (utilities.contains(event.target) || slot.contains(event.target))) {
       event.preventDefault();
       collapsePanel();
