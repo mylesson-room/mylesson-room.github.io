@@ -110,15 +110,59 @@
     const link = document.querySelector('.lesson-card-link');
     if (!link || !session) return;
     const student = session.user.id;
-    const row = await window.FluenviaAssignmentReader.read(async path=>request(path,{},await token()),student,'travel-a2');
-    if (row?.lesson_path !== travelPlanLesson.lesson) return;
-    const patch = {lesson:travelPlanLesson.lesson,title:travelPlanLesson.title,
-      ariaLabel:'Открыть урок '+travelPlanLesson.title};
-    // Preserve an independently assigned homework; only fill the old placeholder.
-    if(document.querySelector('#assignment.homework--unavailable')) Object.assign(patch,{
-      homework:travelPlanLesson.homework,homeworkTitle:travelPlanLesson.homeworkTitle,duration:'15 минут'
-    });
-    window.FluenviaAssignmentView.apply(patch);
+    const openClass = link.querySelector('.michael-enter');
+    const label = openClass?.lastChild;
+    const defaultLabel = label?.nodeType === 3 ? label.textContent : null;
+    const setLabel = value => { if (defaultLabel !== null) label.textContent = value; };
+    let unavailable = false;
+    const guard = event => {
+      event.preventDefault();
+      if (unavailable) location.reload();
+    };
+    link.addEventListener('click', guard);
+    link.addEventListener('auxclick', guard);
+    link.setAttribute('aria-busy','true');
+    setLabel('Проверяем урок…');
+    try {
+      const access = await token();
+      let assigned = false;
+      try {
+        const row = await window.FluenviaAssignmentReader.read(path=>request(path,{},access),student,'travel-a2');
+        assigned = row?.lesson_path === travelPlanLesson.lesson;
+      } catch { /* Use the same authorized room lookup as the teacher view. */ }
+      if (!assigned) {
+        // Verify only the signed-in student's own existing room. This is the
+        // same explicit A Change of Plan assignment used by the teacher view.
+        const query = new URLSearchParams({
+          select:'student_id,lesson_path',course:'eq.travel-a2',
+          lesson_path:'eq.'+travelPlanLesson.lesson,student_id:'eq.'+student
+        });
+        const response = await request('/rest/v1/gostudy_classroom_rooms?'+query,{},access);
+        if (response.ok && Array.isArray(response.data)) {
+          assigned = response.data.some(row=>row.student_id===student && row.lesson_path===travelPlanLesson.lesson);
+        } else {
+          throw Error('Не удалось проверить назначение');
+        }
+      }
+      if (assigned) {
+        const patch = {lesson:travelPlanLesson.lesson,title:travelPlanLesson.title,
+          ariaLabel:'Открыть урок '+travelPlanLesson.title};
+        if (document.querySelector('#assignment.homework--unavailable')) Object.assign(patch,{
+          homework:travelPlanLesson.homework,homeworkTitle:travelPlanLesson.homeworkTitle,duration:'15 минут'
+        });
+        window.FluenviaAssignmentView.apply(patch);
+      }
+      setLabel(defaultLabel);
+      link.removeEventListener('click', guard);
+      link.removeEventListener('auxclick', guard);
+    } catch {
+      // A failed lookup must not silently send the student to the wrong room.
+      unavailable = true;
+      link.setAttribute('aria-label','Не удалось проверить урок. Повторить загрузку');
+      setLabel('Повторить загрузку');
+    } finally {
+      link.removeAttribute('aria-busy');
+    }
   }
   function classroomLink(path, student) {
     const url = new URL(path, location.href);

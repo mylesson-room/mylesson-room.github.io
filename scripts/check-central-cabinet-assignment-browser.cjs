@@ -85,6 +85,39 @@ const server=http.createServer((req,res)=>{
     assert.equal(shown.homework,initialRow.homework_path,course);
     assert.equal(shown.homeworkTitle,initialRow.homework_title||'',course);
     assert.equal(await page.evaluate(()=>localStorage.getItem('central-assignment-preserved')),'unchanged');
+    if (['general-english-b1','feed-b2','first-sales','pharma','ielts-reading'].includes(file)) {
+      const layout=await page.evaluate(()=>{
+        const homework=document.querySelector('#assignment');
+        const enter=document.querySelector('.michael-enter');
+        return {
+          homeworkPosition:getComputedStyle(homework).position,
+          homeworkTag:homework.tagName,
+          homeworkDisabled:homework.getAttribute('aria-disabled'),
+          enterBottom:enter.getBoundingClientRect().bottom,
+          viewportHeight:innerHeight,
+          visibleServiceBar:[...document.querySelectorAll('.gostudy-cloud-bar')].some(el=>el.getClientRects().length>0)
+        };
+      });
+      assert.equal(layout.homeworkPosition,'absolute',course+': old homework block displaced the lesson card');
+      assert.equal(layout.homeworkTag,'DIV',course+': missing homework must not be a link');
+      assert.equal(layout.homeworkDisabled,'true',course+': missing homework is not identified as unavailable');
+      assert.ok(layout.enterBottom<=layout.viewportHeight,course+': classroom CTA below the first mobile screen');
+      assert.equal(layout.visibleServiceBar,false,course+': legacy synchronization UI leaked into cabinet');
+    }
+    if (['general-english-b1','business-ai','feed-b2','first-sales','pharma','ielts-reading'].includes(file)) {
+      await page.waitForFunction(expected=>document.querySelector('.lesson-card-link')?.dataset.coverLesson===expected,settings.lesson);
+      const coverLoads=await page.locator('.lesson-card-link').evaluate(lesson=>{
+        const property=lesson.style.getPropertyValue('--fluenvia-lesson-cover');
+        if(!property.startsWith('url('))return false;
+        const image=new Image();
+        return new Promise(resolve=>{
+          image.onload=()=>resolve(image.naturalWidth>0);
+          image.onerror=()=>resolve(false);
+          image.src=JSON.parse(property.slice(4,-1));
+        });
+      });
+      assert.equal(coverLoads,true,course+': lesson cover did not load');
+    }
     if(file==='finance-b1'){
      const result=await page.evaluate(async row=>{
       const reader=window.FluenviaAssignmentReader,view=window.FluenviaAssignmentView;

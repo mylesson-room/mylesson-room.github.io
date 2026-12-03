@@ -49,3 +49,54 @@ assert.equal(data.preserve,'cloud','Progress must continue in existing cloud sto
 
 assert.ok(homework.html.includes('assets/gostudy-vimbox-workbook.js'));
 console.log('Positive Thinking A2+: 50 min, 7 steps, 29 checkable items, video, 15-min homework; old storage intact.');
+
+// Test the cabinet's signed-in assignment selection with synthetic outcomes.
+const vm=require('node:vm');
+const mount=sync.slice(sync.indexOf('  async function mountAssignedTravelPlan()'),sync.indexOf('  function classroomLink('));
+assert.ok(mount.includes('mountAssignedTravelPlan'));
+const student='fixture-student';
+const travelPlanLesson={title:'A Change of Plan',lesson:'travel-a2-change-of-plan.html',homework:'travel-a2-change-of-plan-homework.html',homeworkTitle:'A Rainy Sunday'};
+async function route({rpc,room,homework=true}) {
+ const handlers=new Map(),attrs=new Map(),label={nodeType:3,textContent:'Войти в класс'};
+ let patch, reloads=0, roomReads=0, pendingClick=false;
+ const link={
+  querySelector:()=>({lastChild:label}),
+  addEventListener:(name,fn)=>handlers.set(name,fn),
+  removeEventListener:(name,fn)=>{if(handlers.get(name)===fn)handlers.delete(name);},
+  setAttribute:(key,value)=>attrs.set(key,value),
+  removeAttribute:key=>attrs.delete(key)
+ };
+ const context=vm.createContext({URLSearchParams,travelPlanLesson,session:{user:{id:student}},token:async()=>'mock',
+  location:{reload:()=>reloads++},
+  document:{querySelector:selector=>selector==='.lesson-card-link'?link:homework?{}:null},
+  window:{FluenviaAssignmentReader:{read:async()=>{if(rpc==='unavailable')throw Error('offline');return rpc;}},
+   FluenviaAssignmentView:{apply:value=>{patch=value;}}},
+  request:async(path,options,token)=>{
+   roomReads++;assert.match(path,/student_id=eq.fixture-student/);assert.equal(token,'mock');return room;
+  }
+ });
+ const work=vm.runInContext(mount+'\nmountAssignedTravelPlan()',context);
+ handlers.get('click')?.({preventDefault:()=>{pendingClick=true;}});
+ assert.equal(pendingClick,true,'Lesson must not open before assignment resolves');
+ await work;
+ assert.ok(!attrs.has('aria-busy'));
+ handlers.get('click')?.({preventDefault:()=>{}});
+ return {patch,roomReads,reloads,label:label.textContent};
+}
+(async()=>{
+ const confirmed={student_id:student,lesson_path:travelPlanLesson.lesson};
+ const own=await route({rpc:confirmed,room:{ok:true,data:[]},homework:false});
+ assert.equal(own.patch.lesson,travelPlanLesson.lesson);
+ assert.ok(!Object.hasOwn(own.patch,'homework'),'Do not replace independently assigned homework');
+ assert.equal(own.roomReads,0);
+ const fallback=await route({rpc:'unavailable',room:{ok:true,data:[confirmed]}});
+ assert.equal(fallback.patch.homework,travelPlanLesson.homework);
+ assert.equal(fallback.label,'Войти в класс');
+ const other=await route({rpc:null,room:{ok:true,data:[{...confirmed,student_id:'other'}]}});
+ assert.equal(other.patch,undefined,'Do not open another student’s room');
+ const outage=await route({rpc:'unavailable',room:{ok:false}});
+ assert.equal(outage.patch,undefined);
+ assert.equal(outage.reloads,1);
+ assert.equal(outage.label,'Повторить загрузку');
+ console.log('Travel A2: pending click, authorized assignment, scoped fallback, independent homework and outage verified.');
+})().catch(error=>{console.error(error);process.exitCode=1;});
