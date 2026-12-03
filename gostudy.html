@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f8f7f9">
-<meta name="description" content="Попробуйте урок английского в Fluenvia и пройдите короткий тест из 15 вопросов.">
-<title>Fluenvia · Английский в живых ситуациях</title>
+<meta name="description" content="Fluenvia — школа английского онлайн: уроки с преподавателем, интерактивные задания и тренировки слов. Попробуйте задание и проверьте свой уровень.">
+<title>Fluenvia · Школа английского онлайн</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
@@ -55,29 +55,59 @@ body{background:radial-gradient(ellipse at 7% 2%,#e9efff 0,transparent 29rem),ra
 .lesson-shot-label:hover{color:var(--ink)}
 @media(max-width:560px){.top nav{gap:6px;flex-wrap:wrap;justify-content:flex-end}.top nav .button{padding:8px 10px;font-size:12px}}</style>
 <link rel="stylesheet" href="assets/fluenvia-public-entry.css?v=1">
+<link rel="stylesheet" href="assets/fluenvia-landing.css?v=platform-showcase-1">
 </head>
 <body class="fluenvia-entry fluenvia-landing">
 <header class="entry-top" id="top"><div class="wrap top">
   <a class="entry-brand" href="#top"><img class="entry-mark" src="assets/fluenvia-wordmark.svg" alt="" width="36" height="36"><span>Fluenvia</span></a>
-  <nav aria-label="Разделы"><a href="#how">Как проходят уроки</a><a href="#formats">Форматы</a><a class="button" href="#test">Тест на уровень</a><a class="button primary" href="login.html">Войти в кабинет</a></nav>
+  <nav aria-label="Разделы"><a href="#platform">Возможности</a><a href="#how">Как проходят уроки</a><a href="#formats">Направления</a></nav>
+  <div class="top-actions"><a class="top-login" href="login.html">Войти</a><a class="button primary" href="#demo">Попробовать задание</a></div>
 </div></header>
 <main class="wrap">
-  <section class="hero" aria-labelledby="title">
-    <div>
-      <p class="eyebrow">Английский онлайн с преподавателем</p>
-      <h1 id="title">Английский для <span>живых ситуаций</span></h1>
-      <p class="lead">Разберите историю, потренируйте нужные фразы и сразу используйте их в разговоре. От первого заказа в кафе до собеседования на английском.</p>
-      <div class="buttons"><a class="button primary" href="#test">Узнать свой уровень →</a><a class="button" href="#how">Посмотреть, как проходит урок</a></div>
-      <p class="micro">15 вопросов · примерно 5–8 минут · без регистрации</p>
+  <section class="hero product-hero" aria-labelledby="title">
+    <div class="product-intro">
+      <p class="eyebrow">Школа английского онлайн</p>
+      <h1 id="title">Английский с преподавателем.<br> Всё в одном месте.</h1>
+      <p class="lead">Заходите на урок по видеосвязи, выполняйте задания прямо в классе и повторяйте новые слова в своём кабинете.</p>
+      <div class="buttons"><a class="button primary" href="#demo">Попробовать задание <svg width="17" height="17" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M9 6h9v9"/></svg></a></div>
     </div>
-<div class="visual" aria-hidden="true">
-      <div class="mock">
-        <div class="mockbar"><span class="entry-tag">Пример урока</span><span>Travel English</span></div>
-        <h2>At the station</h2><p>Как вежливо попросить о помощи?</p>
-        <div class="mockchoice">✓ Could you help me find my bag?</div>
-        <div class="mockchoice">Where you help me?</div>
+    <figure class="product-stage">
+      <div class="product-screen" aria-hidden="true">
+        <div class="product-screen-top"><span><img src="assets/fluenvia-wordmark.svg" alt="" width="27" height="27"> Fluenvia</span><span class="demo-avatar">А</span></div>
+        <div class="product-screen-body">
+          <small class="product-overline">Личный кабинет</small>
+          <p class="product-greeting">Hi, Alex!</p>
+          <div class="demo-dashboard">
+            <div class="demo-class">
+              <small>Travel English · B1</small>
+              <strong>At the station</strong>
+              <div><span>Войти в класс</span><span>Домашнее задание</span></div>
+            </div>
+            <div class="demo-dashboard-aside">
+              <div><span class="product-glyph">Aa</span><b>Тренировки слов</b><small>Карточки и задания на слух</small></div>
+              <div><span class="product-glyph">✦</span><b>Английский с ИИ</b><small>В разработке</small></div>
+            </div>
+          </div>
+        </div>
       </div>
-      <span class="float">✓ Ответ проверен</span>
+      <div class="product-lesson" aria-hidden="true">
+        <div class="product-lesson-head"><b>At the station</b><span>Домой</span></div>
+        <div class="product-lesson-grid">
+          <div class="product-call"><span>Войти в видеозвонок</span></div>
+          <div class="product-task"><small>Reading · 1</small><b>Lost property</b><p>Bring your ID when you come to collect an item.</p><div>✓ Удостоверение личности</div></div>
+        </div>
+        <div class="product-lesson-foot"><span>← Back</span><span>Continue →</span></div>
+      </div>
+      <figcaption>Кабинет ученика и урок Fluenvia · демонстрационные данные</figcaption>
+    </figure>
+  </section>
+  <section class="section product-features" id="platform" aria-labelledby="platform-title">
+    <header class="sectionhead"><p class="eyebrow">Возможности платформы</p><h2 id="platform-title">От урока до домашней практики</h2></header>
+    <div class="product-bento">
+      <article><span class="product-glyph" aria-hidden="true">▶</span><h3>Онлайн-класс</h3><p>Видео, чат и интерактивные задания в одном окне.</p></article>
+      <article><span class="product-glyph" aria-hidden="true">Aa</span><h3>Словарь и тренировки</h3><p>Сохраняйте слова с урока и повторяйте их на карточках и на слух.</p></article>
+      <article><span class="product-glyph" aria-hidden="true">✓</span><h3>Домашние задания</h3><p>Открывайте назначенную практику прямо из кабинета.</p></article>
+      <article><span class="product-glyph" aria-hidden="true">↗</span><h3>Кабинет преподавателя</h3><p>Список учеников, уроки и домашние задания под рукой.</p></article>
     </div>
   </section>
 
@@ -159,8 +189,12 @@ body{background:radial-gradient(ellipse at 7% 2%,#e9efff 0,transparent 29rem),ra
       </div>
     </div>
   </section>
+  <section class="product-final" aria-labelledby="final-title">
+    <div><p class="eyebrow">Ваш следующий шаг</p><h2 id="final-title">Попробуйте английский в Fluenvia</h2><p>Начните с короткого задания или войдите, если уже занимаетесь с нами.</p></div>
+    <div class="buttons"><a class="button primary" href="#demo">Попробовать задание</a><a class="button" href="login.html">Войти в кабинет</a></div>
+  </section>
 </main>
-<footer><div class="wrap">Fluenvia · Английский онлайн <a href="#top">↑ В начало</a></div></footer>
+<footer><div class="wrap"><a class="entry-brand" href="#top"><img class="entry-mark" src="assets/fluenvia-wordmark.svg" alt="" width="30" height="30"><span>Fluenvia</span></a><nav aria-label="Ссылки внизу страницы"><a href="#platform">Возможности</a><a href="#test">Тест на уровень</a><a href="login.html">Вход в кабинет</a></nav></div></footer>
 <script>
 'use strict';
 const questions = [

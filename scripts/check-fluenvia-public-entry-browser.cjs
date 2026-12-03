@@ -28,7 +28,7 @@ const server = createServer(async (req, res) => {
   let browser;
   try {
     browser = await chromium.launch({executablePath:process.env.GOSTUDY_CHROME});
-    for (const viewport of [{width:1365,height:900},{width:781,height:900},{width:375,height:812}]) {
+    for (const viewport of [{width:1365,height:900},{width:781,height:900},{width:375,height:812},{width:320,height:700}]) {
       const page = await browser.newPage({viewport,hasTouch:viewport.width < 600});
       const errors = [];
       const auth = [];
@@ -58,13 +58,13 @@ const server = createServer(async (req, res) => {
       const verifyPalette = async () => {
         assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(248, 247, 249)');
         assert.equal(await page.locator('html').evaluate(el => el.scrollWidth <= innerWidth), true, 'no horizontal page overflow');
-        await page.locator('.entry-mark').evaluate(el => el.decode());
+        await page.locator('.entry-mark').first().evaluate(el => el.decode());
       };
       await verifyPalette();
       assert.match(await page.locator('#unified-login button[type=submit]').evaluate(el => getComputedStyle(el).backgroundImage), /rgb\(17, 24, 39\)/);
       const columns = await page.locator(".login-shell").evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").map(parseFloat));
       assert.equal(columns.length, viewport.width > 780 ? 2 : 1);
-      assert.ok(columns[0] > (viewport.width > 1100 ? 450 : 300), "login card has room for its content");
+      assert.ok(columns[0] > (viewport.width > 1100 ? 450 : Math.min(300, viewport.width - 32)), "login card has room for its content");
       assert.equal(await page.locator("#unified-title").evaluate(el => {
         const range = document.createRange();
         range.selectNodeContents(el);
@@ -83,6 +83,18 @@ const server = createServer(async (req, res) => {
       await page.waitForURL('**/gostudy.html');
       assert.match(await page.title(), /^Fluenvia/);
       await verifyPalette();
+      assert.match(await page.locator('h1').textContent(), /Английский с преподавателем/);
+      assert.equal(await page.locator('.product-screen').isVisible(), true);
+      assert.equal(await page.locator('.product-lesson').isVisible(), true);
+      assert.equal(await page.locator('.product-bento article').count(), 4);
+      const hero = page.locator('.product-hero');
+      const heroButton = hero.getByRole('link', {name:'Попробовать задание'});
+      await heroButton.click();
+      await page.waitForURL('**/gostudy.html#demo');
+      if (process.env.FLUENVIA_LANDING_SCREENSHOTS) {
+        await page.goto(origin + '/gostudy.html');
+        await page.screenshot({path:'/tmp/fluenvia-landing-' + viewport.width + '.png'});
+      }
       await page.locator('[data-demo="practice"]').click();
       await page.locator('#practice [data-answer="true"]').click();
       assert.equal(await page.locator('#practice .feedback').getAttribute('data-correct'), 'true');
@@ -91,7 +103,7 @@ const server = createServer(async (req, res) => {
       await page.locator('#choices input').first().check();
       await page.locator('#forward').click();
       assert.match(await page.locator('#position').textContent(), /2\s*\/\s*15|2.*15/);
-      await page.getByRole('link', {name:'Войти в кабинет'}).first().click();
+      await page.locator('.top-login').click();
       await page.waitForURL('**/login.html');
       await page.locator('#unified-login').waitFor();
       assert.deepEqual(errors, []);
