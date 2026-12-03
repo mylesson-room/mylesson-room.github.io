@@ -30,7 +30,7 @@ const fakeExternalApi = `
       window.__lastJitsiOptions = { interfaceConfigOverwrite: options.interfaceConfigOverwrite, configOverwrite: options.configOverwrite };
       window.__jitsiCommands = [];
       this.audioMuted = true;
-      this.videoMuted = !!options.configOverwrite.startWithVideoMuted;
+      this.videoMuted = false;
       this.events = {};
       this.iframe = document.createElement('iframe');
       this.iframe.src = 'about:blank';
@@ -156,16 +156,9 @@ async function exercise(browser, origin, opts) {
       await page.goto(origin+'/student-business-ai-finance.html');
       await page.locator('.lesson-card-link').click();
       await page.waitForURL('**/business-ai-finance-b2-02.html');
-      await page.waitForFunction(() => document.querySelector('.video-state')?.textContent === 'Вы в видеозвонке');
-      const options=await page.evaluate(() => window.__lastJitsiOptions.configOverwrite);
-      assert.equal(options.prejoinConfig.enabled,false);
-      assert.equal(options.prejoinPageEnabled,false);
-      assert.equal(options.startWithVideoMuted,true);
-      assert.equal(options.startWithAudioMuted,true);
-      assert.equal(await page.evaluate(() => sessionStorage.getItem('fluenvia-class-join-v1')),null);
-      await page.reload();
       await page.locator('.jaas-connect').waitFor({state:'visible'});
-      assert.equal(await page.locator('.jaas-frame').count(),0,'Reload does not start the call again');
+      assert.equal(await page.locator('.jaas-frame').count(),0,'Opening the class does not start a call');
+      assert.equal(await page.evaluate(() => window.__jitsiStarts || 0),0);
       return;
     }
     const header=page.locator('header').first();
@@ -217,6 +210,8 @@ async function exercise(browser, origin, opts) {
       }
       await page.waitForFunction(() => document.querySelector('.video-state')?.textContent === 'Вы в видеозвонке',{timeout:6500});
       assert.equal(await page.evaluate(() => window.__lastJitsiRoom),appId+'/'+roomName);
+      assert.equal(await page.evaluate(() => window.__lastJitsiOptions.configOverwrite.prejoinConfig.enabled),false,'Manual video click skips the Jitsi setup screen');
+
       assert.equal(await page.evaluate(() => window.__lastJitsiOptions.interfaceConfigOverwrite.TILE_VIEW_MAX_COLUMNS),1,'Participants must stack vertically in Jitsi tile view');
       await page.waitForFunction(() => window.__jitsiCommands.includes('setTileView'));
       const microphone = page.locator('#lessonVideo .jaas-mic');

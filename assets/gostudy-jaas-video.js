@@ -10,17 +10,6 @@
   if (!workspace || !placeholder || !actions || !state) return;
   const oneClickPilot = location.pathname === '/business-ai-finance-b2-02.html';
   if (oneClickPilot) workspace.classList.add('jaas-direct-entry');
-  let cabinetJoinPending = false;
-  if (oneClickPilot) {
-    try {
-      const key = 'fluenvia-class-join-v1';
-      const intent = JSON.parse(sessionStorage.getItem(key) || 'null');
-      sessionStorage.removeItem(key);
-      const age = Date.now() - intent?.at;
-      cabinetJoinPending = intent?.path === location.pathname && age >= 0 && age < 30000 &&
-        !new URLSearchParams(location.search).has('classStudent');
-    } catch { /* Do not start a call from an unverified intent. */ }
-  }
   const BASE = 'https://kawfqlohguwvmmplvrny.supabase.co';
   const ANON_KEY = 'sb_publishable_aAZxKwYpLcIXAjCiN5lBSg_qdFxvYwL';
   const b1Stories = document.body?.dataset?.jaasScope === 'b1-stories';
@@ -123,7 +112,6 @@
   let busy = false;
   let meeting = false;
   let joinTimer = null;
-  let autoJoinMuted = false;
   let scriptPromise = null;
   let compact = true;
   let audioMuted = true; // mirrors startWithAudioMuted until Jitsi emits actual status
@@ -468,11 +456,8 @@
     const room = rooms[0];
     return room.student_id === userId ? null : room.student_id;
   }
-  async function join(fromCabinet = false) {
+  async function join() {
     if (busy || api) return;
-    cabinetJoinPending = false;
-    autoJoinMuted = fromCabinet;
-    videoMuted = autoJoinMuted;
     busy = true;
     sync();
     status('Проверяем доступ к видеокомнате…');
@@ -482,7 +467,6 @@
         throw Error('Войдите в аккаунт GoStudy для видеозвонка.');
       const token = await auth.token();
       const studentId = await resolveStudentId(auth, token);
-      if (fromCabinet && studentId) throw Error('Откройте видеосвязь из выбранной комнаты преподавателя.');
       const controller = typeof AbortController === 'function' ? new AbortController() : null;
       const timeout = controller ? setTimeout(() => controller.abort(), 15000) : null;
       const response = await fetch(endpoint, {
@@ -526,7 +510,6 @@
           ...(oneClickPilot ? {
             prejoinPageEnabled: false,
             prejoinConfig: { enabled: false },
-            startWithVideoMuted: autoJoinMuted,
           } : { prejoinPageEnabled: true }),
           // Fluenvia renders the call controls below the iframe.
           toolbarButtons: [],
@@ -677,18 +660,10 @@
       else if (frame.requestFullscreen) await frame.requestFullscreen();
     } catch { status('Полноэкранный режим не поддерживается.'); }
   });
-  function tryCabinetJoin() {
-    if (cabinetJoinPending && hasSession() && !busy && !api) void join(true);
-  }
-  document.addEventListener('finance-ready', () => {
-    if (!api && !busy) status('Можно включить видео');
-    sync();
-    tryCabinetJoin();
-  });
+  document.addEventListener('finance-ready', () => { if (!api && !busy) status('Можно включить видео'); sync(); });
   document.addEventListener('finance-connect', sync);
   document.addEventListener('gostudy-private-signed-out', end);
   window.addEventListener('pagehide', end);
   updateMedia();
   sync();
-  tryCabinetJoin();
 })();
