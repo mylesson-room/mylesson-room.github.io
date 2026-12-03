@@ -5,6 +5,7 @@
 (() => {
   'use strict';
   const covers=Object.freeze({
+    'irina-hotel-a2-06.html': 'assets/irina-hotel-stay-cover.svg',
     'alla-apartment-a2-02.html': 'assets/alla-apartment-a2-cover.svg',
     'business-ai-finance-b2-02.html': 'assets/fluenvia-michael-finance.jpg',
     // NEW is a visual variant of the same lesson, not a different topic.

@@ -1,0 +1,9 @@
+/* Content styling for Irina's hotel lesson; all behaviour uses shared components. */
+body[data-lesson-slug="irina-hotel-a2-06"] .hero::before{content:"TRAVEL ENGLISH · A2+ · 60 MIN";display:block;margin-bottom:12px;font-size:14px;font-weight:750;letter-spacing:.06em;color:#176e83}
+body[data-lesson-slug="irina-hotel-a2-06"] .unified-cover{width:100%;max-height:300px;object-fit:cover;border-radius:18px;margin-bottom:22px}
+body[data-lesson-slug="irina-hotel-a2-06"] .material-card{border:1px solid #dce9f2;border-radius:16px;background:#f4f9fc;padding:18px}
+body[data-lesson-slug="irina-hotel-a2-06"] .material-card p{font-size:16px;line-height:1.65}
+body[data-lesson-slug="irina-hotel-a2-06"] .article{font-size:17px;line-height:1.8}
+body[data-lesson-slug="irina-hotel-a2-06"] audio{display:block;width:100%;margin:16px 0}
+body[data-lesson-slug="irina-hotel-a2-06"] .unified-vocabulary-actions{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}
+body[data-lesson-slug="irina-hotel-a2-06"] .unified-vocabulary-actions button{font:inherit;font-size:16px;padding:10px 14px;border:1px solid #c6dce6;border-radius:12px;color:#145b73;background:#f5fbff;cursor:pointer}

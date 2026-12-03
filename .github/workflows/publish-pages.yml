@@ -76,6 +76,11 @@ jobs:
           node scripts/check-sports-b2.cjs
       - name: Check Irina A2+ lesson quality and legacy-data safety
         run: node scripts/check-irina-a2-travel.cjs
+      - name: Test Irina hotel private lesson and collaboration
+        run: |
+          GOSTUDY_CHROME="$(command -v google-chrome)"
+          export GOSTUDY_CHROME
+          node scripts/check-irina-hotel-browser.cjs
       - name: Test Irina protected JaaS video (teacher, student, mobile)
         run: |
           GOSTUDY_CHROME="$(command -v google-chrome)"
