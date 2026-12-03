@@ -100,7 +100,8 @@ const server = http.createServer((req,res)=>{
       localStorage.getItem(studentKey), sessionStorage.getItem(sessionKey),
       !!localStorage.getItem(teacherKey), localStorage.getItem(progressKey)
      ],{studentKey,teacherKey,sessionKey,progressKey}),[null,null,true,'preserve-local-work']);
-     await mirror.waitForFunction(key=>sessionStorage.getItem(key)===null,sessionKey);
+     await mirror.waitForURL('**/login.html?entry=student-signout');
+     assert.equal(await mirror.evaluate(key=>sessionStorage.getItem(key),sessionKey),null);
      assert.deepEqual(errors,[]);
      console.log('PASS '+cabinet+' at '+width+'px');
     }finally{await ctx.close();}

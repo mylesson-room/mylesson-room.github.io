@@ -225,7 +225,8 @@
     if (json(event.oldValue)?.user?.id !== session?.user?.id) return;
     storeTabSession(null);
     session = null;
-    location.reload();
+    if (currentPage.startsWith('student-') && !teacherContext) location.replace('login.html?entry=student-signout');
+    else location.reload();
   });
   function signOutStudent() {
     if (!session || teacherContext) return;
