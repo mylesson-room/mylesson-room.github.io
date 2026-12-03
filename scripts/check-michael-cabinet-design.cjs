@@ -108,12 +108,14 @@ const server=http.createServer((req,res)=>{
    await page.waitForFunction(()=>!document.querySelector('.lesson-card-link').dataset.coverLesson);
    assert.ok(!(await page.locator('.lesson-card-link').evaluate(el=>getComputedStyle(el).backgroundImage)).includes('url('));
   }
-  // Shared renderer must produce byte-identical DOM for a cabinet that has not opted in.
+  // The shared v2 design must also render for a cabinet outside the original pilot.
   await page.goto(base+'/student-finance-b1.html');
   await page.locator('main').waitFor();
-  assert.equal(await page.locator('.michael-approved,.fluenvia-cabinet-v2').count(),0);
-  assert.equal(await page.locator('link[href*="fluenvia-michael-cabinet"]').count(),0);
-  // The common presentation contract is also available without the v2 design.
+  assert.equal(await page.locator('body.fluenvia-cabinet-v2').count(),1);
+  assert.equal(await page.locator('body.michael-approved').count(),0);
+  assert.equal(await page.locator('link[href*="fluenvia-michael-cabinet"]').count(),1);
+  assert.equal(await page.locator('.lesson-card-link .michael-enter').textContent(),'Войти в класс');
+  // Lesson and homework updates must still work in the shared design.
   // Apply test-only patches synchronously, then restore the original assignment.
   const contract=await page.evaluate(()=>{
    const view=window.FluenviaAssignmentView;
