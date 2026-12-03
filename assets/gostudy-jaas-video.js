@@ -8,20 +8,18 @@
   const actions = workspace?.querySelector('.video-actions');
   const state = workspace?.querySelector('.video-state');
   if (!workspace || !placeholder || !actions || !state) return;
-  const BASE = 'https://kawfqlohguwvmmplvrny.supabase.co';
-  const ANON_KEY = 'sb_publishable_aAZxKwYpLcIXAjCiN5lBSg_qdFxvYwL';
   const b1Stories = document.body?.dataset?.jaasScope === 'b1-stories';
   const countryHouse = document.body?.dataset?.jaasScope === 'country-house';
   const swedenA2 = document.body?.dataset?.jaasScope === 'sweden-a2';
   const artB1 = document.body?.dataset?.jaasScope === 'art-b1';
   const ieltsReading = document.body?.dataset?.jaasScope === 'ielts-reading';
   const classroom = document.body?.dataset?.jaasScope === 'classroom';
-  const endpoint = BASE + (classroom ? '/functions/v1/gostudy-jaas-classroom-token' :
+  const endpoint = classroom ? '/functions/v1/gostudy-jaas-classroom-token' :
     b1Stories ? '/functions/v1/gostudy-jaas-b1-token' :
     countryHouse ? '/functions/v1/gostudy-jaas-country-house-token' :
     swedenA2 ? '/functions/v1/gostudy-jaas-sweden-token' :
     artB1 ? '/functions/v1/gostudy-jaas-art-b1-token' :
-    ieltsReading ? '/functions/v1/gostudy-jaas-ielts-token' : '/functions/v1/gostudy-jaas-token');
+    ieltsReading ? '/functions/v1/gostudy-jaas-ielts-token' : '/functions/v1/gostudy-jaas-token';
   const appIdFormat = /^vpaas-magic-cookie-[A-Za-z0-9-]+$/;
   const roomFormat = classroom ? /^gostudy-classroom-[a-z][a-z0-9-]{1,48}-[0-9a-f]{32}$/ :
     b1Stories ? /^gostudy-b1-stories-[0-9a-f]{32}$/ :
@@ -465,22 +463,15 @@
         throw Error('Войдите в аккаунт GoStudy для видеозвонка.');
       const token = await auth.token();
       const studentId = await resolveStudentId(auth, token);
-      const response = await fetch(endpoint, {
+      const response = await auth.request(endpoint, {
         method: 'POST',
-        cache: 'no-store',
-        headers: {
-          apikey: ANON_KEY,
-          Authorization: 'Bearer ' + token,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(classroom ? {
+        body: classroom ? {
           studentId,
           course: window.GoStudyLesson?.privateRoom?.course || document.body.dataset.classroomCourse,
           lessonPath: window.GoStudyLesson?.privateRoom?.lesson || document.body.dataset.classroomLesson,
-        } : { studentId }),
-        signal: AbortSignal.timeout(15000),
-      });
-      const data = await response.json().catch(() => ({}));
+        } : { studentId },
+      }, token);
+      const data = response.data || {};
       if (!response.ok) throw Error(data.error || 'Нет доступа к видеокомнате.');
       if (!appIdFormat.test(data.appId) || !roomFormat.test(data.room) || typeof data.jwt !== 'string')
         throw Error('Неверный ответ сервиса видео.');
