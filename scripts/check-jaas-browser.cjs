@@ -152,11 +152,13 @@ async function exercise(browser, origin, opts) {
     assert.equal(await page.locator('#lessonVideo a[href*="telemost.yandex.ru"]').count(),0,'Michael video UI still contains Telemost');
     const panel = page.locator('#lessonVideo .video-preview');
     const cards = panel.locator('.jaas-person-tile');
-    assert.equal(await cards.count(),2,'Reference video panel must show exactly two stacked cards');
+    assert.equal(await cards.count(),2,'Video preview must show both participants');
     assert.deepEqual(await cards.locator('.jaas-person-label').allTextContents(),['Преподаватель','Ученик']);
-    assert.equal(await panel.evaluate(el=>getComputedStyle(el).flexDirection),'column','Teacher and student must stack vertically');
-    assert.equal(await cards.nth(0).evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(36, 54, 76)','Teacher tile color incorrect');
-    assert.equal(await cards.nth(1).evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(48, 79, 106)','Student tile color incorrect');
+    assert.match(await panel.evaluate(el=>getComputedStyle(el).backgroundImage), /rgb\(46, 55, 73\).*rgb\(17, 24, 39\)/);
+    const primaryTile = await cards.nth(0).boundingBox();
+    const studentTile = await cards.nth(1).boundingBox();
+    assert.ok(studentTile.width < primaryTile.width && studentTile.x + studentTile.width <= primaryTile.x + primaryTile.width,
+      'Student preview must fit inside the primary video tile');
     const dock = page.locator('#lessonVideo .jaas-control-bar');
     assert.equal(await dock.isVisible(),true,'Minimal controls must be visible before connecting');
     assert.equal(await dock.evaluate(el=>getComputedStyle(el).flexDirection),'row');
@@ -235,9 +237,10 @@ async function exercise(browser, origin, opts) {
         const beforeDrag = await floating.boundingBox();
         const x = rect.x + rect.width/2;
         const y = rect.y + rect.height/2;
-        await dragTo(x,y,x-180,y+150);
+        const horizontalTravel = Math.min(180, beforeDrag.x - 12);
+        await dragTo(x,y,x-horizontalTravel,y+150);
         const moved = await floating.boundingBox();
-        assert.ok(moved.x <= beforeDrag.x-170 && moved.y >= beforeDrag.y+140,'Drag from the video must move horizontally and vertically');
+        assert.ok(moved.x <= beforeDrag.x-horizontalTravel+10 && moved.y >= beforeDrag.y+140,'Drag from the video must move horizontally and vertically');
         assert.equal(await page.locator('.jaas-compact').count(),1,'Dragging must not expand the video');
         const grip = await page.locator('.jaas-mobile-grip').boundingBox();
         await dragTo(grip.x+grip.width/2,grip.y+grip.height/2,1,1);
@@ -270,6 +273,6 @@ async function exercise(browser, origin, opts) {
     await exercise(browser,origin,{mobile:false,fail:false});
     await exercise(browser,origin,{mobile:true,fail:false});
     await exercise(browser,origin,{mobile:false,fail:true});
-    console.log('JaaS design: two reference tiles, exact colors, three icon dock, desktop click/mobile tap, real Jitsi controls, persisted iframe PASS');
+    console.log('JaaS design: cabinet-colored preview, inset student tile, desktop click/mobile tap, Jitsi controls, persisted iframe PASS');
   } finally { await browser.close();server.close(); }
 })().catch(error => {console.error(error);server.close();process.exitCode=1;});
