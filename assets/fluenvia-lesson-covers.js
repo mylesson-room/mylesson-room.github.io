@@ -10,8 +10,16 @@
     // NEW is a visual variant of the same lesson, not a different topic.
     'business-ai-finance-b2-02-new.html': 'assets/fluenvia-michael-finance.jpg',
     'business-ai-finance-b2-03.html': 'assets/finance-b1-02-cover.jpg',
+    'business-ai-b2c1-03.html': 'assets/business-ai-bad-decision-cover.svg',
     // Verified existing lesson artwork. Reuse assets only for matching topics.
     'art-b1-06.html': 'assets/art-b1-06-mural-proposals.jpg',
+    'feed-b2-beyond-tourist-trail.html': 'assets/beyond-tourist-trail-cover.svg',
+    'positive-thinking-a2.html': 'assets/positive-thinking-cover.svg',
+    'travel-a2-change-of-plan.html': 'assets/travel-change-of-plan-cover.svg',
+    'ielts-reading-04.html': 'assets/ielts-after-dark-cover.svg',
+    'sweden-a2-02.html': 'assets/sweden-stockholm-first-day-cover.svg',
+    'sweden-a2-02-michael.html': 'assets/sweden-stockholm-first-day-cover.svg',
+    'sweden-a2-03.html': 'assets/sweden-stockholm-day-trip-cover.svg',
     'general-english-b1-stories-01.html': 'assets/gostudy-b1-would-you-live-here.svg',
     'general-english-b1-01.html': 'assets/gostudy-weekend-cinema.jpg',
     'country-house-travel-a2-05.html': 'assets/travel-lake-local.svg',
