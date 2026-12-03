@@ -17,6 +17,7 @@ body[data-fluenvia-homework] :is(.lesson-content>.hero,.shell .feed-hero,.shell 
 }
 body[data-fluenvia-homework] .lesson-content>.hero::after{display:none}
 body[data-fluenvia-homework] .lesson-content>.hero h1{color:var(--hw-ink)}
+body[data-fluenvia-homework] #lessonPages :is(.activity-head,.activity-icon),
 body[data-fluenvia-homework] .lesson-content :is(.activity-head,.activity-icon){
   color:var(--hw-ink);background:var(--hw-soft);border-color:var(--hw-line)
 }

@@ -95,8 +95,8 @@ async function pageFor(browser,base,{file,mobile=false,role='student',assigned='
        translator:!!document.querySelector('#selectionTranslate'),dictionary:!!document.querySelector('#openLessonDictionary')};
      });
      assert.ok(stats.width<=stats.viewport+2,name+' horizontal overflow');
-     assert.equal(stats.background,file==='sweden-a2-03.html'?'rgba(0, 0, 0, 0)':'rgb(255, 255, 255)',name+' Michael white sheet');
-     assert.equal(file==='sweden-a2-03.html'?stats.heading==='none':stats.heading.startsWith('linear-gradient(110deg'),true,name+' correct lesson/legacy homework heading');
+     assert.equal(stats.background,file==='sweden-a2-03.html'?'rgba(0, 0, 0, 0)':'rgb(248, 247, 249)',name+' correct lesson or Fluenvia homework background');
+     assert.equal(stats.heading,'none',name+' no legacy gradient on section heading');
      assert.ok(stats.chat&&stats.translator&&stats.dictionary,name+' chat/dictionary/translator markup');
      await page.locator('#openLessonDictionary').click();
      await page.locator('#lessonDictionary[open]').waitFor({state:'visible',timeout:4000});
@@ -127,6 +127,13 @@ async function pageFor(browser,base,{file,mobile=false,role='student',assigned='
      } else {
       assert.equal(await page.locator('#lessonVideo').isVisible(),false,'homework must hide video, chat and lesson sections');
       assert.equal(await page.locator('#lessonDivider').isVisible(),false,'homework must hide the sidebar divider');
+      const controls=page.locator('.fluenvia-homework-tools .fluenvia-homework-control');
+      assert.deepEqual((await controls.allTextContents()).map(text=>text.trim()),['Разделы','Словарь','Домой'],'compact homework header');
+      await controls.first().click();
+      const sections=page.locator('.fluenvia-homework-section-list');
+      await sections.waitFor({state:'visible'});
+      await sections.locator('button').first().click();
+      await sections.waitFor({state:'hidden'});
       assert.ok(await page.locator('.lesson').evaluate(lesson =>
        lesson.getBoundingClientRect().width >= Math.min(lesson.parentElement.clientWidth, 1040) - 1
       ),'homework exercises must use the available width');
