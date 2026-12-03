@@ -92,7 +92,7 @@
   cameraButton.type = 'button';
   cameraButton.className = 'jaas-camera';
   cameraButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="2.5" y="5.5" width="13.5" height="13" rx="3"/><path d="m16 9 5.5-3v12L16 15z"/></svg>';
-  const shareButton = document.body.dataset.fluenviaClassroom === 'michael' ? document.createElement('button') : null;
+  const shareButton = document.body.hasAttribute('data-fluenvia-classroom') ? document.createElement('button') : null;
   if (shareButton) {
     shareButton.type = 'button';
     shareButton.className = 'jaas-share';
