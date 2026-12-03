@@ -115,8 +115,12 @@ async function refresh(){
    if(!room)return;
   }
   const row=await window.FluenviaAssignmentReader.read(async path=>a.request(path,{},await a.token()),room.student_id,spec.profileCourse.replaceAll('_','-'));
-  if(!row||!Object.hasOwn(catalog,row.lesson_path))throw Error('Назначение не найдено.');
-  current=row.lesson_path;ready=true;mount();reflect();
+  const openingCabinet = studentPage && document.body.hasAttribute('data-cabinet-loading');
+  // A successful read with no override confirms the configured default.
+  const selectedPath = row?.lesson_path || (openingCabinet ? OLD : null);
+  if(!selectedPath||!Object.hasOwn(catalog,selectedPath))throw Error('Назначение не найдено.');
+  current=selectedPath;ready=true;mount();reflect();
+  if(openingCabinet)document.dispatchEvent(new Event('fluenvia-cabinet-assignment-ready'));
  }catch(error){if(status)status.textContent=error.message;else console.warn('Lesson selection:',error.message);}
 }
 const start=()=>{

@@ -11,8 +11,46 @@
 <link rel="stylesheet" href="assets/gostudy-v1-cabinet.css?v=1">
 <link rel="stylesheet" href="assets/gostudy-word-actions.css?v=1">
 <link rel="stylesheet" href="assets/fluenvia-michael-cabinet.css?v=profile-quiet-focus">
+<style>
+body[data-cabinet-loading] > :not(#cabinet-loading-screen){visibility:hidden}
+#cabinet-loading-screen{position:fixed;inset:0;z-index:1000;display:grid;place-content:center;justify-items:center;gap:12px;background:#f8f7f9;color:#0c1323;text-align:center;padding:20px;font-family:Manrope,Arial,sans-serif}
+#cabinet-loading-screen[hidden]{display:none}
+body > .classroom-access:has(> a[href=""]){display:none!important}
+#cabinet-loading-screen strong{font-size:clamp(24px,4vw,38px);line-height:1.2}
+#cabinet-loading-screen a{color:#2548bd}
+</style>
 </head>
-<body data-word-actions data-finance-live data-word-mastery>
+<body data-cabinet-loading data-word-actions data-finance-live data-word-mastery>
+<section id="cabinet-loading-screen" aria-live="polite">
+ <span aria-hidden="true">Fluenvia</span>
+ <strong id="cabinet-loading-title" lang="en">Getting ready…</strong>
+ <a id="cabinet-loading-action" hidden></a>
+</section>
+<script>
+(() => {
+  const screen = document.getElementById('cabinet-loading-screen');
+  const title = document.getElementById('cabinet-loading-title');
+  const action = document.getElementById('cabinet-loading-action');
+  const end = () => {
+    clearTimeout(timeout);
+    document.body.removeAttribute('data-cabinet-loading');
+    screen.hidden = true;
+  };
+  const fallback = () => {
+    const signedIn = Boolean(window.GoStudyFinanceAuth?.userId());
+    title.lang = 'ru';
+    title.textContent = signedIn ? 'Не удалось открыть кабинет.' : 'Войдите в Fluenvia';
+    action.href = signedIn ? location.href : 'login.html';
+    action.textContent = signedIn ? 'Повторить загрузку' : 'Войти';
+    action.hidden = false;
+  };
+  const timeout = setTimeout(fallback,12000);
+  document.addEventListener('fluenvia-cabinet-assignment-ready',end,{once:true});
+  document.addEventListener('DOMContentLoaded',()=>{
+    if (!window.GoStudyFinanceAuth?.userId()) {clearTimeout(timeout);fallback();}
+  },{once:true});
+})();
+</script>
 <script type="application/json" id="cabinet-settings">{"cabinet":"student-business-ai-finance.html","course":"AI in Finance · B2","title":"AI in Finance — Lesson 2","homework":"business-ai-finance-b2-02-homework.html","lesson":"business-ai-finance-b2-02.html","student":"Михаил","duration":"15–20 мин","schedule":"Суббота в 11:00 МСК","importWords":true,"design":"fluenvia-v2"}</script>
 <script src="assets/gostudy-word-actions.js?v=1"></script>
 <script src="assets/gostudy-v1-cabinet.js?v=fluenvia-v2-1"></script>
