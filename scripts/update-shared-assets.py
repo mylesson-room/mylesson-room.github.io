@@ -10,6 +10,27 @@ ASSET = re.compile(r'(assets/(?:gostudy-(?:[a-z-]+|v1-[a-z-]+)|business-ai-workb
 def digest(url):
     return hashlib.sha256((ROOT / url).read_bytes()).hexdigest()[:12]
 
+def lesson_entry_loading(path, html):
+    if any(key in path.stem for key in ('-homework', 'homework-')) or path.stem.startswith('student-'):
+        return html
+    if 'assets/gostudy-v1-lesson.css' not in html or not any(asset in html for asset in (
+        'gostudy-v1-lesson.js', 'gostudy-placement.js', 'gostudy-ielts-reading.js',
+        'gostudy-vietnam-a2.js', 'fluenvia-michael-light-loader.js',
+    )):
+        return html
+    if 'assets/gostudy-lesson-loading.js' not in html:
+        font = ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">\n'
+                if 'family=Manrope:' not in html else '')
+        html = html.replace('</head>', font + '<script src="assets/gostudy-lesson-loading.js"></script>\n</head>', 1)
+    html = html.replace(' data-lesson-loading-preview', '')
+    if path.name == 'business-ai-finance-b2-02-new.html' and 'data-lesson-script=' not in html:
+        html = html.replace('<body ', '<body data-lesson-script="assets/gostudy-v1-lesson.js" ', 1)
+    # These two pilot assets use the Fluenvia prefix, not the generic GoStudy hash filter.
+    if path.name in {'business-ai-finance-b2-02.html', 'business-ai-finance-b2-02-new.html'}:
+        pilot = re.compile(r"(assets/fluenvia-(?:classroom|michael-light-loader)\.(?:css|js))(?:\?v=[\w-]+)?(?=[\"'])")
+        html = pilot.sub(lambda match: f'{match[1]}?v={digest(match[1])}', html)
+    return html
+
 def classroom_controls(html):
     dictionary = any(name in html for name in (
         'gostudy-v1-lesson.js', 'gostudy-v1-workbook.js', 'gostudy-v1-vocabulary.js',
@@ -36,7 +57,7 @@ def classroom_controls(html):
 
 for path in sorted(ROOT.glob('*.html')):
     original = path.read_text()
-    html = classroom_controls(original)
+    html = lesson_entry_loading(path, classroom_controls(original))
     if 'id="cabinet-settings"' not in html and 'data-vocab-course=' not in html and 'data-finance-live' not in html and 'data-ielts-private-lesson' not in html and 'data-placement-' not in html and path.name not in {'login.html','gostudy-account.html','gostudy-teacher.html','gostudy-ui-kit.html'}:
         if html != original:
             path.write_text(ASSET.sub(lambda match: f'{match[1]}?v={digest(match[1])}', html))

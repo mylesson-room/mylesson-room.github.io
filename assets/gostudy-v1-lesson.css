@@ -489,10 +489,10 @@ body[data-homework-layout] :is(.lesson, .pager) {
 .unified-video iframe{display:block;width:100%;height:100%;border:0}
 
 /* Lesson loading screen */
-.lesson-loading-active > :not(.classroom-access) {
+.lesson-loading-active > :not(.lesson-loading-screen) {
   visibility: hidden;
 }
-.classroom-access.lesson-loading-screen:not([hidden]) {
+body.lesson-loading-active > :is(.lesson-loading-screen,#placement-loading,#gostudyLessonLoad,#vietnam-loading,#lightLessonLoading).lesson-loading-screen:not([hidden]) {
   position: fixed;
   inset: 0;
   z-index: 1000;
@@ -504,24 +504,24 @@ body[data-homework-layout] :is(.lesson, .pager) {
   max-width: none;
   margin: 0;
   padding: 0 20px 5vh;
-  background: #f8faff;
-  color: #18273f;
+  background: #f8f7f9;
+  color: #0c1323;
 }
 .lesson-loading-brand {
   position: absolute;
   top: 18px;
   left: clamp(18px, 3vw, 32px);
-  font: 24px/1 'Instrument Serif', Georgia, serif;
+  font: 24px/1 Manrope, Arial, sans-serif;
 }
 .lesson-loading-title {
-  font: italic 40px/1.15 'Instrument Serif', Georgia, serif;
+  font: 40px/1.15 Manrope, Arial, sans-serif;
 }
 .lesson-loading-track {
   width: 90px;
   height: 3px;
   overflow: hidden;
   border-radius: 999px;
-  background: #d8e4fa;
+  background: #e5e4ea;
 }
 .lesson-loading-track::before {
   content: '';
@@ -529,7 +529,7 @@ body[data-homework-layout] :is(.lesson, .pager) {
   width: 30%;
   height: 100%;
   border-radius: inherit;
-  background: #377ff5;
+  background: #2548bd;
   animation: lesson-loading-sweep 1.25s ease-in-out infinite alternate;
 }
 @keyframes lesson-loading-sweep {

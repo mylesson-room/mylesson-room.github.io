@@ -47,30 +47,9 @@
 
 `;
   document.body.insertAdjacentHTML('afterbegin',template.replaceAll('%%CABINET%%',lesson.cabinet));
-  if (document.body.hasAttribute('data-lesson-loading-preview')) {
-    const accessStatus = document.querySelector('.classroom-access');
-    accessStatus.innerHTML = `
-      <span class="lesson-loading-brand" aria-hidden="true">Fluenvia</span>
-      <span class="lesson-loading-title" lang="en">Getting ready…</span>
-      <span class="lesson-loading-track" aria-hidden="true"></span>`;
-    accessStatus.classList.add('lesson-loading-screen');
-    document.body.classList.add('lesson-loading-active');
-
-    const finishLoading = () => {
-      clearTimeout(timeout);
-      observer.disconnect();
-      accessStatus.classList.remove('lesson-loading-screen');
-      document.body.classList.remove('lesson-loading-active');
-    };
-    const observer = new MutationObserver(finishLoading);
-    observer.observe(accessStatus, {childList:true, attributes:true, attributeFilter:['hidden']});
-    const timeout = setTimeout(() => {
-      const retry = document.createElement('a');
-      retry.href = location.href;
-      retry.textContent = 'Попробовать снова';
-      accessStatus.replaceChildren('Не удалось завершить загрузку урока. ', retry);
-      finishLoading();
-    }, 12000);
+  // Private loaders already cover fetch and rendering; don't show a second screen.
+  if (document.body.hasAttribute('data-finance-live') && !document.querySelector('.lesson-loading-screen')) {
+    window.FluenviaLessonLoading?.show(document.querySelector('.classroom-access'));
   }
   document.querySelector('.hero h1').textContent = lesson.hero || lesson.title;
   document.querySelector('.footer').textContent = lesson.footer || '';
@@ -136,23 +115,44 @@
   function bindDivider() {
     const lessonDivider = document.querySelector('#lessonDivider');
     const layout = document.querySelector('.layout');
+    const docked = lessonDivider.hasAttribute('data-fluenvia-docked');
+    const min = docked ? Number(lessonDivider.getAttribute('aria-valuemin')) : 22;
+    const max = docked ? Number(lessonDivider.getAttribute('aria-valuemax')) : 55;
     function changeVideoWidth(percent) {
-      const width = Math.max(22, Math.min(55, percent));
+      const width = Math.max(min, Math.min(max, percent));
       layout.style.setProperty("--video-width", width + "%");
       lessonDivider.setAttribute("aria-valuenow", String(Math.round(width)));
+      if (docked) lessonDivider.setAttribute("aria-valuetext", Math.round(width) + " % ширины рабочей области");
     }
+    let drag;
     lessonDivider.addEventListener("pointerdown", event => {
-      if (event.button !== 0) return;
+      if (event.button !== 0 || (docked && !event.isPrimary)) return;
+      if (docked) {
+        const sidebar = document.querySelector('#lessonVideo').getBoundingClientRect();
+        const exercise = layout.querySelector('.lesson').getBoundingClientRect();
+        drag = {pointerX: event.clientX, startWidth: sidebar.width, workingWidth: exercise.right - sidebar.left};
+      }
       lessonDivider.setPointerCapture(event.pointerId);
       layout.classList.add("is-resizing");
     });
     lessonDivider.addEventListener("pointermove", event => {
       if (!lessonDivider.hasPointerCapture(event.pointerId)) return;
-      const area = layout.getBoundingClientRect();
-      changeVideoWidth((event.clientX - area.left) / area.width * 100);
+      if (drag) changeVideoWidth((drag.startWidth + event.clientX - drag.pointerX) / drag.workingWidth * 100);
+      else {
+        const area = layout.getBoundingClientRect();
+        changeVideoWidth((event.clientX - area.left) / area.width * 100);
+      }
     });
-    lessonDivider.addEventListener("lostpointercapture", () => layout.classList.remove("is-resizing"));
+    lessonDivider.addEventListener("lostpointercapture", () => {
+      drag = null;
+      layout.classList.remove("is-resizing");
+    });
     lessonDivider.addEventListener("keydown", event => {
+      if (docked && (event.key === 'Home' || event.key === 'End')) {
+        event.preventDefault();
+        changeVideoWidth(event.key === 'Home' ? min : max);
+        return;
+      }
       const step = {ArrowLeft: -2, ArrowRight: 2}[event.key];
       if (!step) return;
       event.preventDefault();

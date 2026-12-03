@@ -211,48 +211,34 @@ async function exercise(browser, origin, opts) {
       assert.equal(await page.evaluate(() => window.__savedJitsiIframe === document.querySelector('.jaas-frame iframe')),true,'Video iframe replaced when moving to next exercise');
       assert.equal(await page.evaluate(() => window.__jitsiStarts),before,'Video call restarted on page change');
       assert.equal(await page.evaluate(() => window.__jitsiDisposed || 0),0,'Video disposed on exercise navigation');
+      const call = page.locator('.video-workspace.jaas-on-call');
       if (mobile) {
-        assert.equal(await page.locator('.jaas-compact').count(),1,'Mobile floating player not compact');
+        assert.equal(await page.locator('.jaas-compact').count(),1,'Phone starts with compact video within the layout');
         assert.equal(await page.locator('.jaas-frame').isVisible(),true,'Video hidden on mobile');
-        const floating = page.locator('.video-workspace.jaas-on-call');
-        assert.ok((await floating.boundingBox()).height <= 844/4,'Compact player exceeds one quarter of the screen');
+        const compact = await page.locator('.jaas-frame').boundingBox();
+        assert.ok(compact.height <= 844/4,'Compact media frame exceeds one quarter of the screen');
+        assert.notEqual(await call.evaluate(el=>getComputedStyle(el).position),'fixed','Video must stay docked on mobile');
+        const task = await page.locator('.lesson').boundingBox();
+        const docked = await call.boundingBox();
+        assert.ok(docked.y + docked.height <= task.y,'In-call video must not cover the exercise');
         assert.equal(await page.evaluate(() => window.__jitsiPinned),'their-video');
         await page.getByRole('button',{name:'Показать обоих участников'}).tap();
         assert.equal(await page.locator('.jaas-compact').count(),0,'Mobile should be able to expand without reconnecting');
-        assert.ok(Math.abs((await floating.boundingBox()).height-844/2)<=3);
+        assert.ok((await page.locator('.jaas-frame').boundingBox()).height > compact.height, 'Expanded video provides larger actual media');
         await page.getByRole('button',{name:'Оставить в мини-окне: Вы'}).tap();
         assert.equal(await page.evaluate(() => window.__jitsiPinned),'my-video','Tapping self must select the local tile');
         assert.equal(await page.locator('.jaas-compact').count(),1,'Selecting a video must collapse the panel');
-        const touch = await context.newCDPSession(page);
-        const dragTo = async (x, y, endX, endY) => {
-          await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
-          for (const progress of [.2,.4,.6,.8,1])
-            await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{
-              x:x+(endX-x)*progress, y:y+(endY-y)*progress
-            }]});
-          await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-        };
-        const surface = page.getByRole('button',{name:'Показать обоих участников'});
-        const rect = await surface.boundingBox();
-        const beforeDrag = await floating.boundingBox();
-        const x = rect.x + rect.width/2;
-        const y = rect.y + rect.height/2;
-        const horizontalTravel = Math.min(180, beforeDrag.x - 12);
-        await dragTo(x,y,x-horizontalTravel,y+150);
-        const moved = await floating.boundingBox();
-        assert.ok(moved.x <= beforeDrag.x-horizontalTravel+10 && moved.y >= beforeDrag.y+140,'Drag from the video must move horizontally and vertically');
-        assert.equal(await page.locator('.jaas-compact').count(),1,'Dragging must not expand the video');
-        const grip = await page.locator('.jaas-mobile-grip').boundingBox();
-        await dragTo(grip.x+grip.width/2,grip.y+grip.height/2,1,1);
-        const corner = await floating.boundingBox();
-        assert.ok(corner.x >= 7 && corner.x <= 9 && corner.y >= 7 && corner.y <= 9,'The panel stays inside the top-left screen bounds');
-        await surface.tap();
-        await page.locator('.jaas-compact').waitFor({state:'detached',timeout:5000});
-        await page.getByRole('button',{name:'Оставить в мини-окне: Вы'}).tap();
-        const restored = await floating.boundingBox();
-        assert.ok(Math.abs(restored.x-corner.x) <= 1 && Math.abs(restored.y-corner.y) <= 1,'Collapsing restores the previous compact position');
-        assert.equal(await page.evaluate(() => window.__savedJitsiIframe === document.querySelector('.jaas-frame iframe')),true);
+      } else {
+        const oldFrame = await page.locator('.jaas-frame').boundingBox();
+        const grip = page.getByRole('separator',{name:'Ширина видео и заданий'});
+        await grip.press('End');
+        const newFrame = await page.locator('.jaas-frame').boundingBox();
+        assert.ok(newFrame.width > oldFrame.width + 80 && newFrame.height > oldFrame.height,'Resizing the separator also expands the live video');
+        const task = await page.locator('.lesson').boundingBox();
+        assert.ok(newFrame.x + newFrame.width <= task.x,'Resized video must not cover the exercise');
       }
+      assert.equal(await page.evaluate(() => window.__savedJitsiIframe === document.querySelector('.jaas-frame iframe')),true,'Resizing or participant switching must not replace the live video iframe');
+      assert.equal(await page.evaluate(() => window.__jitsiStarts),before,'Resizing or participant switching must not reconnect');
       await endCall.click();
       assert.equal(await page.locator('.jaas-frame').count(),0,'Hangup must dispose media iframe');
       assert.equal(await button.isEnabled(),true,'Should be able to restart after hangup');

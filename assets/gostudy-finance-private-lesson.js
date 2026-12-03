@@ -8,6 +8,7 @@ const loadScript=src=>new Promise((resolve,reject)=>{const s=document.createElem
 async function boot(){
  if(booted||!auth.userId())return;
  booted=true;
+ window.FluenviaLessonLoading?.show(document.querySelector('#gostudyLessonLoad'));
  try{
   const slug=document.body.dataset.lessonSlug;
   const result=await auth.request('/rest/v1/gostudy_private_lessons?'+new URLSearchParams({select:'lesson_payload,student_id,teacher_id',slug:'eq.'+slug,published:'eq.true'}));

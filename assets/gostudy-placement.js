@@ -159,7 +159,7 @@
 
     const loading = $('#placement-loading');
     loading.hidden = false;
-    loading.textContent = 'Загружаем урок…';
+    window.FluenviaLessonLoading?.show(loading);
     try {
       const query = new URLSearchParams({
         select:'lesson_payload',

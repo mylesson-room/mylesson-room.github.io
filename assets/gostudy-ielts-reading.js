@@ -11,7 +11,7 @@ let booted=false,payload=null,state={page:0,answers:{},prediction:'',reflection:
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const normalize=s=>String(s??'').toLowerCase().trim().replace(/\s+/g,' ');
 const $=s=>document.querySelector(s);
-const fail=s=>{const n=$('#gostudyLessonLoad');if(n)n.textContent=s;};
+const fail=s=>{const n=$('#gostudyLessonLoad');if(n){n.hidden=false;n.textContent=s;}};
 const getLocal=()=>{try{return JSON.parse(localStorage.getItem(progressKey())||'{}')||{};}catch{return {};}};
 const pages=[
  {label:'Warm-up',minutes:5},
@@ -282,7 +282,9 @@ function loadScript(src){
 }
 async function start(){
  if(booted||!auth.userId())return;booted=true;
- fail('Загружаем Ваш урок…');
+ const loading=$('#gostudyLessonLoad');
+ if(loading)loading.hidden=false;
+ window.FluenviaLessonLoading?.show(loading);
  try{
   const result=await auth.request('/rest/v1/gostudy_private_lessons?select=lesson_payload&slug=eq.'+encodeURIComponent(SLUG));
   if(!result.ok)throw Error('Ошибка доступа к материалам ('+result.status+').');
