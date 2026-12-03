@@ -49,8 +49,14 @@ const server=http.createServer((req,res)=>{
    const req=route.request(),url=new URL(req.url());
    if(url.origin===base)return route.continue();
    if(!url.hostname.endsWith('.supabase.co'))return route.abort();
+   const cors = {
+    'access-control-allow-origin':base,
+    'access-control-allow-methods':'GET, POST, PATCH, DELETE, OPTIONS',
+    'access-control-allow-headers':req.headers()['access-control-request-headers'] || 'authorization, apikey, content-type, prefer'
+   };
+   if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
    state.requests++;
-   const respond=(json,status=200)=>route.fulfill({status,json});
+   const respond=(json,status=200)=>route.fulfill({status,json,headers:cors});
    if(url.pathname==='/auth/v1/token'){
     if(url.searchParams.get('grant_type')==='refresh_token'){
      state.refreshes++;
