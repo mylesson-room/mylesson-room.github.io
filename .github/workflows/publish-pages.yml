@@ -52,6 +52,12 @@ jobs:
           GOSTUDY_CHROME="$(command -v google-chrome)"
           export GOSTUDY_CHROME
           node scripts/check-jaas-browser.cjs
+      - name: Test vocabulary choices and pointer versus keyboard focus
+        run: |
+          GOSTUDY_CHROME="$(command -v google-chrome)"
+          export GOSTUDY_CHROME
+          node scripts/check-vocabulary-selection-browser.cjs
+          node scripts/check-fluenvia-input-modality-browser.cjs
       - name: Test protected B1 video on desktop and mobile
         run: |
           GOSTUDY_CHROME="$(command -v google-chrome)"

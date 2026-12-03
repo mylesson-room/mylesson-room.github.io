@@ -324,3 +324,84 @@ body[data-classroom-course] .lesson-card-link h2{max-width:100%}
 .v1-previous summary { cursor: pointer; font-weight: 700; }
 .v1-previous ul { margin-bottom: 4px; }
 .v1-previous a { text-decoration: underline; }
+
+/* Vocabulary uses the same colors as the Fluenvia cabinet. */
+.vocab-dialog{
+  --words-paper:#fcfbfc;--words-ink:#0c1323;--words-muted:#5d6479;
+  --words-line:#e5e4ea;--words-soft:#eaf0ff;--words-accent:#2548bd;
+  --words-cta:linear-gradient(#2e3749,#111827);
+  box-sizing:border-box;border:1px solid var(--words-line);border-radius:24px;
+  background:var(--words-paper);color:var(--words-ink);font:inherit;
+  max-height:min(88vh,740px);max-height:min(88dvh,740px);
+  padding:clamp(16px,3vw,28px);box-shadow:0 20px 65px #1118272b;
+}
+.vocab-dialog::backdrop{background:#0c132366}
+.vocab-dialog .dialog-top h2{font-family:inherit;font-size:clamp(19px,3vw,25px);letter-spacing:-.03em;line-height:1.2}
+.vocab-dialog .dialog-description,.vocab-dialog .practice-flashcard__label{color:var(--words-muted)}
+.vocab-dialog .dialog-top form > button{
+  min-width:44px;min-height:44px;padding:0;border:1px solid var(--words-line);
+  border-radius:12px;background:#fff;color:var(--words-ink);
+}
+.vocab-dialog .primary{
+  min-height:44px;border:1px solid transparent;border-radius:12px;
+  background:var(--words-cta);color:white;box-shadow:none;
+}
+.vocab-dialog .primary:hover{transform:none;filter:brightness(1.08)}
+.vocab-dialog .secondary,
+.vocab-dialog :is(.practice-options button,[data-word-tab],.practice-speak){
+  min-height:44px;border:1px solid var(--words-line);border-radius:12px;
+  background:#fff;color:var(--words-ink);box-shadow:none;
+}
+.vocab-dialog [data-word-tab]{cursor:pointer;font:inherit;padding:9px 12px}
+.vocab-dialog .vocabulary-status-tabs{display:flex;gap:7px;margin:10px 0 14px;flex-wrap:wrap}
+.vocab-dialog [data-word-tab][aria-pressed=true],
+.vocab-dialog .practice-modes button[aria-pressed=true]{
+  background:var(--words-soft);color:var(--words-accent);box-shadow:none;
+}
+.vocab-dialog :is(.practice-meter,.practice-modes){background:#eeecf1}
+.vocab-dialog .practice-meter span{background:var(--words-accent)}
+.vocab-dialog .practice-flashcard{border:1px solid var(--words-line);box-shadow:none}
+.vocab-dialog .practice-flashcard__answer{color:var(--words-accent)}
+.vocab-dialog .practice-flashcard__answer[data-correct=true]{color:#148c5b}
+#words.vocab-dialog #wordsList{margin:0;padding:0 4px 0 0;list-style:none;max-height:min(47vh,440px);overflow-y:auto;scrollbar-gutter:stable}
+#words.vocab-dialog #wordsList li{padding:6px 2px;border-color:var(--words-line)}
+#words.vocab-dialog .word-action-copy{flex:1}
+#words.vocab-dialog .word-action{width:40px;height:40px;color:var(--words-accent)}
+#words.vocab-dialog .word-action-remove{color:var(--words-muted)}
+#words.vocab-dialog .word-action:hover{background:var(--words-soft)}
+#words.vocab-dialog .dialog-actions{margin-top:14px}
+@media(max-width:460px){
+  #words.vocab-dialog #wordsList{max-height:46dvh}
+  #words.vocab-dialog .word-action{width:36px}
+  .vocab-dialog .dialog-top{gap:8px}
+}
+
+dialog.fluenvia-vocab-choice{
+  box-sizing:border-box;width:min(350px,calc(100% - 32px));max-height:85dvh;
+  padding:clamp(18px,5vw,26px);border:1px solid #e5e4ea;border-radius:20px;
+  background:#fcfbfc;color:#0c1323;box-shadow:0 16px 48px #0c13232f;
+  font:inherit;
+}
+dialog.fluenvia-vocab-choice::backdrop{background:#0c13234d}
+#fluenvia-vocab-choice-title{margin:0 0 16px;font:750 20px/1.3 Manrope,Arial,sans-serif}
+.fluenvia-vocab-choice-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fluenvia-vocab-choice-actions button{
+  min-height:44px;padding:9px 12px;border-radius:11px;font:700 14px Manrope,Arial,sans-serif;
+  border:1px solid #e5e4ea;background:white;color:#0c1323;cursor:pointer;
+}
+.fluenvia-vocab-choice-actions button.primary{background:linear-gradient(#2e3749,#111827);color:white;box-shadow:none}
+.fluenvia-vocab-select-row{display:flex;align-items:center;gap:9px;min-width:0}
+.fluenvia-vocab-select-row .word-action-row{flex:1;min-width:0}
+.fluenvia-vocab-select-checkbox{flex:none;accent-color:#2548bd;width:22px;height:22px;margin:0 3px;cursor:pointer}
+#fluenvia-vocab-selection-hint{margin:0 0 10px;color:#5d6479;font-size:14px}
+#fluenvia-vocab-selection-cancel[hidden],#fluenvia-vocab-selection-hint[hidden]{display:none}
+dialog.fluenvia-vocab-choice{position:fixed}
+#fluenvia-vocab-choice-title{padding-inline-end:36px}
+.fluenvia-vocab-choice-actions [data-practice-dismiss]{
+  position:absolute;top:8px;right:8px;width:44px;min-height:44px;
+  padding:0;font-size:20px;background:transparent;border-color:transparent;color:#5d6479;
+}
+.fluenvia-vocab-choice-actions [data-practice-dismiss]:hover{background:#efedf2;color:#0c1323}
+.fluenvia-vocab-select-row{min-height:44px;cursor:pointer}
+.fluenvia-vocab-select-row:has(input:checked){background:#eaf0ff;border-radius:10px}
+.fluenvia-vocab-select-row:has(input:disabled){cursor:default}

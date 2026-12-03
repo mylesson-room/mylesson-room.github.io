@@ -59,9 +59,20 @@ def classroom_controls(html):
                                          if attribute not in match[0]) + '>', html, count=1)
 
 
+def input_styles(html):
+    if not ('assets/gostudy-' in html or 'assets/fluenvia-' in html):
+        return html
+    css, js = ('assets/fluenvia-input-modality.css', 'assets/fluenvia-input-modality.js')
+    if css not in html and js not in html:
+        includes = (f'<link rel="stylesheet" href="{css}?v={digest(css)}">\n'
+                    f'<script src="{js}?v={digest(js)}"></script>\n')
+        html = re.sub(r'</head>', lambda m: includes + m[0], html, count=1, flags=re.I)
+    return html
+
+
 for path in sorted(ROOT.glob('*.html')):
     original = path.read_text()
-    html = lesson_entry_loading(path, classroom_controls(original))
+    html = input_styles(lesson_entry_loading(path, classroom_controls(original)))
     if 'id="cabinet-settings"' not in html and 'data-vocab-course=' not in html and 'data-finance-live' not in html and 'data-ielts-private-lesson' not in html and 'data-placement-' not in html and path.name not in {'login.html','gostudy-account.html','gostudy-teacher.html','gostudy-ui-kit.html'}:
         if html != original:
             path.write_text(ASSET.sub(lambda match: f'{match[1]}?v={digest(match[1])}', html))

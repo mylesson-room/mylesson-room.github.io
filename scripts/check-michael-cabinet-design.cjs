@@ -62,6 +62,10 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('.michael-enter').innerText(),'Войти в класс');
    assert.ok(!(await page.locator('main').innerText()).includes('45 мин'));
    await page.locator('#practiceCard').click();await page.locator('#words[open]').waitFor();
+   const dictionary=page.locator('#words[open]');
+   assert.equal(await dictionary.getByText(/Слова, добавленные во время занятий/).count(),0,'No duplicated lesson source line');
+   assert.equal(await dictionary.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(252, 251, 252)','Dictionary uses the cabinet paper color');
+   assert.match(await dictionary.locator('#practiceFromWords').evaluate(el=>getComputedStyle(el).backgroundImage),/rgb\(46, 55, 73\).*rgb\(17, 24, 39\)/);
    await page.locator('#words form[method=dialog] button').click();
    await page.locator('#openWords').click();await page.locator('#words[open]').waitFor();
    await page.locator('#words form[method=dialog] button').click();

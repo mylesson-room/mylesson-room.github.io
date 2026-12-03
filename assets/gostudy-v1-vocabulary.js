@@ -2,12 +2,64 @@ const WORDS_STORAGE_KEY = document.body.dataset.vocabularyKey || 'gostudy-busine
 const wordsDialog = document.querySelector('#words');
 const wordsList = document.querySelector('#wordsList');
 const practiceDialog = document.querySelector('#practiceDialog');
-let practiceWords = [], practiceIndex = 0;
+let practiceWords = [], practiceDistractors = [], practiceIndex = 0;
 const masteryEnabled = document.body.hasAttribute('data-word-mastery');
 const mastery = new Map();
 const masteryKey = word => String(word?.en || '').trim().toLocaleLowerCase('en');
 const isLearned = word => masteryEnabled && (Boolean(word?.learned) || !!mastery.get(masteryKey(word))?.studied_at);
 const activeWords = () => loadSavedWords().filter(word => !isLearned(word));
+const practiceCandidates = () => loadSavedWords().filter(word => String(word.ru || '').trim());
+let choosingPracticeWords = false;
+const selectedPracticeKeys = new Set();
+const practiceFromWords = document.querySelector('#practiceFromWords');
+const choiceDialog = document.createElement('dialog');
+choiceDialog.id = 'fluenvia-vocab-choice';
+choiceDialog.className = 'vocab-dialog fluenvia-vocab-choice';
+choiceDialog.setAttribute('aria-labelledby', 'fluenvia-vocab-choice-title');
+choiceDialog.innerHTML = `
+  <h2 id="fluenvia-vocab-choice-title">Тренировать все слова?</h2>
+  <div class="fluenvia-vocab-choice-actions">
+    <button type="button" class="primary" data-practice-all autofocus>Да</button>
+    <button type="button" class="secondary" data-practice-select>Выбрать</button>
+    <button type="button" aria-label="Закрыть" data-practice-dismiss>×</button>
+  </div>`;
+document.body.append(choiceDialog);
+const selectionHint = document.createElement('p');
+selectionHint.id = 'fluenvia-vocab-selection-hint';
+selectionHint.textContent = 'Отметьте слова для тренировки. Слова без перевода выбрать нельзя.';
+selectionHint.hidden = true;
+wordsList.before(selectionHint);
+const cancelSelection = document.createElement('button');
+cancelSelection.id = 'fluenvia-vocab-selection-cancel';
+cancelSelection.type = 'button';
+cancelSelection.className = 'secondary';
+cancelSelection.textContent = 'Отмена';
+cancelSelection.hidden = true;
+practiceFromWords.before(cancelSelection);
+
+function resetPracticeSelection() {
+  choosingPracticeWords = false;
+  selectedPracticeKeys.clear();
+}
+
+function updatePracticeFooter() {
+  const available = practiceCandidates();
+  if (choosingPracticeWords) {
+    const keys = new Set(available.map(masteryKey));
+    for (const key of selectedPracticeKeys) if (!keys.has(key)) selectedPracticeKeys.delete(key);
+  }
+  practiceFromWords.textContent = choosingPracticeWords ? 'Продолжить' : 'Тренировать';
+  practiceFromWords.disabled = choosingPracticeWords ? !selectedPracticeKeys.size : !available.length;
+  if (choosingPracticeWords) {
+    practiceFromWords.removeAttribute('aria-haspopup');
+    practiceFromWords.removeAttribute('aria-controls');
+  } else {
+    practiceFromWords.setAttribute('aria-haspopup', 'dialog');
+    practiceFromWords.setAttribute('aria-controls', choiceDialog.id);
+  }
+  cancelSelection.hidden = !choosingPracticeWords;
+  selectionHint.hidden = !choosingPracticeWords;
+}
 async function masteryRequest(path,options={}) {
   const auth=window.GoStudyFinanceAuth || window.GoStudyPrivateAccess;
   if(!auth?.userId())return null;
@@ -124,8 +176,16 @@ function updateVocabularyCount() {
   document.querySelector('#vocabCount').textContent = count ? count + ' ' + (count % 10 === 1 && count % 100 !== 11 ? 'слово' : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? 'слова' : 'слов') + ' сохранено' : 'Добавляйте слова из урока';
 }
 function openVocabulary() {
-  const words = masteryEnabled ? loadSavedWords().filter(word=>wordTab==='learned' ? isLearned(word) : !isLearned(word)) : loadSavedWords();
-  if(masteryEnabled)document.querySelectorAll('[data-word-tab]').forEach(button=>{button.setAttribute('aria-pressed',String(button.dataset.wordTab===wordTab));button.style.background=button.dataset.wordTab===wordTab?'#dbeaff':'#f4f8fe';});
+  const words = masteryEnabled && !choosingPracticeWords ? loadSavedWords().filter(word=>wordTab==='learned' ? isLearned(word) : !isLearned(word)) : loadSavedWords();
+  wordsDialog.classList.toggle('fluenvia-vocab-selecting', choosingPracticeWords);
+  if (masteryEnabled) document.querySelectorAll('[data-word-tab]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.wordTab === wordTab));
+    button.disabled = choosingPracticeWords;
+    button.parentElement.hidden = choosingPracticeWords;
+  });
+  updatePracticeFooter();
+  const focusedKey = document.activeElement?.dataset.practiceKey;
+  const scrollPosition = wordsList.scrollTop;
   wordsList.replaceChildren();
   const status = document.querySelector('#wordsActionStatus') || document.createElement('p');
   status.id = 'wordsActionStatus';
@@ -137,7 +197,25 @@ function openVocabulary() {
     en.textContent = word.en;
     const ru = document.createElement('span');
     ru.textContent = ' — ' + (word.ru || 'перевод не указан');
-    if (document.body.hasAttribute('data-word-actions') && window.GoStudyWordActions) {
+    if (choosingPracticeWords) {
+      const label = document.createElement('label');
+      label.className = 'fluenvia-vocab-select-row';
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.className = 'fluenvia-vocab-select-checkbox';
+      checkbox.dataset.practiceKey = masteryKey(word);
+      checkbox.checked = selectedPracticeKeys.has(checkbox.dataset.practiceKey);
+      checkbox.disabled = !String(word.ru || '').trim();
+      checkbox.addEventListener('change', () => {
+        if (checkbox.checked) selectedPracticeKeys.add(checkbox.dataset.practiceKey);
+        else selectedPracticeKeys.delete(checkbox.dataset.practiceKey);
+        updatePracticeFooter();
+      });
+      const copy = document.createElement('span');
+      copy.append(en, ru);
+      label.append(checkbox, copy);
+      item.append(label);
+    } else if (document.body.hasAttribute('data-word-actions') && window.GoStudyWordActions) {
       const text = document.createElement('span');
       text.className = 'word-action-copy';
       text.append(en,ru);
@@ -147,16 +225,18 @@ function openVocabulary() {
   }
   document.querySelector('#wordsEmpty').hidden = words.length !== 0;
   document.querySelector('#wordsTotal').textContent = masteryEnabled ? 'На изучении: '+activeWords().length+' · Изучено: '+loadSavedWords().filter(isLearned).length : 'Сохранено: ' + words.length;
-  document.querySelector('#practiceFromWords').disabled = masteryEnabled ? activeWords().length===0 : words.length===0;
   if (!wordsDialog.open) wordsDialog.showModal();
+  wordsList.scrollTop = scrollPosition;
+  if (focusedKey) {
+    const current = Array.from(wordsList.querySelectorAll('[data-practice-key]:enabled')).find(input => input.dataset.practiceKey === focusedKey);
+    (current || wordsList.querySelector('input:enabled') || cancelSelection).focus({preventScroll: true});
+  }
 }
 let wordTab='learning';
 if(masteryEnabled && wordsDialog){
   const tabs=document.createElement('div');tabs.className='vocabulary-status-tabs';
-  tabs.style.cssText='display:flex;gap:8px;margin:12px 0;';
   for(const [id,name] of [['learning','На изучении'],['learned','Изучено']]){
     const button=document.createElement('button');button.type='button';button.dataset.wordTab=id;button.textContent=name;
-    button.style.cssText='padding:9px 16px;border:1px solid #c9d9ed;border-radius:12px;background:#f4f8fe;cursor:pointer;font:inherit;';
     button.onclick=()=>{wordTab=id;openVocabulary();};
     tabs.append(button);
   }
@@ -205,7 +285,7 @@ function drawPractice() {
   }
   if (practiceMode==='choice'||practiceMode==='listen') {
     const container=practiceEl('#practiceOptions');container.replaceChildren();container.hidden=false;
-    const other=[...new Set(practiceWords.filter(w=>normalized(w.ru)!==normalized(word.ru)).map(w=>w.ru))];
+    const other=[...new Set(practiceDistractors.filter(w=>normalized(w.ru)!==normalized(word.ru)).map(w=>w.ru))];
     const options=other.slice(Math.max(0,(practiceIndex*3)%Math.max(1,other.length)),Math.max(0,(practiceIndex*3)%Math.max(1,other.length))+3);
     for (const fallback of other)if(options.length<3&&!options.includes(fallback))options.push(fallback);
     options.splice(practiceIndex%(options.length+1),0,word.ru);
@@ -221,8 +301,14 @@ function setPracticeMode(mode) {
   if(!practiceModes.includes(mode))return;
   practiceMode=mode;practiceIndex=0;drawPractice();
 }
-function openPractice() {
-  practiceWords=(masteryEnabled?activeWords():loadSavedWords()).filter(w=>w.ru);
+function openPractice(selection = null) {
+  practiceDistractors = practiceCandidates();
+  practiceWords = selection ? practiceDistractors.filter(word => selection.has(masteryKey(word))) : practiceDistractors.slice();
+  if (selection && !practiceWords.length) {
+    openVocabulary();
+    return;
+  }
+  resetPracticeSelection();
   solvedThisPractice.clear();
   practiceIndex=0;practiceMode='cards';drawPractice();
   if(wordsDialog.open)wordsDialog.close();
@@ -230,8 +316,41 @@ function openPractice() {
 }
 document.querySelector('#openWords').addEventListener('click',openVocabulary);
 
-document.querySelector('#practiceCard').addEventListener('click',masteryEnabled?()=>{wordTab='learning';openVocabulary();}:openPractice);
-document.querySelector('#practiceFromWords').addEventListener('click',openPractice);
+document.querySelector('#practiceCard').addEventListener('click', masteryEnabled ? () => {
+  wordTab = 'learning';
+  openVocabulary();
+} : () => openPractice());
+practiceFromWords.addEventListener('click', () => {
+  if (choosingPracticeWords) openPractice(selectedPracticeKeys);
+  else choiceDialog.showModal();
+});
+choiceDialog.querySelector('[data-practice-all]').addEventListener('click', () => {
+  choiceDialog.close();
+  openPractice();
+});
+choiceDialog.querySelector('[data-practice-select]').addEventListener('click', () => {
+  choiceDialog.close();
+  if (!practiceCandidates().length) return;
+  choosingPracticeWords = true;
+  openVocabulary();
+  wordsList.scrollTop = 0;
+  wordsList.querySelector('input:enabled')?.focus();
+});
+choiceDialog.querySelector('[data-practice-dismiss]').addEventListener('click', () => choiceDialog.close());
+function cancelPracticeSelection() {
+  resetPracticeSelection();
+  openVocabulary();
+  (practiceFromWords.disabled ? wordsDialog.querySelector('.dialog-top button') : practiceFromWords)?.focus();
+}
+cancelSelection.addEventListener('click', cancelPracticeSelection);
+wordsDialog.addEventListener('cancel', event => {
+  if (!choosingPracticeWords) return;
+  event.preventDefault();
+  cancelPracticeSelection();
+});
+wordsDialog.addEventListener('close', () => {
+  if (!wordsDialog.open) resetPracticeSelection();
+});
 practiceEl('#practiceModes').addEventListener('click',event=>{const mode=event.target.closest('button')?.dataset.mode;if(mode)setPracticeMode(mode);});
 practiceEl('#speakWord').addEventListener('click',speakPracticeWord);
 practiceEl('#practiceTypeForm').addEventListener('submit',event=>{event.preventDefault();const word=practiceWords[practiceIndex];if(normalized(practiceEl('#practiceInput').value)===normalized(word.en)){showFeedback('Верно! '+word.en+' — '+word.ru,true);if(!solvedThisPractice.has(practiceIndex)){solvedThisPractice.add(practiceIndex);markLearned(word);}}else showFeedback('Попробуйте ещё раз.');});

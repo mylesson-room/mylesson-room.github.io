@@ -1,0 +1,35 @@
+/* This sheet is loaded only by the Fluenvia UI. Preserve focus, caret, and
+   selected/expanded state; suppress just the extra pointer highlight. */
+html[data-fluenvia-input] body {
+  -webkit-tap-highlight-color: transparent;
+}
+html[data-fluenvia-input="pointer"] body :focus {
+  outline: none !important;
+}
+
+/* Legacy lesson styles apply colored glows to focused writing controls.
+   Normalize them, but keep a quiet border and the native text caret. */
+html[data-fluenvia-input] :is(.term select,.gap-item input,textarea,.dictionary-add-form input):focus {
+  border-color: var(--stroke, #a9b4c7) !important;
+  box-shadow: none !important;
+}
+html[data-fluenvia-input="keyboard"] body :is(a[href],button,input,select,textarea,summary,
+  [tabindex]:not([tabindex="-1"]),[role="button"],[contenteditable]:not([contenteditable="false"])):focus {
+  outline: 2px solid #566178 !important;
+  outline-offset: 2px !important;
+}
+
+/* The in-video controls sit on an almost black or variable background. */
+html[data-fluenvia-input="keyboard"] #lessonVideo .fluenvia-call-layout button:focus {
+  outline-color: #eaf0ff !important;
+  outline-offset: -3px !important;
+}
+
+/* Preserve a system-colored cue rather than suppressing it in high contrast. */
+@media (forced-colors: active) {
+  html[data-fluenvia-input] body :focus-visible,
+  html[data-fluenvia-input="keyboard"] #lessonVideo .fluenvia-call-layout button:focus {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px !important;
+  }
+}
