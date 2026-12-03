@@ -288,3 +288,16 @@
   .teacher-page main { width: calc(100% - 24px); }
   .teacher-page :is(#teacher-roster,#teacher-profile) { padding: 12px; }
 }
+
+/* Keep the search and creation controls in place while the desktop roster
+   scrolls independently. The existing phone picker already scrolls as a sheet. */
+@media(min-width:761px){
+  .teacher-workspace-layout > #teacher-roster #teacher-student-list{
+    max-height:clamp(240px,calc(100vh - 18rem),760px);
+    max-height:clamp(240px,calc(100dvh - 18rem),760px);
+    overflow-y:auto;
+    overscroll-behavior-y:contain;
+    scrollbar-gutter:stable;
+    padding:3px 5px;
+  }
+}
