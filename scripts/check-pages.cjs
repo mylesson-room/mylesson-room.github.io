@@ -770,6 +770,7 @@ async function checkFinanceHomework(browser,origin){
   const teacher=await tc.newPage(),student=await sc.newPage();
   await Promise.all([teacher.goto(origin+'/'+lesson+'?classStudent='+studentId),student.goto(origin+'/'+homework)]);
   await student.locator('#homework-status').filter({hasText:'не опубликовано'}).waitFor();
+  await openSections(teacher);
   await teacher.locator('.homework-teacher-actions').waitFor();
   await teacher.getByRole('button',{name:'Continue',exact:true}).click();
   await teacher.locator('#vocab .term').nth(1).waitFor();

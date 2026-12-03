@@ -352,7 +352,7 @@
     updateMedia();
   }
   function end() {
-    clearTimeout(joinTimer);
+    if (joinTimer !== null) clearTimeout(joinTimer);
     joinTimer = null;
     const previous = api;
     api = null;
@@ -554,7 +554,7 @@
         }, 25000);
       }
       api.addEventListener('videoConferenceJoined', (event = {}) => {
-        clearTimeout(joinTimer);
+        if (joinTimer !== null) clearTimeout(joinTimer);
         joinTimer = null;
         meeting = true;
         status('Вы в видеозвонке');
