@@ -151,6 +151,11 @@ async function exercise(browser, origin, opts) {
     const errors = [];
     page.on('pageerror', error=>errors.push(error.message));
     await page.goto(origin+'/business-ai-finance-b2-02.html');
+    const header=page.locator('header').first();
+    const home=header.getByRole('link',{name:'Домой'});
+    assert.ok((await header.boundingBox()).height<=54,'Lesson header stays compact');
+    assert.ok((await home.boundingBox()).height>=44,'Home retains a touch-sized target');
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Header does not introduce horizontal overflow');
     const button = page.locator('#lessonVideo .jaas-connect');
     await button.waitFor({state:'visible'});
     assert.equal(await button.isEnabled(),true,'Button disabled before clicking');
