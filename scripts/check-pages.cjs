@@ -475,33 +475,24 @@ async function checkFinanceRoom(browser, origin) {
     await tp.waitForURL(lessonUrl + '?classStudent=' + studentId);
     await Promise.all([sp,tp].map(page => page.waitForFunction(expected => document.querySelector('#finance-live-status')?.textContent === expected,status)));
 
-    // Michael-only visual contract: very light workspace and a continuous
-    // white lesson sheet without bottom-rounded corners above the pager.
-    for(const page of [sp,tp]){
-      const visual=await page.evaluate(()=>{
-        const read=sel=>getComputedStyle(document.querySelector(sel));
-        return {
-          workspace:read('.layout').backgroundColor,
-          lesson:read('.lesson').backgroundColor,
-          bottomLeft:read('.lesson-content').borderBottomLeftRadius,
-          bottomRight:read('.lesson-content').borderBottomRightRadius,
-          bottomBorder:read('.lesson-content').borderBottomWidth,
-          sheetBottom:document.querySelector('.lesson-content').getBoundingClientRect().bottom,
-          pagerTop:document.querySelector('.pager').getBoundingClientRect().top
-        };
-      });
-      assert.equal(visual.workspace,'rgb(247, 249, 252)','Michael workspace must match #F7F9FC reference');
-      assert.equal(visual.lesson,'rgb(247, 249, 252)','Michael lesson surround must match reference');
-      assert.equal(visual.bottomLeft,'0px','Lesson paper must not round at the bottom left');
-      assert.equal(visual.bottomRight,'0px','Lesson paper must not round at the bottom right');
-      assert.equal(visual.bottomBorder,'0px','Lesson paper bottom border must be hidden');
-      assert.ok(Math.abs(visual.sheetBottom-visual.pagerTop)<=2,'Paper must meet lesson navigation without a gap: '+JSON.stringify(visual));
+    for (const page of [sp, tp]) {
+      const visual = await page.evaluate(() => ({
+        workspace: getComputedStyle(document.body).backgroundColor,
+        brand: document.querySelector('.lesson-brand img').getAttribute('src'),
+        controls: [...document.querySelector('.pager').children].map(node => node.innerText.trim()),
+        home: document.querySelector('.lesson-home-link').getBoundingClientRect().left,
+        brandLeft: document.querySelector('.lesson-brand').getBoundingClientRect().left
+      }));
+      assert.equal(visual.workspace, 'rgb(248, 247, 249)', 'Classroom matches the cabinet background');
+      assert.equal(visual.brand, 'assets/fluenvia-brand-mark.svg', 'Classroom uses the Fluenvia mark');
+      assert.deepEqual(visual.controls, ['Back', '1 / 7', 'Continue']);
+      assert.ok(visual.home > visual.brandLeft, 'Home sits to the right of the brand');
     }
 
     await cabinet.locator('#vocabCount').filter({hasText:'1 слово'}).waitFor();
     await sp.getByRole('button',{name:'Dictionary',exact:true}).click();
     await sp.getByRole('dialog').getByText('stress test',{exact:true}).waitFor();
-    await sp.getByRole('button',{name:'Close dictionary'}).click();
+    await sp.getByRole('button',{name:'Закрыть словарь'}).click();
     assert.equal(events.filter(event => event.kind === 'word').length,0,'Opening a classroom must not import local words implicitly');
     await cabinet.locator('#openWords').click();
     await cabinet.locator('#importFinanceWords').click();
@@ -542,7 +533,7 @@ async function checkFinanceRoom(browser, origin) {
       await page.locator('#finance-toast').filter({hasText:'уточнённый прогноз'}).waitFor();
       await page.getByRole('button',{name:'Dictionary',exact:true}).click();
       await page.getByRole('dialog').getByText('уточнённый прогноз',{exact:false}).waitFor();
-      await page.getByRole('button',{name:'Close dictionary'}).click();
+      await page.getByRole('button',{name:'Закрыть словарь'}).click();
     }
     await cabinet.locator('#vocabCount').filter({hasText:'2 слова'}).waitFor();
     await cabinet.locator('#practiceCard').click();
@@ -599,14 +590,12 @@ async function checkFinanceRoom(browser, origin) {
     assert.equal(await sp.getByRole('button',{name:'Check answers'}).count(),0);
 
     await sp.setViewportSize({width:390,height:844});
-    // Michael pilot: the lesson chat starts collapsed. Expand it before the
-    // existing live-message checks; closing the drawer must not remove messages.
-    const openMichaelChat=async page=>{
-      const chat=page.locator('.lesson-chat-dropdown');
-      await chat.waitFor({state:'visible'});
-      assert.equal(await chat.getAttribute('open'),null,'Pilot lesson chat should start collapsed');
-      await chat.locator('summary.lesson-chat-toggle').click();
-      await page.getByRole('textbox',{name:'Сообщение'}).waitFor({state:'visible'});
+    const openMichaelChat = async page => {
+      const toggle = page.locator('#openClassroomChat');
+      assert.equal(await toggle.getAttribute('aria-expanded'), 'false', 'Chat starts closed');
+      await toggle.click();
+      await page.getByRole('textbox', {name:'Сообщение'}).waitFor({state:'visible'});
+      assert.equal(await page.locator('#lessonSections').isVisible(), false, 'Chat replaces the section list');
     };
     await Promise.all([sp,tp].map(openMichaelChat));
     for(const [sender,receiver,note] of [[sp,tp,'Сообщение ученика'],[tp,sp,'Сообщение преподавателя']]){
@@ -660,7 +649,7 @@ async function checkFinanceRoom(browser, origin) {
     await tp.locator('#selectionSave').click();
     await sp.getByRole('button',{name:'Dictionary',exact:true}).click();
     await sp.locator('#myWords').getByText('financial crisis',{exact:false}).waitFor();
-    await sp.getByRole('button',{name:'Close dictionary'}).click();
+    await sp.getByRole('button',{name:'Закрыть словарь'}).click();
     await selectPhrase('Our company director approved the report.','director');
     await tp.waitForFunction(()=>document.querySelector('#selectionTarget')?.value.startsWith('директор, руководитель'));
     await selectPhrase('I recommend concrete actions.','concrete');
@@ -668,7 +657,7 @@ async function checkFinanceRoom(browser, origin) {
     await tp.locator('#selectionSave').click();
     await sp.getByRole('button',{name:'Dictionary',exact:true}).click();
     await sp.locator('#myWords').getByText('конкретные',{exact:false}).waitFor();
-    await sp.getByRole('button',{name:'Close dictionary'}).click();
+    await sp.getByRole('button',{name:'Закрыть словарь'}).click();
     await selectPhrase('Builders poured concrete into the wall.','concrete');
     await tp.waitForFunction(()=>document.querySelector('#selectionTarget')?.value.startsWith('бетон'));
     await selectPhrase('We need to reach the target.','reach');
@@ -684,8 +673,8 @@ async function checkFinanceRoom(browser, origin) {
     await tp.locator('#dictionaryAddForm button[type=submit]').click();
     await sp.getByRole('button',{name:'Dictionary',exact:true}).click();
     await sp.locator('#myWords').getByText('cash flow',{exact:false}).waitFor();
-    await sp.getByRole('button',{name:'Close dictionary'}).click();
-    await tp.getByRole('button',{name:'Close dictionary'}).click();
+    await sp.getByRole('button',{name:'Закрыть словарь'}).click();
+    await tp.getByRole('button',{name:'Закрыть словарь'}).click();
     console.log('business-ai-finance: teacher roster, local word recovery, vocabulary, training, chat, navigation, answers, shared reset and celebration verified in two contexts');
   } finally {
     await student.close();
