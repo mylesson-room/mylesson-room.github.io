@@ -46,3 +46,9 @@
 }
 #student-account-panel[hidden] { display: none; }
 .student-account-menu .student-account-menu__logout { display: block; width: 100%; padding: 8px 12px; }
+
+.student-account-menu__lessons {
+  display:flex;align-items:center;gap:9px;margin:1px 0 3px;padding:10px 12px;
+  border-bottom:1px solid #eeedf2;color:#202d46;font-size:14px;font-weight:750;
+}
+.student-account-menu__lessons svg { flex:none;color:#536582; }
