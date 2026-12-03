@@ -388,3 +388,19 @@ body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premi
   body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager:has(#moveStudent:not([hidden])) :is(#back,#next){max-width:34%;white-space:normal}
   body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager .fluenvia-teacher-transfer > p{display:none}
 }
+
+/* Michael pilot: compact, single-panel disclosures under the video. */
+body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) #lessonVideo .fluenvia-class-slot[hidden]{display:none!important}
+body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) #lessonVideo .fluenvia-class-slot:not([hidden]){
+  flex:none;min-height:0;height:clamp(225px,34vh,310px);border-radius:17px
+}
+body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) #lessonVideo .fluenvia-class-slot :is(.fluenvia-class-sections,.fluenvia-side-panel,#lessonDictionary){
+  padding-top:36px
+}
+body[data-fluenvia-classroom="michael"] .fluenvia-tool-close{
+  position:absolute;top:2px;right:6px;z-index:8;display:grid;place-items:center;
+  width:36px;height:34px;margin:0;padding:0;background:transparent;color:#566178;
+  border:0;border-radius:8px;box-shadow:none
+}
+body[data-fluenvia-classroom="michael"] .fluenvia-tool-close:hover{background:#efedf2;color:#192232}
+body[data-fluenvia-classroom="michael"] .fluenvia-tool-close svg{width:16px;height:16px}

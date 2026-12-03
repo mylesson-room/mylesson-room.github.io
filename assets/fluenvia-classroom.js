@@ -194,14 +194,22 @@
     panels[index].setAttribute('role', 'tabpanel');
     panels[index].setAttribute('aria-labelledby', tab.id);
   });
-  let activePanel = 0;
+  const closeTool = document.createElement('button');
+  closeTool.type = 'button';
+  closeTool.className = 'fluenvia-tool-close';
+  closeTool.setAttribute('aria-label', 'Свернуть панель');
+  closeTool.title = 'Свернуть панель';
+  closeTool.innerHTML = icon('<path d="m6 6 12 12M18 6 6 18"/>');
+  if (michael) slot.append(closeTool);
+  let activePanel = michael ? -1 : 0;
   let unread = 0;
   function updateTools() {
     tabs.forEach((tab, index) => {
       tab.setAttribute('aria-selected', String(index === activePanel));
-      tab.tabIndex = index === activePanel ? 0 : -1;
+      tab.tabIndex = index === Math.max(0,activePanel) ? 0 : -1;
       panels[index].hidden = index !== activePanel;
     });
+    slot.hidden = activePanel < 0;
     unreadBadge.hidden = unread === 0;
     unreadBadge.textContent = unread > 99 ? '99+' : String(unread);
   }
@@ -220,8 +228,18 @@
     }
     if (focus) tabs[index].focus({preventScroll:true});
   }
-  sectionsButton.addEventListener('click', () => openPanel(0));
-  chatButton.addEventListener('click', () => openPanel(1));
+  function collapsePanel() {
+    const previous = activePanel;
+    openPanel(michael ? -1 : 0);
+    if (previous >= 0) tabs[previous].focus({preventScroll:true});
+  }
+  function togglePanel(index) {
+    if (michael && activePanel === index) collapsePanel();
+    else openPanel(index);
+  }
+  closeTool.addEventListener('click', collapsePanel);
+  sectionsButton.addEventListener('click', () => togglePanel(0));
+  chatButton.addEventListener('click', () => togglePanel(1));
   // The workbook owns the Dictionary button's click and refreshes the word list.
   utilities.addEventListener('keydown', event => {
     const index = tabs.indexOf(event.target);
@@ -233,13 +251,13 @@
     tabs[next].focus({preventScroll:true});
   });
   dictionary.addEventListener('close', () => {
-    if (activePanel === 2 && !dictionary.open) openPanel(0, true);
+    if (activePanel === 2 && !dictionary.open) collapsePanel();
   });
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !event.defaultPrevented && activePanel !== 0 &&
+    if (event.key === 'Escape' && !event.defaultPrevented && (michael ? activePanel >= 0 : activePanel !== 0) &&
         (utilities.contains(event.target) || slot.contains(event.target))) {
       event.preventDefault();
-      openPanel(0, true);
+      collapsePanel();
     }
   });
   document.addEventListener('finance-event', event => {
@@ -269,7 +287,7 @@
   $('#back').textContent = 'Back';
 
   window.FluenviaClassroom = {
-    openDictionary: () => openPanel(2),
+    openDictionary: () => togglePanel(2),
     updatePage(index, parts) {
       progress.max = parts.length;
       progress.value = index + 1;
