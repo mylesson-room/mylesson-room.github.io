@@ -154,5 +154,13 @@ logout?.addEventListener('click',async()=>{
 });
 show(false);
 session=getStored();
-verify().then(value=>readyResolve(value)).catch(()=>readyResolve(false));
+const completeInitialCheck = ok => {
+ if(document.body.hasAttribute('data-fluenvia-entry-pending')){
+  document.body.removeAttribute('data-fluenvia-entry-pending');
+  const loading=document.querySelector('#gostudyLessonLoad,#vietnam-loading');
+  if(!ok && loading)loading.hidden=true;
+ }
+ readyResolve(ok);
+};
+verify().then(completeInitialCheck).catch(()=>completeInitialCheck(false));
 })();

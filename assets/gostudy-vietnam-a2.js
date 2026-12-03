@@ -17,7 +17,13 @@
     if(!room)return;
     booted=true;
     const message=document.getElementById('vietnam-loading');
-    if(message){message.hidden=false;message.textContent='Открываем материалы…';window.FluenviaLessonLoading?.show(message);}
+    if(message){
+      message.hidden=false;
+      if(!message.classList.contains('lesson-loading-screen')){
+        message.textContent='Открываем материалы…';
+        window.FluenviaLessonLoading?.show(message);
+      }
+    }
     try {
       const slug = body.dataset.privateLesson;
       let payload;

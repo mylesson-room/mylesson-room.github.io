@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 const auth=window.GoStudyPrivateAccess;
-const singleEntry = document.body.hasAttribute('data-irina-entry-pending');
+const singleEntry = document.body.hasAttribute('data-fluenvia-quiet-entry');
 let booted=false;
 const report=text=>{
  const n=document.querySelector('#gostudyLessonLoad');
@@ -71,17 +71,14 @@ async function boot(){
   if(document.body.hasAttribute('data-room-auth-only') && config.privateRoom && document.body.hasAttribute('data-classroom-course')) {
    document.body.classList.add('classroom-authorized');
   }
-  document.querySelector('#gostudyLessonLoad')?.remove();
+  const finish = () => document.querySelector('#gostudyLessonLoad')?.remove();
+ if (singleEntry && document.body.hasAttribute('data-classroom-course') &&
+     !document.body.classList.contains('classroom-authorized')) {
+  document.addEventListener('finance-ready', finish, {once:true});
+ } else finish();
  }catch(error){booted=false;report(error.message);}
 }
 document.addEventListener('gostudy-private-authorized',boot);
-auth.ready.then(ok => {
- if (singleEntry) {
-  document.body.removeAttribute('data-irina-entry-pending');
-  const loading = document.querySelector('#gostudyLessonLoad');
-  if (!ok && loading) loading.hidden = true;
- }
- if (ok) boot();
-});
+auth.ready.then(boot);
 document.addEventListener('gostudy-private-signed-out',()=>location.reload());
 })();
