@@ -1,0 +1,35 @@
+const {createLiveLessonState} = require('../assets/gostudy-live-lesson-state.js');
+function runChecks(create) {
+  const s=create({studentId:"michael",sessionId:"s1",allowedLessonIds:["finance2","finance3"],initialLessonId:"finance2"});
+  const ev=(changes={})=>({studentId:"michael",sessionId:"s1",mode:"lesson",kind:"lesson-switch",lessonId:"finance3",revision:1,...changes});
+  const page=(changes={})=>ev({kind:"page",...changes});
+  const answer=(changes={})=>ev({kind:"answer",...changes});
+  const checks=[];
+  const check=(name,condition)=>{if(!condition)throw Error(name);checks.push(name);};
+  check("student cannot initiate switch",s.prepare(ev(),"student")===null);
+  check("other student rejected",s.prepare(ev({studentId:"olga"}),"teacher")===null);
+  check("homework rejected",s.prepare(ev({mode:"homework"}),"teacher")===null);
+  check("different session rejected",s.prepare(ev({sessionId:"s0"}),"teacher")===null);
+  check("unassigned lesson rejected",s.prepare(ev({lessonId:"unknown"}),"teacher")===null);
+  check("current navigation accepted",s.acceptsPage(page({lessonId:"finance2",revision:0})));
+  const first=s.prepare(ev(),"teacher");
+  check("prepare preserves current active lesson",first && s.view().active.lessonId==="finance2" && s.view().loading);
+  check("navigation suppressed during load",!s.acceptsPage(page()));
+  check("duplicate switch suppressed",s.prepare(ev(),"teacher")===null);
+  check("failed load preserves prior material",s.fail(first) && s.view().active.lessonId==="finance2");
+  check("failed revision cannot accept old navigation",!s.acceptsPage(page({lessonId:"finance2",revision:0})));
+  const retry=s.prepare(ev(),"teacher");
+  check("same revision may retry after failure",!!retry);
+  const second=s.prepare(ev({lessonId:"finance2",revision:2}),"teacher");
+  check("stale async load cannot commit",!s.commit(retry));
+  check("latest switch commits",s.commit(second) && s.view().active.revision===2);
+  check("old navigation rejected after returning",!s.acceptsPage(page({lessonId:"finance2",revision:0})));
+  check("correct page accepted",s.acceptsPage(page({lessonId:"finance2",revision:2})));
+  check("homework page ignored",!s.acceptsPage(page({mode:"homework",lessonId:"finance2",revision:2})));
+  check("old answer cannot paint current workbook",!s.acceptsAnswer(answer({lessonId:"finance3",revision:1})));
+  check("current answer accepted",s.acceptsAnswer(answer({lessonId:"finance2",revision:2})));
+  check("old switch ignored",s.prepare(ev(),"teacher")===null);
+  return checks;
+}
+const checks=runChecks(createLiveLessonState);
+console.log(`${checks.length} checks passed`);
