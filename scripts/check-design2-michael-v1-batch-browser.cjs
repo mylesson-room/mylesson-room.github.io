@@ -104,7 +104,7 @@ async function run(browser,base,lesson,course,mobile){
       assert.equal(await sectionButtons.locator('.fluenvia-section-number').count(),0,'No separate number column');
       assert.equal(await tabs.getByRole('tab',{name:'Разделы'}).getAttribute('aria-selected'),'true');
       assert.equal(await page.locator('#lessonVideo .jaas-mic').isVisible(),false);
-      assert.equal(await page.locator('#lessonVideo .jaas-connect').getAttribute('aria-label'),'Войти в звонок');
+      assert.equal(await page.locator('#lessonVideo .jaas-connect').getAttribute('aria-label'),'Connect');
     }
     if(!homework) await openChat(page);
     assert.equal(await page.locator('#finance-chat-form').isVisible(),!homework,tag+' chat form available in lessons only');

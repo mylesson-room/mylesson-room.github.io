@@ -46,7 +46,8 @@
     preview.removeAttribute('title');
     const label = join.querySelector('span');
     label.className = 'fluenvia-join-label';
-    label.textContent = 'Войти в звонок';
+    label.textContent = 'Connect';
+    label.lang = 'en';
 
     const dock = document.createElement('div');
     dock.className = 'fluenvia-call-dock';
@@ -105,8 +106,9 @@
     }).observe(workspace, {attributes:true, attributeFilter:['class']});
     function updateJoinLabel() {
       const joining = join.getAttribute('aria-busy') === 'true';
-      label.textContent = joining ? 'Подключаемся…' : 'Войти в звонок';
-      const name = joining ? label.textContent : 'Войти в звонок';
+      label.textContent = joining ? 'Подключаемся…' : 'Connect';
+      const name = joining ? label.textContent : 'Connect';
+      label.lang = joining ? 'ru' : 'en';
       if (join.getAttribute('aria-label') !== name) join.setAttribute('aria-label', name);
     }
     updateJoinLabel();

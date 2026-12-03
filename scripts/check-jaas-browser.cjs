@@ -186,7 +186,7 @@ async function exercise(browser, origin, opts) {
     assert.equal(await page.locator('#lessonVideo .jaas-connect').isVisible(),true);
     assert.equal(await page.locator('#lessonVideo .jaas-camera').isVisible(),false);
     assert.equal(await page.locator('#lessonVideo .jaas-leave').isVisible(),false);
-    assert.equal(await button.getAttribute('aria-label'),'Войти в звонок');
+    assert.equal(await button.getAttribute('aria-label'),'Connect');
     inside(await panel.boundingBox(),await button.boundingBox(),'Join button must be inside the preview');
     if (mobile) await button.tap({timeout:6500});
     else await button.click({timeout:6500});
