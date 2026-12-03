@@ -62,7 +62,8 @@ const nav=async(p,n)=>{if(!await p.locator('.lesson-section-menu').evaluate(e=>e
    await sp.locator('.jaas-connect').click();await sp.locator('.jaas-frame iframe').waitFor({state:'attached'});await sp.evaluate(()=>window.__savedFrame=document.querySelector('.jaas-frame iframe'));await nav(sp,6);assert.equal(await sp.evaluate(()=>window.__savedFrame===document.querySelector('.jaas-frame iframe')),true);assert.equal(await sp.evaluate(()=>window.__videoStarts),1);await sp.locator('.jaas-leave').click();
    if(process.env.GOSTUDY_HOTEL_PAYLOAD){await nav(sp,4);const audio=sp.locator('audio');await audio.evaluate(a=>a.play());await sp.waitForFunction(()=>document.querySelector('audio').currentTime>0);assert.ok(await audio.evaluate(a=>a.duration)>40);await nav(sp,6);assert.equal(await audio.evaluate(a=>a.paused),true);}
    for(const p of [sp,tp]){assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'horizontal overflow');assert.equal(await p.evaluate(()=>localStorage.getItem('unrelated-preserved')),'untouched');}
-   fs.mkdirSync('/private/tmp/fluenvia-irina-hotel',{recursive:true});await sp.screenshot({path:'/private/tmp/fluenvia-irina-hotel/'+(mobile?'mobile':'desktop')+'.png',fullPage:true});
+   const artifacts=path.join(require('node:os').tmpdir(),'fluenvia-irina-hotel');
+   fs.mkdirSync(artifacts,{recursive:true});await sp.screenshot({path:path.join(artifacts,(mobile?'mobile':'desktop')+'.png'),fullPage:true});
    assert.deepEqual(errors,[]);await sc.close();await tc.close();console.log('PASS '+(mobile?'mobile':'desktop')+': student/teacher, grading, dictionary, answer sync, reload, persistent video, layout');
   }
   assert.equal(videoTokens,2);assert.ok(events.filter(e=>e.kind==='answer').every(e=>e.payload.key.startsWith(payload.answerNamespace)),'isolated answer namespace');
