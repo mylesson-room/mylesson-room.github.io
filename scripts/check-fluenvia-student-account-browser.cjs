@@ -23,7 +23,7 @@ const server = http.createServer((req,res)=>{
 (async()=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const base = 'http://127.0.0.1:'+server.address().port;
- const browser = await chromium.launch({executablePath:process.env.GOSTUDY_CHROME||undefined});
+ const browser = await chromium.launch({executablePath:process.env.GOSTUDY_CHROME||undefined,ignoreDefaultArgs:['--disable-back-forward-cache']});
  try {
   const paths=['student-business-ai-finance.html','student-engineering-c1.html','student-general-english-b1.html'];
   for(const cabinet of paths) {
@@ -32,6 +32,7 @@ const server = http.createServer((req,res)=>{
     const ctx=await browser.newContext({viewport:{width,height:850},hasTouch:phone,isMobile:phone});
     try{
      const errors=[];
+     let backendAvailable=true;
      ctx.on('page',p=>p.on('pageerror',error=>errors.push(error.message)));
      await ctx.addInitScript(({student,teacher,studentKey,teacherKey,sessionKey,progressKey})=>{
       if (window.top !== window || location.protocol !== 'http:') return;
@@ -57,6 +58,7 @@ const server = http.createServer((req,res)=>{
        'access-control-allow-headers':req.headers()['access-control-request-headers']||'authorization, apikey, content-type'
       };
       if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+      if(!backendAvailable)return route.fulfill({status:503,headers,json:{message:'fixture backend unavailable'}});
       const pathname=url.pathname;
       const name=pathname.split('/').at(-1);
       let json=[];
@@ -68,7 +70,9 @@ const server = http.createServer((req,res)=>{
      });
      const page=await ctx.newPage();
      const mirror=await ctx.newPage();
-     await Promise.all([page.goto(base+'/'+cabinet),mirror.goto(base+'/'+cabinet)]);
+     await Promise.all([page.goto(base+'/'+cabinet+'?previous=1'),mirror.goto(base+'/'+cabinet)]);
+     await page.locator('.student-account-menu__trigger').waitFor();
+     await page.goto(base+'/'+cabinet);
      const trigger=page.locator('.student-account-menu__trigger');
      await Promise.all([trigger.waitFor(),mirror.locator('.student-account-menu__trigger').waitFor()]);
      assert.equal(await trigger.locator('.profile-chevron').count(),1);
@@ -94,6 +98,7 @@ const server = http.createServer((req,res)=>{
      assert.ok(box.x>=0&&box.x+box.width<=width+1,'dropdown stays inside the viewport');
      assert.equal(await page.locator('a[href="michael-travel-animation-lab.html"]').count(),0);
      if(cabinet===paths[0])assert.equal(await page.locator('.lesson-card-link').getAttribute('href'),'business-ai-finance-b2-02.html');
+     if(phone)backendAvailable=false; // Local sign-out must not wait on the auth backend.
      await Promise.all([page.waitForURL('**/login.html?entry=student-signout'),panel.getByRole('button',{name:'Выйти'}).click()]);
      await page.locator('#unified-login').waitFor();
      assert.deepEqual(await page.evaluate(({studentKey,teacherKey,sessionKey,progressKey})=>[
@@ -102,6 +107,11 @@ const server = http.createServer((req,res)=>{
      ],{studentKey,teacherKey,sessionKey,progressKey}),[null,null,true,'preserve-local-work']);
      await mirror.waitForURL('**/login.html?entry=student-signout');
      assert.equal(await mirror.evaluate(key=>sessionStorage.getItem(key),sessionKey),null);
+     // Back may re-run the earlier page or restore a frozen history entry.
+     await page.goBack();
+     await page.waitForURL('**/login.html?entry=student-signout');
+     await page.locator('#unified-login').waitFor();
+     assert.equal(await page.evaluate(key=>sessionStorage.getItem(key),sessionKey),null);
      assert.deepEqual(errors,[]);
      console.log('PASS '+cabinet+' at '+width+'px');
     }finally{await ctx.close();}

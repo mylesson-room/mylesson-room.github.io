@@ -1,5 +1,19 @@
 (() => {
   const settings = JSON.parse(document.querySelector('#cabinet-settings').textContent);
+  function leaveSignedOutCabinet() {
+    // The tab may restore an older cabinet DOM from browser history after logout.
+    try {
+      if (sessionStorage.getItem('fluenvia-student-signed-out-v1') && !sessionStorage.getItem('gostudy-cloud-session-v1')) {
+        location.replace('login.html?entry=student-signout');
+        return true;
+      }
+    } catch { /* Continue through the normal authorization gate. */ }
+    return false;
+  }
+  if (leaveSignedOutCabinet()) return;
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) leaveSignedOutCabinet();
+  });
   const markup = `
 <p class="classroom-access" role="status">Открываем кабинет… <a href="">Повторить загрузку</a></p>
 <header class="top">

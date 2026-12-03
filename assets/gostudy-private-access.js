@@ -41,6 +41,7 @@ function getStored(){
 function remember(data,persist=false){
  session={...data,expires_at:typeof data.expires_at==='number'&&data.expires_at>1e12?data.expires_at:Date.now()+(data.expires_in||3600)*1000};
  sessionStorage.setItem(sessionKey,JSON.stringify(session));
+ sessionStorage.removeItem('fluenvia-student-signed-out-v1');
  if(persist)localStorage.setItem(rememberedKey||studentKey,JSON.stringify(session));
 }
 function clearSession(){
@@ -59,7 +60,10 @@ function clearStudentSession(){
  return true;
 }
 function signOutStudent(){
- if(clearStudentSession())location.replace('login.html?entry=student-signout');
+ if(clearStudentSession()){
+  try{sessionStorage.setItem('fluenvia-student-signed-out-v1','1');}catch{}
+  location.replace('login.html?entry=student-signout');
+ }
 }
 if(location.pathname.split('/').pop().startsWith('student-')){
  window.addEventListener('storage',event=>{
