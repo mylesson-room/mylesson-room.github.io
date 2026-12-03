@@ -63,10 +63,7 @@
   heading.className = 'fluenvia-sections-heading';
   const title = document.createElement('h2');
   title.textContent = 'Разделы урока';
-  const duration = document.createElement('span');
-  const minutes = (lesson.labels || lesson.steps || []).reduce((sum, part) => sum + (Number(part.minutes) || 0), 0);
-  duration.textContent = minutes ? `${minutes} мин` : '';
-  heading.append(title, duration);
+  heading.append(title);
   menu.open = true;
   menu.querySelector('summary').hidden = true;
   const transfer = document.createElement('div');
@@ -179,10 +176,7 @@
         number.textContent = String(i + 1).padStart(2, '0');
         const label = document.createElement('span');
         label.textContent = button.textContent;
-        const time = document.createElement('span');
-        time.className = 'fluenvia-section-time';
-        time.textContent = parts[i]?.minutes ? `${parts[i].minutes} мин` : '';
-        button.replaceChildren(number, label, time);
+        button.replaceChildren(number, label);
       }
     },
     updateStudentPage(index) {
