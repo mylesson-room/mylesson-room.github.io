@@ -1,0 +1,97 @@
+/* Public landing: the same palette and surfaces as Fluenvia student home. */
+body.fluenvia-landing{
+  --bg:#f8f7f9;--ink:#0c1323;--muted:#5d6479;--blue:#2548bd;--line:#e5e4ea;
+  --card:#fff;--wash:#eaf0ff;--mint:#e1f0e9;--night:#111827;
+  background:var(--bg);color:var(--ink);font-family:Manrope,Arial,sans-serif;
+}
+.fluenvia-landing .wrap{width:min(1180px,calc(100% - 48px))}
+.fluenvia-landing .entry-top{position:sticky;top:0;z-index:5;background:#fcfbfcf2;padding:12px 0 0;border:0}
+.fluenvia-landing .entry-top .top{border:1px solid var(--line);border-radius:18px;min-height:58px;padding:8px 16px;background:#fff;gap:20px;justify-content:flex-start}
+.fluenvia-landing .top nav{gap:clamp(12px,2vw,26px);font-size:14px}
+.fluenvia-landing .top nav>a:not(.button),.fluenvia-landing .top-login{color:var(--ink);font-weight:750;text-decoration:none}
+.fluenvia-landing .top-actions{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:14px}
+.fluenvia-landing .top-login{padding:10px 4px}
+.fluenvia-landing .button{border-radius:12px;padding-inline:16px}
+.fluenvia-landing .button.primary{border:1px solid transparent;background:linear-gradient(#2e3749,#111827);color:#fff;box-shadow:none}
+.fluenvia-landing .top-actions .button{min-height:42px}
+.fluenvia-landing .product-hero{display:block;padding:clamp(56px,7vw,112px) 0 0}
+.product-intro{text-align:center;margin:auto}
+.fluenvia-landing .product-intro .eyebrow{letter-spacing:.19em;color:var(--blue);margin-bottom:16px}
+.fluenvia-landing .product-intro h1{
+  max-width:930px;margin:0 auto 21px;font-size:clamp(2.35rem,5.25vw,4.1rem);
+  font-weight:800;line-height:1.045;letter-spacing:-.07em;text-wrap:balance;
+}
+.fluenvia-landing .product-intro .lead{max-width:37rem;margin:0 auto 27px;text-wrap:balance}
+.product-intro .buttons{justify-content:center}
+.product-intro .button{min-height:54px;gap:10px;padding-inline:24px}
+.product-stage{
+  position:relative;isolation:isolate;margin:clamp(35px,6vw,70px) auto 0;padding:clamp(18px,4.6vw,65px) clamp(13px,6vw,96px) 0;
+  border-radius:36px;border:1px solid #e2e7f0;background:radial-gradient(ellipse at 14% 2%,#eaf0ff,transparent 55%),radial-gradient(ellipse at 90% 72%,#eee8fa,transparent 58%),#eef0f5;
+}
+.product-stage figcaption{padding:13px 0;color:var(--muted);font-size:.8rem;text-align:center}
+.product-screen,.product-lesson{overflow:hidden;border:1px solid #dbe0e8;background:#fcfbfc;border-radius:20px;box-shadow:0 21px 52px #1118271d}
+.product-screen{width:100%;max-width:930px;margin:auto}
+.product-screen-top{display:flex;justify-content:space-between;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line);background:#fff;font-weight:800}
+.product-screen-top span:first-child{display:flex;align-items:center;gap:7px}
+.demo-avatar{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#eeecf1;font-size:.8rem}
+.product-screen-body{padding:clamp(12px,3.2vw,37px);background:#f8f7f9}
+.product-overline{text-transform:uppercase;letter-spacing:.17em;font-weight:800;color:var(--muted);font-size:clamp(8px,1vw,11px)}
+.product-greeting{font-size:clamp(25px,4.3vw,52px);font-weight:800;letter-spacing:-.06em;margin:2px 0 13px}
+.demo-dashboard{display:grid;grid-template-columns:1.5fr 1fr;gap:clamp(7px,1.5vw,14px)}
+.demo-class{min-height:clamp(128px,22vw,285px);padding:clamp(9px,2.1vw,25px);display:flex;flex-direction:column;align-items:flex-start;gap:9px;border-radius:18px;background:linear-gradient(90deg,#dce5edf5,#dce5ed59),url("fluenvia-london-light.svg") center/cover}
+.demo-class>small{border-radius:100px;background:#ffffffe6;padding:4px 10px;color:var(--ink);white-space:nowrap}
+.demo-class strong{font-size:clamp(18px,3vw,39px);line-height:1.1;letter-spacing:-.05em}
+.demo-class>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;font-weight:800;font-size:clamp(10px,1.05vw,13px)}
+.demo-class>div span{padding:8px 10px;border-radius:9px;background:#fff}
+.demo-class>div span:first-child{background:linear-gradient(#2e3749,#111827);color:white}
+.demo-dashboard-aside{display:grid;gap:clamp(7px,1.5vw,14px)}
+.demo-dashboard-aside>div{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;border-radius:16px;background:#fff;padding:clamp(7px,1.3vw,15px);gap:4px;min-width:0;line-height:1.25}
+.demo-dashboard-aside b{font-size:clamp(10px,1.6vw,16px)}
+.demo-dashboard-aside small{font-size:clamp(9px,1vw,12px);color:var(--muted)}
+.product-glyph{display:grid;place-items:center;min-width:34px;width:max-content;padding:4px 7px;min-height:34px;border-radius:10px;background:#eaf0ff;color:#142b64;font-size:14px;font-weight:800}
+.product-lesson{position:relative;width:min(480px,72%);margin:clamp(-115px,-10vw,-50px) 0 0 auto;transform:translateX(12px);font-size:clamp(9px,1.05vw,13px)}
+.product-lesson-head,.product-lesson-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 13px;background:white}
+.product-lesson-head{border-bottom:1px solid var(--line)}
+.product-lesson-foot{border-top:1px solid var(--line);font-weight:800}
+.product-lesson-grid{display:grid;grid-template-columns:1fr 1.28fr;gap:7px;background:#f8f7f9;padding:8px}
+.product-call{display:grid;place-items:center;text-align:center;border-radius:10px;background:#172237;padding:4px;color:white}
+.product-call span{background:#2e3749;padding:6px;border-radius:6px}
+.product-task{background:white;border:1px solid var(--line);border-radius:10px;padding:8px}
+.product-task small,.product-task b{display:block}
+.product-task p{margin:4px 0;color:var(--muted)}
+.product-task div{color:#185f43;background:#e8f3ee;padding:4px 6px;border-radius:6px}
+.fluenvia-landing .section{padding:clamp(40px,6vw,88px) 0}
+.fluenvia-landing :is(#platform,#how,#formats,#demo,#test){scroll-margin-top:84px}
+.fluenvia-landing .product-features .sectionhead{margin:0 auto 26px;text-align:center}
+.product-bento{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}
+.product-bento article{padding:clamp(17px,3vw,38px);min-height:150px;border:1px solid var(--line);background:#f2f3f8;border-radius:26px}
+.product-bento article:nth-child(2){background:#eef2fb}
+.product-bento article:nth-child(3){background:#f6f2fa}
+.product-bento article:nth-child(4){background:#edf3f2}
+.product-bento h3{margin:13px 0 5px;font-size:clamp(1.2rem,2.6vw,1.65rem);letter-spacing:-.04em}
+.product-bento p{margin:0;color:var(--muted)}
+.fluenvia-landing :is(.step,.format,.lesson-shot,.testbox,.demopanel){border-color:var(--line)}
+.fluenvia-landing :is(.step,.format,.lesson-shot,.testbox,.demopanel){background:#f6f5f8}
+.fluenvia-landing :is(.format:nth-child(2),.shot-2){background:#edf3f2}
+.fluenvia-landing :is(.format:nth-child(3),.shot-3){background:#f3eff7}
+.fluenvia-landing :is(.shot-1,.testbox){background:#edf1f8}
+.product-final{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:clamp(22px,4.4vw,58px);border-radius:28px;background:#eef1f8;border:1px solid var(--line);margin-bottom:54px}
+.product-final h2{font-size:clamp(1.85rem,3.5vw,2.8rem);line-height:1.12;letter-spacing:-.05em;margin:0}
+.product-final p:last-child{margin:9px 0 0;color:var(--muted)}
+.product-final .buttons{flex-shrink:0}
+.fluenvia-landing footer .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:15px}
+.fluenvia-landing footer nav{display:flex;flex-wrap:wrap;gap:16px}
+.fluenvia-landing :focus-visible{outline:2px solid #566178;outline-offset:3px}
+@media(max-width:850px){.fluenvia-landing .top nav{display:none}.product-final{align-items:flex-start;flex-direction:column}}
+@media(max-width:560px){
+  .fluenvia-landing .wrap{width:calc(100% - 26px)}.fluenvia-landing .entry-top .top{gap:5px;padding:6px 9px}
+  .fluenvia-landing .entry-top .entry-brand{font-size:18px;gap:5px}.fluenvia-landing .entry-top .entry-mark{width:26px;height:26px}
+  .fluenvia-landing .top-actions{gap:5px;font-size:12px}.fluenvia-landing .top-actions .button{display:none}
+  .product-stage{border-radius:24px}.product-screen,.product-lesson{border-radius:12px}
+  .product-screen-top{padding:6px 10px;font-size:12px}.product-screen-top img{width:19px;height:19px}
+  .demo-dashboard-aside .product-glyph{min-height:20px;min-width:20px;padding:2px 3px;font-size:10px}
+  .demo-class{border-radius:12px;gap:4px}.demo-dashboard-aside>div{border-radius:10px}.demo-class>small{font-size:9px}
+  .demo-class>div span{padding:4px 5px;border-radius:5px}
+  .product-lesson{width:85%;transform:translateX(4px);margin-top:-30px}
+  .product-bento{gap:8px;grid-template-columns:1fr}.product-bento article{min-height:auto}
+}
