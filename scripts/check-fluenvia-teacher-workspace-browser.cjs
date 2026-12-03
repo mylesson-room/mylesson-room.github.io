@@ -55,7 +55,8 @@ const server = http.createServer((req,res) => {
             else if(name==='gostudy_classroom_rooms'&&url.searchParams.get('course')===(assigned?'eq.english-placement':'eq.general-english-b2')){
               json=assigned?[{student_id:assignedId,student_label:'Алла (тест)'}]:[
                 {student_id:namedId,student_label:'Ученик Имя'},
-                {student_id:noEmailId,student_label:'Имя без адреса'}
+                {student_id:noEmailId,student_label:'Имя без адреса'},
+                ...Array.from({length:15},(_,i)=>({student_id:'10000000-0000-4000-8001-'+String(i+1).padStart(12,'0'),student_label:'Тестовый ученик '+(i+1)}))
               ];
             }else if(name==='gostudy_teacher_student_emails')json=[{id:namedId,email:'very-long-student-address@example.test'}];
             else if(name==='gostudy_students_without_course')json=[{id:unassignedId,email:'no-name@example.test'}];
@@ -67,7 +68,7 @@ const server = http.createServer((req,res) => {
           await page.locator('#teacher-password').fill('fictional-password');
           await page.locator('#teacher-login button').click();
           const rows=page.locator('#teacher-student-list .teacher-student-row');
-          await page.waitForFunction(expected=>document.querySelectorAll('#teacher-student-list .teacher-student-row').length===expected,assigned?1:3);
+          await page.waitForFunction(expected=>document.querySelectorAll('#teacher-student-list .teacher-student-row').length===expected,assigned?1:18);
           if(width<760)await page.locator('#teacher-mobile-picker').click();
           await rows.first().waitFor({state:'visible'});
           assert.equal(await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(248, 247, 249)');
@@ -83,9 +84,23 @@ const server = http.createServer((req,res) => {
             assert.equal(await identity.locator('small').innerText(),'very-long-student-address@example.test');
             assert.equal(await identity.evaluate(el=>el.querySelector('small').getBoundingClientRect().top>=el.querySelector('strong').getBoundingClientRect().bottom),true,'email below name');
             assert.equal(await rows.nth(1).locator('.teacher-student-identity').innerText(),'Имя без адреса');
-            assert.equal(await rows.nth(2).locator('.teacher-student-identity strong').innerText(),'Ученик');
-            assert.equal(await rows.nth(2).locator('.teacher-student-email').innerText(),'no-name@example.test');
-            assert.equal(await rows.nth(2).locator('.teacher-student-no-course').innerText(),'Без курса');
+            assert.equal(await rows.last().locator('.teacher-student-identity strong').innerText(),'Ученик');
+            assert.equal(await rows.last().locator('.teacher-student-email').innerText(),'no-name@example.test');
+            assert.equal(await rows.last().locator('.teacher-student-no-course').innerText(),'Без курса');
+            if(width>760){
+              const list=page.getByRole('region',{name:'Список учеников'});
+              assert.ok(await list.evaluate(el=>el.scrollHeight>el.clientHeight),'The roster is longer than its visible scroll area');
+              const search=page.locator('#teacher-student-search');
+              await list.hover();
+              const searchBox=await search.boundingBox();
+              await page.mouse.wheel(0,1200);
+              await page.waitForFunction(()=>document.querySelector('#teacher-student-list').scrollTop>0);
+              assert.equal((await search.boundingBox()).y,searchBox.y,'Only the roster scrolls, not its search controls');
+            } else {
+              const sheet=page.locator('#teacher-roster-sheet');
+              assert.ok(await sheet.evaluate(el=>el.scrollHeight>el.clientHeight),'The mobile picker also scrolls');
+            }
+            await rows.last().scrollIntoViewIfNeeded();
             await page.locator('#teacher-student-search').fill('very-long-student');
             assert.equal(await rows.count(),1,'email search still works');
           }

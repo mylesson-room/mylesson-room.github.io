@@ -2,13 +2,24 @@
 (() => {
 'use strict';
 const auth=window.GoStudyPrivateAccess;
+const singleEntry = document.body.hasAttribute('data-fluenvia-quiet-entry');
 let booted=false;
-const report=text=>{const n=document.querySelector('#gostudyLessonLoad');if(n)n.textContent=text;};
+const report=text=>{
+ const n=document.querySelector('#gostudyLessonLoad');
+ if(!n)return;
+ n.textContent=text;
+ if(singleEntry){
+  const retry=document.createElement('a');retry.href=location.href;retry.textContent='Попробовать снова';
+  n.append(' ',retry);
+ }
+};
 const loadScript=src=>new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(Error('Не удалось загрузить компоненты урока. Обновите страницу.'));document.head.append(s);});
 async function boot(){
  if(booted||!auth.userId())return;
  booted=true;
- window.FluenviaLessonLoading?.show(document.querySelector('#gostudyLessonLoad'));
+ const loading = document.querySelector('#gostudyLessonLoad');
+ if (singleEntry && loading) loading.hidden = false;
+ window.FluenviaLessonLoading?.show(loading);
  try{
   const slug=document.body.dataset.lessonSlug;
   const result=await auth.request('/rest/v1/gostudy_private_lessons?'+new URLSearchParams({select:'lesson_payload,student_id,teacher_id',slug:'eq.'+slug,published:'eq.true'}));
@@ -60,7 +71,11 @@ async function boot(){
   if(document.body.hasAttribute('data-room-auth-only') && config.privateRoom && document.body.hasAttribute('data-classroom-course')) {
    document.body.classList.add('classroom-authorized');
   }
-  document.querySelector('#gostudyLessonLoad')?.remove();
+  const finish = () => document.querySelector('#gostudyLessonLoad')?.remove();
+ if (singleEntry && document.body.hasAttribute('data-classroom-course') &&
+     !document.body.classList.contains('classroom-authorized')) {
+  document.addEventListener('finance-ready', finish, {once:true});
+ } else finish();
  }catch(error){booted=false;report(error.message);}
 }
 document.addEventListener('gostudy-private-authorized',boot);

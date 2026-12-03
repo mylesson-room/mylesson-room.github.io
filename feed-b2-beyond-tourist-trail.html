@@ -12,8 +12,10 @@
   <link rel="stylesheet" href="assets/gostudy-jaas-video.css">
   <link rel="stylesheet" href="assets/gostudy-michael-chat.css">
 <link rel="stylesheet" href="assets/fluenvia-classroom.css?v=shared-lesson-1">
+<style>body[data-fluenvia-entry-pending] #gostudyAccessGate,body[data-fluenvia-quiet-entry].classroom-authorized .classroom-access{display:none!important}</style>
+<script src="assets/gostudy-lesson-loading.js"></script>
 </head>
-<body data-fluenvia-classroom="shared" data-classroom-presentation-script="assets/fluenvia-classroom.js?v=shared-lesson-1" data-premium-feed="michael-v1" data-victoria-b2 data-jaas-mobile-panel data-jaas-video-pilot data-jaas-scope="classroom"
+<body data-fluenvia-quiet-entry data-fluenvia-entry-pending data-fluenvia-classroom="shared" data-classroom-presentation-script="assets/fluenvia-classroom.js?v=shared-lesson-1" data-premium-feed="michael-v1" data-victoria-b2 data-jaas-mobile-panel data-jaas-video-pilot data-jaas-scope="classroom"
   data-finance-live data-preserve-workbook-progress data-classroom-course="feed-b2"
   data-classroom-lesson="korean-wave-b2-20261118.html" data-page-scope="emilia-beyond-tourist-trail-b2"
   data-translate-engine="google-web-pilot" data-lesson-slug="emilia-beyond-tourist-trail-b2"
@@ -31,7 +33,8 @@
     <p id="gostudyAccessMessage" role="status"></p>
     <a href="login.html">Общий вход GoStudy</a>
   </section>
-  <p id="gostudyLessonLoad" role="status" lang="ru">Открываем урок после входа…</p>
+  <p id="gostudyLessonLoad" role="status">Getting ready…</p>
+<script>window.FluenviaLessonLoading?.show(document.getElementById("gostudyLessonLoad"));</script>
   <script type="application/json" id="private-access-config">{"room":{"course":"feed-b2","lesson":"korean-wave-b2-20261118.html"}}</script>
   <script src="assets/gostudy-private-access.js"></script>
   <script src="assets/gostudy-finance-private-lesson.js?v=call-controls-20261126"></script>

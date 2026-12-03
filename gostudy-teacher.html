@@ -12,7 +12,7 @@
 <style>#teacher-add-student{margin-top:16px}#teacher-add-student summary{font-weight:700}#teacher-add-student form{max-width:420px;margin-top:12px}#teacher-add-student select{font:inherit;padding:9px}</style>
 <link rel="stylesheet" href="assets/gostudy-cabinet.css?v=3729477e56d0">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">
-<link rel="stylesheet" href="assets/fluenvia-teacher-workspace.css?v=cabinet-v2">
+<link rel="stylesheet" href="assets/fluenvia-teacher-workspace.css?v=roster-scroll">
 </head>
 <body class="cloud-account teacher-page">
 <main>
@@ -52,7 +52,7 @@
       <p id="teacher-add-student-status" role="status"></p>
       <a href="login.html">Общая ссылка на вход</a>
     </details>
-      <div id="teacher-student-list"></div>
+      <div id="teacher-student-list" role="region" aria-label="Список учеников" tabindex="0"></div>
       <select id="teacher-student" hidden aria-label="Ученик"></select>
     </div>
       <section id="teacher-profile" aria-labelledby="teacher-profile-name">
