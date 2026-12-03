@@ -26,9 +26,10 @@ for(const [file,old] of Object.entries(original)){
  if(redirect)assert.equal(content.split(redirect).length,2,file+': approved legacy entry redirect must occur exactly once');
  assert.equal(sha(redirect?content.replace(redirect,''):content),old,file+': historical content, answer keys and localStorage must remain byte-identical');
 }
-// Current published Michael reference (verified against original: identical lesson-data;
-// only shared UI asset references and attributes changed). Retain exact blob lock.
-assert.equal(sha(read('business-ai-finance-b2-02.html')),'5694b51333958c51eea8afc7b09f19d098e43c51',
+// Current published Michael reference; lesson data is unchanged.
+// Includes the approved Michael-only Connect/panel UI from production PR #133.
+// Keep this exact blob locked; the vocabulary change does not modify this lesson.
+assert.equal(sha(read('business-ai-finance-b2-02.html')),'d0d39a5748c406c5f61151e9f7584adbd43393ad',
  'Michael lesson reference changed unexpectedly');
 const cabinet=read('student-sweden.html');
 assert.ok(cabinet.includes('assets/gostudy-v1-cabinet.js') &&
