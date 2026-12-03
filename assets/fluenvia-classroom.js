@@ -156,7 +156,7 @@
   const studentPosition = document.createElement('p');
   studentPosition.hidden = true;
   transfer.append(studentPosition, $('#moveStudent'));
-  sections.append(menu, transfer);
+  sections.append(menu);
 
   const chatPanel = document.createElement('section');
   chatPanel.id = 'classroomChatPanel';
@@ -250,7 +250,10 @@
   progress.setAttribute('aria-label', 'Положение в уроке');
   const counter = document.createElement('span');
   counter.setAttribute('aria-live', 'polite');
-  progressGroup.append(progress, counter);
+  const progressReadout = document.createElement('div');
+  progressReadout.className = 'fluenvia-progress-readout';
+  progressReadout.append(progress, counter);
+  progressGroup.append(progressReadout, transfer);
   $('#back').after(progressGroup);
   $('#back').textContent = 'Back';
 
@@ -274,9 +277,10 @@
     },
     updateStudentPage(index) {
       const teacher = window.FinanceLive?.connected() && window.FinanceLive.teacher();
-      studentPosition.hidden = !teacher || index === null;
-      studentPosition.textContent = teacher && index !== null
-        ? `Ученик: ${(lesson.labels || lesson.steps || [])[index]?.label || ''}` : '';
+      const item = (lesson.labels || lesson.steps || [])[index];
+      const label = item?.label || item?.title;
+      studentPosition.hidden = !teacher || index === null || !label;
+      studentPosition.textContent = studentPosition.hidden ? '' : `Ученик: ${label}`;
     }
   };
   body.setAttribute('data-fluenvia-ui-ready', '');

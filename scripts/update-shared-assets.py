@@ -31,8 +31,8 @@ def lesson_entry_loading(path, html):
         html = pilot.sub(lambda match: f'{match[1]}?v={digest(match[1])}', html)
     # All compact-call pages need cache busting on presentation changes.
     elif 'data-fluenvia-classroom="shared"' in html:
-        shared_css = re.compile(r'(assets/fluenvia-classroom\.css)(?:\?v=[\w-]+)?(?=")')
-        html = shared_css.sub(lambda match: f'{match[1]}?v={digest(match[1])}', html)
+        shared_ui = re.compile(r'(assets/fluenvia-classroom\.(?:css|js))(?:\?v=[\w-]+)?(?=")')
+        html = shared_ui.sub(lambda match: f'{match[1]}?v={digest(match[1])}', html)
     return html
 
 def classroom_controls(html):

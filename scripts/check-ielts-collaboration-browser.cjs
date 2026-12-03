@@ -63,7 +63,16 @@ const wait=async(fn,label)=>{for(let n=0;n<150;n++){if(await fn())return;await n
    await closeDictionary(tp);
    await tp.locator('#next').click();await tp.locator('#lessonPages .page').nth(1).waitFor({state:'visible'});
    assert.ok(await sp.locator('#reading-hypothesis').isVisible(),'Teacher browsing alone does not move the learner');
-   await tp.locator('#moveStudent').click();await sp.locator('#lessonPages .page').nth(1).waitFor({state:'visible'});
+   await tp.locator('#openClassroomChat').click();
+   const move=tp.locator('.pager #moveStudent');
+   await move.waitFor({state:'visible'});
+   assert.equal(await tp.locator('#lessonVideo #moveStudent').count(),0,'Move is no longer in the video sidebar');
+   assert.equal(await sp.locator('#moveStudent').isVisible(),false,'Only the teacher may move the student');
+   await move.scrollIntoViewIfNeeded();
+   const [back,transfer,next]=await Promise.all(['#back','#moveStudent','#next'].map(id=>tp.locator(id).boundingBox()));
+   assert.ok(back.x+back.width<=transfer.x && transfer.x+transfer.width<=next.x,
+     'Move action fits between Back and Continue on desktop and phone');
+   await move.click();await sp.locator('#lessonPages .page').nth(1).waitFor({state:'visible'});
    await tp.locator('#moveStudent').waitFor({state:'hidden'});
    await sp.locator('#back').click();await sp.locator('#reading-hypothesis').waitFor({state:'visible'});
    assert.equal(await sp.locator('#reading-hypothesis').inputValue(),'Preserve my existing answer');
