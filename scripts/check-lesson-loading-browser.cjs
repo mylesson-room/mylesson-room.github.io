@@ -99,9 +99,15 @@ const server=http.createServer((req,res)=>{
       assert.equal(await page.locator('#wordCountSidebar').isVisible(),false);
       const word=page.locator('#dictionarySource');
       assert.equal(await word.evaluate(el=>el===document.activeElement),false,'Opening dictionary must not auto-focus the word field');
-      await word.click();
-      assert.equal(await word.evaluate(el=>getComputedStyle(el).outlineStyle),'none');
-      await word.press('Escape');
+      for(const field of [word,page.locator('#dictionaryTranslation')]){
+        const appearance=()=>field.evaluate(el=>{
+          const s=getComputedStyle(el);return [s.outlineStyle,s.borderColor,s.boxShadow];
+        });
+        const base=await appearance();
+        await field.click();
+        assert.deepEqual(await appearance(),base,'No dictionary focus border or inset ring on click');
+      }
+      await page.keyboard.press('Escape');
       await panel.waitFor({state:'hidden'});
       assert.equal(await sections.getAttribute('aria-selected'),'true');
       await sections.press('ArrowRight');

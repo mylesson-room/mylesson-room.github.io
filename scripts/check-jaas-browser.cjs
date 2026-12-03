@@ -56,6 +56,11 @@ const fakeExternalApi = `
     dispose() { window.__jitsiDisposed = (window.__jitsiDisposed || 0) + 1; this.iframe.remove(); }
   };
 `;
+function inside(outer,inner,label) {
+  assert.ok(outer && inner && inner.x>=outer.x-1 && inner.y>=outer.y-1 &&
+    inner.x+inner.width<=outer.x+outer.width+1 && inner.y+inner.height<=outer.y+outer.height+1,label);
+}
+
 async function checkLessonControls(page, events) {
   await page.locator('#back').click();
   await page.locator('#page-0 .questions li').first().evaluate(item => {
@@ -146,6 +151,11 @@ async function exercise(browser, origin, opts) {
     const errors = [];
     page.on('pageerror', error=>errors.push(error.message));
     await page.goto(origin+'/business-ai-finance-b2-02.html');
+    const header=page.locator('header').first();
+    const home=header.getByRole('link',{name:'Домой'});
+    assert.ok((await header.boundingBox()).height<=54,'Lesson header stays compact');
+    assert.ok((await home.boundingBox()).height>=44,'Home retains a touch-sized target');
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Header does not introduce horizontal overflow');
     const button = page.locator('#lessonVideo .jaas-connect');
     await button.waitFor({state:'visible'});
     assert.equal(await button.isEnabled(),true,'Button disabled before clicking');
@@ -167,6 +177,7 @@ async function exercise(browser, origin, opts) {
     assert.equal(await page.locator('#lessonVideo .jaas-camera').isVisible(),false);
     assert.equal(await page.locator('#lessonVideo .jaas-leave').isVisible(),false);
     assert.equal(await button.getAttribute('aria-label'),'Войти в звонок');
+    inside(await panel.boundingBox(),await button.boundingBox(),'Join button must be inside the preview');
     if (mobile) await button.tap({timeout:6500});
     else await button.click({timeout:6500});
     if (fail) {
@@ -194,6 +205,26 @@ async function exercise(browser, origin, opts) {
       const microphone = page.locator('#lessonVideo .jaas-mic');
       const camera = page.locator('#lessonVideo .jaas-camera');
       const endCall = page.locator('#lessonVideo .jaas-leave');
+      const liveFrame=page.locator('.jaas-frame');
+      const controls=page.locator('.fluenvia-call-dock');
+      inside(await liveFrame.boundingBox(),await controls.boundingBox(),'Controls must overlay the video without a separate row');
+      const opacity=()=>controls.evaluate(el=>getComputedStyle(el).opacity);
+      if(mobile){
+        assert.equal(await opacity(),'1','No hover required on touch screens');
+      } else {
+        const [f,d]=await Promise.all([liveFrame.boundingBox(),controls.boundingBox()]);
+        await page.mouse.move(f.x+f.width/2,f.y+18);
+        assert.equal(await opacity(),'0','Moving over the picture alone must not reveal controls');
+        await page.mouse.move(d.x+d.width/2,d.y+d.height/2);
+        assert.equal(await opacity(),'1','Hovering at the bottom reveals controls');
+        await page.mouse.move(f.x+f.width/2,f.y+18);
+        assert.equal(await opacity(),'0','Moving away hides controls again');
+        // Keyboard users can reach the first call action even if the bar is hidden.
+        await microphone.focus();
+        await microphone.press('Tab');
+        assert.ok(await camera.evaluate(el=>document.activeElement===el && el.matches(':focus-visible')));
+        assert.equal(await opacity(),'1','Keyboard focus should reveal the controls');
+      }
       assert.equal(await microphone.isEnabled(),true);
       assert.equal(await camera.isEnabled(),true);
       await microphone.click();

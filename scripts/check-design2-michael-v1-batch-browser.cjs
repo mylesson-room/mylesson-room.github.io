@@ -96,6 +96,12 @@ async function run(browser,base,lesson,course,mobile){
     if(shared){
       const tabs=page.getByRole('tablist',{name:'Панель урока'});
       assert.equal(await tabs.getByRole('tab').count(),3);
+      const sectionButtons = page.locator('#lessonSections button');
+      for (const title of await sectionButtons.allTextContents()) {
+        assert.match(title,/^\d{1,3}\s*[·.):-–—]\s/,'Section retains its inline number');
+        assert.doesNotMatch(title,/^\d{1,3}\s*[·.):-–—]?\s+\d{1,3}\s*[·.):-–—]\s/,'Section has no duplicated number');
+      }
+      assert.equal(await sectionButtons.locator('.fluenvia-section-number').count(),0,'No separate number column');
       assert.equal(await tabs.getByRole('tab',{name:'Разделы'}).getAttribute('aria-selected'),'true');
       assert.equal(await page.locator('#lessonVideo .jaas-mic').isVisible(),false);
       assert.equal(await page.locator('#lessonVideo .jaas-connect').getAttribute('aria-label'),'Войти в звонок');

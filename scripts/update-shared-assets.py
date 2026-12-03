@@ -29,6 +29,10 @@ def lesson_entry_loading(path, html):
     if path.name in {'business-ai-finance-b2-02.html', 'business-ai-finance-b2-02-new.html'}:
         pilot = re.compile(r"(assets/fluenvia-(?:classroom|michael-light-loader)\.(?:css|js))(?:\?v=[\w-]+)?(?=[\"'])")
         html = pilot.sub(lambda match: f'{match[1]}?v={digest(match[1])}', html)
+    # All compact-call pages need cache busting on presentation changes.
+    elif 'data-fluenvia-classroom="shared"' in html:
+        shared_ui = re.compile(r'(assets/fluenvia-classroom\.(?:css|js))(?:\?v=[\w-]+)?(?=")')
+        html = shared_ui.sub(lambda match: f'{match[1]}?v={digest(match[1])}', html)
     return html
 
 def classroom_controls(html):

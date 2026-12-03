@@ -156,12 +156,21 @@
   const studentPosition = document.createElement('p');
   studentPosition.hidden = true;
   transfer.append(studentPosition, $('#moveStudent'));
-  sections.append(menu, transfer);
+  sections.append(menu);
 
   const chatPanel = document.createElement('section');
   chatPanel.id = 'classroomChatPanel';
   chatPanel.className = 'fluenvia-side-panel';
   chat.querySelector('h2')?.remove();
+  const liveStatus = chat.querySelector('#finance-live-status');
+  // Hide the routine connected label only, keeping connection errors visible.
+  if (liveStatus) {
+    const updateChatStatus = () => {
+      liveStatus.hidden = liveStatus.textContent.trim() === 'Онлайн · общая комната';
+    };
+    updateChatStatus();
+    new MutationObserver(updateChatStatus).observe(liveStatus, {childList:true, subtree:true, characterData:true});
+  }
   const legacyChat = chat.closest('.lesson-chat-dropdown');
   chatPanel.append(chat);
   legacyChat?.remove();
@@ -250,7 +259,10 @@
   progress.setAttribute('aria-label', 'Положение в уроке');
   const counter = document.createElement('span');
   counter.setAttribute('aria-live', 'polite');
-  progressGroup.append(progress, counter);
+  const progressReadout = document.createElement('div');
+  progressReadout.className = 'fluenvia-progress-readout';
+  progressReadout.append(progress, counter);
+  progressGroup.append(progressReadout, transfer);
   $('#back').after(progressGroup);
   $('#back').textContent = 'Back';
 
@@ -264,19 +276,19 @@
       for (const [i, button] of [...$('#lessonSections').children].entries()) {
         if (button.dataset.fluenviaSection) continue;
         button.dataset.fluenviaSection = 'true';
-        const number = document.createElement('span');
-        number.className = 'fluenvia-section-number';
-        number.textContent = String(i + 1).padStart(2, '0');
-        const label = document.createElement('span');
-        label.textContent = [...button.childNodes].filter(node => !node.matches?.('.num')).map(node => node.textContent).join('').trim();
-        button.replaceChildren(number, label);
+        const title = [...button.childNodes].filter(node => !node.matches?.('.num')).map(node => node.textContent).join('').trim();
+        const hasPrefix = /^\d{1,3}\s*[·.):-–—]\s/.test(title);
+        // Keep numbering already present in the title. Plain titles receive
+        // one inline prefix, not an additional separate number column.
+        button.textContent = hasPrefix ? title : `${String(i + 1).padStart(2, '0')} · ${title}`;
       }
     },
     updateStudentPage(index) {
       const teacher = window.FinanceLive?.connected() && window.FinanceLive.teacher();
-      studentPosition.hidden = !teacher || index === null;
-      studentPosition.textContent = teacher && index !== null
-        ? `Ученик: ${(lesson.labels || lesson.steps || [])[index]?.label || ''}` : '';
+      const item = (lesson.labels || lesson.steps || [])[index];
+      const label = item?.label || item?.title;
+      studentPosition.hidden = !teacher || index === null || !label;
+      studentPosition.textContent = studentPosition.hidden ? '' : `Ученик: ${label}`;
     }
   };
   body.setAttribute('data-fluenvia-ui-ready', '');
