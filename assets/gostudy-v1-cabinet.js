@@ -104,6 +104,17 @@
     logout.type = 'button';
     logout.className = 'student-account-menu__logout';
     logout.textContent = 'Выйти';
+    const lessonBalance = settings.lessonWalletBalance;
+    if (Number.isSafeInteger(lessonBalance) && lessonBalance >= 0) {
+      const row = document.createElement('div');
+      row.className = 'student-account-menu__lessons';
+      row.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7l12-4m6 9h-5a2 2 0 0 0 0 4h5"/></svg>';
+      const value = document.createElement('span');
+      const plural = new Intl.PluralRules('ru').select(lessonBalance);
+      value.textContent = lessonBalance + ' ' + ({one:'урок',few:'урока',many:'уроков',other:'урока'})[plural];
+      row.append(value);
+      panel.append(row);
+    }
     panel.append(logout);
     disclosure.append(trigger, panel);
     account.append(disclosure);
@@ -111,7 +122,7 @@
 
     const style = document.createElement('link');
     style.rel = 'stylesheet';
-    style.href = 'assets/fluenvia-student-account.css?v=1';
+    style.href = 'assets/fluenvia-student-account.css?v=lesson-balance-1';
     document.head.append(style);
     const setOpen = (open, restoreFocus = false) => {
       panel.hidden = !open;
