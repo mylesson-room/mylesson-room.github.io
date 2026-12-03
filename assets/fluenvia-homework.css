@@ -1,0 +1,94 @@
+/* Opt-in homework only. Keep workbook DOM/state, use Fluenvia cabinet palette. */
+body[data-fluenvia-homework]{
+  --hw-ink:#0c1323;--hw-muted:#5d6479;--hw-line:#e5e4ea;--hw-accent:#2548bd;
+  --hw-paper:#fcfbfc;--hw-bg:#f8f7f9;--hw-soft:#eaf0ff;--hw-dark:linear-gradient(#2e3749,#111827);
+  --ink:var(--hw-ink);--muted:var(--hw-muted);--bg:var(--hw-bg);--stroke:var(--hw-line);
+  --line:var(--hw-line);--primary:var(--hw-accent);--accent:var(--hw-accent);--tint:var(--hw-soft);
+  background:var(--hw-bg);color:var(--hw-ink);font-family:Manrope,Arial,sans-serif
+}
+body[data-fluenvia-homework] :is(#lessonVideo,#lessonDivider,#moveStudent,.video-workspace,.finance-chat,.gostudy-room-sidebar,.lesson-section-menu,.gostudy-call-controls){display:none!important}
+body[data-fluenvia-homework] .layout{grid-template-columns:minmax(0,1fr)}
+body[data-fluenvia-homework]:not(.v1-room-page) .room{grid-template-columns:minmax(0,1fr)}
+body[data-fluenvia-homework] :is(.room,.shell){width:min(1080px,100%);max-width:none;margin-inline:auto;padding-inline:clamp(12px,4vw,35px)}
+body[data-fluenvia-homework] .layout>.lesson{width:min(100%,1060px);min-width:0;margin-inline:auto;background:transparent}
+body[data-fluenvia-homework] .lesson-content{padding-inline:clamp(12px,3vw,30px);background:var(--hw-bg);color:var(--hw-ink)}
+body[data-fluenvia-homework] :is(.lesson-content>.hero,.shell .feed-hero,.shell .hero){
+  background:var(--hw-soft);color:var(--hw-ink);border:1px solid var(--hw-line);border-radius:22px;box-shadow:none
+}
+body[data-fluenvia-homework] .lesson-content>.hero::after{display:none}
+body[data-fluenvia-homework] .lesson-content>.hero h1{color:var(--hw-ink)}
+body[data-fluenvia-homework] #lessonPages :is(.activity-head,.activity-icon),
+body[data-fluenvia-homework] .lesson-content :is(.activity-head,.activity-icon){
+  color:var(--hw-ink);background:var(--hw-soft);border-color:var(--hw-line)
+}
+body[data-fluenvia-homework] :is(.hero p,.hero .eyebrow,.hero .route){color:var(--hw-muted)}
+body[data-fluenvia-homework] :is(.lesson-content .page>.panel,.sheet,.shell .card:not(.hero)){
+  background:var(--hw-paper);color:var(--hw-ink);border-color:var(--hw-line);
+  border-radius:22px;box-shadow:0 10px 28px #30324909
+}
+body[data-fluenvia-homework] :is(.pager,.step-nav,.page-controls) .primary{
+  background:var(--hw-dark);color:#fff;border-color:transparent;box-shadow:none;border-radius:12px
+}
+body[data-fluenvia-homework] :is(.pager,.step-nav,.page-controls){border-color:var(--hw-line)}
+body[data-fluenvia-homework] :is(dialog.lesson-dictionary,dialog.dictionary,dialog.glass-words){
+  background:var(--hw-paper);color:var(--hw-ink);border:1px solid var(--hw-line);border-radius:20px
+}
+body[data-fluenvia-homework] .fluenvia-homework-top{
+  box-sizing:border-box;position:sticky;top:0;z-index:15;
+  display:flex;flex-flow:row nowrap;align-items:center;gap:8px;justify-content:space-between;
+  min-height:52px;height:auto;padding:4px clamp(8px,2.8vw,32px);
+  background:var(--hw-paper);color:var(--hw-ink);border-bottom:1px solid var(--hw-line);overflow:visible
+}
+body[data-fluenvia-homework] .fluenvia-homework-top :is(.brand,.lesson-brand,.gostudy-lesson-logo){
+  display:inline-flex;flex:none;align-items:center;gap:5px;color:var(--hw-ink);font-size:17px;font-weight:800;text-decoration:none
+}
+body[data-fluenvia-homework] .fluenvia-homework-top :is(.brand,.lesson-brand,.gostudy-lesson-logo)>span{color:var(--hw-ink);font:inherit}
+body[data-fluenvia-homework] .fluenvia-homework-top :is(.brand,.lesson-brand,.gostudy-lesson-logo) img{display:block;width:26px;height:26px}
+body[data-fluenvia-homework] .fluenvia-homework-top .header-actions:empty{display:none}
+body[data-fluenvia-homework] .fluenvia-homework-tools{display:flex;align-items:center;gap:5px;margin-inline-start:auto;flex:none}
+body[data-fluenvia-homework] .fluenvia-homework-tools :is(button,a).fluenvia-homework-control,
+body[data-fluenvia-homework] .fluenvia-homework-tools #menuBtn{
+  display:inline-flex!important;flex:none;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;
+  margin:0;padding:0 9px;min-width:44px;min-height:44px;width:auto;height:auto;
+  border:1px solid var(--hw-line);border-radius:11px;
+  background:#fff;color:var(--hw-ink);font:700 13px Manrope,Arial,sans-serif;text-decoration:none;white-space:nowrap
+}
+body[data-fluenvia-homework] .fluenvia-homework-control svg{width:16px;height:16px}
+body[data-fluenvia-homework] .fluenvia-homework-sections{position:relative}
+body[data-fluenvia-homework] .fluenvia-homework-control[aria-expanded=true]{background:var(--hw-soft)!important;color:var(--hw-accent)!important}
+body[data-fluenvia-homework] .fluenvia-homework-section-list:not([hidden]),body[data-fluenvia-homework] .fluenvia-homework-menu-dialog[open]{
+  box-sizing:border-box;z-index:19;position:absolute;top:calc(100% + 7px);right:0;bottom:auto;left:auto;
+  display:grid;gap:2px;width:min(300px,calc(100vw - 22px));height:auto;
+  max-height:min(420px,65vh);overflow:auto;overscroll-behavior:contain;
+  margin:0;padding:7px;border:1px solid var(--hw-line);border-radius:16px;
+  background:var(--hw-paper);color:var(--hw-ink);box-shadow:0 16px 45px #11182726
+}
+body[data-fluenvia-homework] .fluenvia-homework-menu-dialog[open]{position:fixed;top:60px;right:clamp(8px,2.8vw,32px)}
+body[data-fluenvia-homework] .fluenvia-homework-menu-dialog::backdrop{background:#11182714}
+body[data-fluenvia-homework] .fluenvia-homework-menu-dialog :is(.menu-top,.eyebrow,h2,.course-outline){display:none}
+body[data-fluenvia-homework] :is(.fluenvia-homework-section-list,.fluenvia-homework-menu-dialog nav) button{
+  display:block;text-align:left;padding:9px 11px;width:100%;min-height:44px;margin:0;
+  border:0;border-radius:9px;box-shadow:none;background:transparent;color:var(--hw-ink);
+  font:650 14px/1.35 Manrope,Arial,sans-serif;white-space:normal;overflow-wrap:anywhere
+}
+body[data-fluenvia-homework] :is(.fluenvia-homework-section-list,.fluenvia-homework-menu-dialog nav) button:hover{background:#f1f0f4}
+body[data-fluenvia-homework] :is(.fluenvia-homework-section-list,.fluenvia-homework-menu-dialog nav) button:is(.active,[aria-current],[aria-pressed=true]){
+  background:var(--hw-soft);color:var(--hw-accent)
+}
+body[data-fluenvia-homework] .fluenvia-homework-top :is(a,button):focus-visible{outline:2px solid #566178;outline-offset:1px}
+body[data-fluenvia-homework] .glass-lesson-tools button{display:none!important}
+body[data-fluenvia-homework] .glass-lesson-tools:empty{display:none!important}
+body[data-fluenvia-homework] .fluenvia-homework-section-anchor{scroll-margin-top:68px}
+body[data-fluenvia-homework] [hidden]{display:none!important}
+@media(max-width:560px){
+  body[data-fluenvia-homework] .fluenvia-homework-top:has(#themeBtn){flex-wrap:wrap}
+  body[data-fluenvia-homework] .fluenvia-homework-control svg{display:none}
+  body[data-fluenvia-homework] .fluenvia-homework-top :is(.brand,.lesson-brand,.gostudy-lesson-logo){font-size:15px}
+  body[data-fluenvia-homework] .fluenvia-homework-top :is(.brand,.lesson-brand,.gostudy-lesson-logo)>span{color:var(--hw-ink);font:inherit}
+body[data-fluenvia-homework] .fluenvia-homework-top :is(.brand,.lesson-brand,.gostudy-lesson-logo) img{width:20px;height:20px}
+  body[data-fluenvia-homework] .fluenvia-homework-sections{position:static}
+  body[data-fluenvia-homework] .fluenvia-homework-section-list:not([hidden]){
+    top:calc(100% + 4px);right:10px;width:min(300px,calc(100vw - 20px))
+  }
+}
+@media print{body[data-fluenvia-homework] .fluenvia-homework-top{display:none!important}}
