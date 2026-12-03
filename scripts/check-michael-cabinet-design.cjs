@@ -81,7 +81,10 @@ const server=http.createServer((req,res)=>{
    const profile=page.locator('.student-account-menu__trigger');
    assert.equal(await profile.evaluate(el=>getComputedStyle(el).outlineStyle),'none','No heavy focus ring on profile click');
    assert.equal(await profile.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(242, 240, 244)','Quiet profile styling when open');
-   assert.equal(await page.locator('#student-account-panel').innerText(),'Выйти');
+   const menu=page.locator('#student-account-panel');
+   assert.equal(await menu.locator('.student-account-menu__lessons').innerText(),'2 урока');
+   assert.equal(await menu.locator('.student-account-menu__lessons svg').count(),1);
+   assert.equal(await menu.getByRole('button',{name:'Выйти',exact:true}).count(),1);
    assert.equal(await page.locator('a[href="michael-travel-animation-lab.html"]').count(),0);
    await page.keyboard.press('Escape');
    assert.equal(await page.locator('#student-account-panel').isVisible(),false);
