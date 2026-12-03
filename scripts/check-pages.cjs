@@ -388,6 +388,7 @@ async function checkMigratedRooms(browser, origin) {
       await cabinet.getByRole('button',{name:/Тренировки слов/}).click();
       const expectedWord = lesson.course === 'art-b1' ? 'old word' : 'shared entry';
       await cabinet.locator('#practiceQuestion').filter({hasText:expectedWord}).waitFor();
+      await Promise.all([sp,tp].map(openChat));
       await sp.getByRole('textbox',{name:'Сообщение'}).fill('Classroom check');
       await sp.getByRole('button',{name:'Отправить'}).click();
       await tp.getByRole('log').getByText(/Classroom check/).waitFor();
@@ -397,10 +398,10 @@ async function checkMigratedRooms(browser, origin) {
           return lesson.steps.findIndex(step => step.type === 'gap' && step.items.some(item => item[1].includes('suggests')));
         });
         assert.ok(gap >= 0);
-        await sp.locator('.lesson-section-menu summary').click();
+        await openSections(sp);
         await sp.locator('#lessonSections button').nth(gap).click();
         // Teacher remains on their own page until explicitly navigating there.
-        await tp.locator('.lesson-section-menu summary').click();
+        await openSections(tp);
         await tp.locator('#lessonSections button').nth(gap).click();
         const active = '.page.active';
         const picker = sp.locator(active+' .definition-picker').first();
@@ -421,8 +422,14 @@ async function checkMigratedRooms(browser, origin) {
         const box = node.getBoundingClientRect();
         return {position:getComputedStyle(node).position, bottom:box.bottom, width:box.width, viewport:innerHeight, screenWidth:innerWidth, contentWidth:document.documentElement.scrollWidth};
       });
-      assert.equal(mobile.position,'fixed','navigation should stay visible on an iPhone-width screen');
-      assert.ok(Math.abs(mobile.bottom-mobile.viewport) <= 1 && Math.abs(mobile.width-mobile.screenWidth) <= 1,'navigation fills the bottom edge on mobile');
+      if (await sp.locator('#openClassroomSections').count()) {
+        assert.equal(mobile.position,'static','Current classroom navigation should not cover the exercise on mobile');
+        await pager.scrollIntoViewIfNeeded();
+        assert.ok(await pager.locator('#next').evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0 && r.bottom<=innerHeight+1;}),'Lesson navigation remains scroll-accessible');
+      } else {
+        assert.equal(mobile.position,'fixed','navigation should stay visible on an iPhone-width screen');
+        assert.ok(Math.abs(mobile.bottom-mobile.viewport) <= 1 && Math.abs(mobile.width-mobile.screenWidth) <= 1,'navigation fills the bottom edge on mobile');
+      }
       assert.ok(mobile.contentWidth <= mobile.screenWidth+1,lesson.course+': mobile lesson overflows '+JSON.stringify(mobile));
       assert.deepEqual(errors,[]);
       console.log(lesson.course + ': v1 cabinet, answers, reset, vocabulary, chat and mobile layout verified');
@@ -1348,7 +1355,7 @@ async function checkVietnamA2PrivateClassroom(browser,origin){
     await closeDictionary(tp);
     // Reset the actual opening section, not whichever reset button happens to be visible
     // after the teacher/student navigation events. Preserve the real-time reset assertion.
-    await tp.locator('.lesson-section-menu summary').click();
+    await openSections(tp);
     await tp.locator('#lessonSections button').first().click();
     await tp.locator('#page-0.active').waitFor();
     // Programmatically dispatch a click on the explicit section reset.
@@ -1971,7 +1978,7 @@ async function main() {
           await mobile.goto(koreanWave);
           await mobile.locator('#lessonPages>.page.active').waitFor();
           assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),'Feed B2 mobile lesson overflow');
-          await mobile.locator('.lesson-section-menu summary').click();
+          await openSections(mobile);
           await mobile.locator('#lessonSections button').nth(0).click();
           await mobile.locator('#page-0.active .kw-photos').waitFor();
           assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),'Feed B2 mobile photo overflow');
@@ -2048,7 +2055,7 @@ async function main() {
           assert.equal(await sp.locator('[data-exercise-field="gap0"]').inputValue(),'fraud');
           await closeDictionary(tp);
           for (const page of [sp,tp]) {
-            await page.locator('.lesson-section-menu summary').click();
+            await openSections(page);
             await page.locator('#lessonSections button').nth(6).click();
           }
           const extraChoice = '[data-exercise-field="finance-b1-extra-vocabulary:0"][value="0"]';

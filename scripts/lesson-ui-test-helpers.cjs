@@ -12,6 +12,11 @@ async function openChat(page) {
 async function openSections(page) {
   const tab = page.locator('#openClassroomSections');
   if (await tab.count()) await tab.click();
+  else {
+    const details = page.locator('.lesson-section-menu');
+    if (await details.count() && !(await details.evaluate(node=>node.open)))
+      await details.locator('summary').click();
+  }
 }
 async function closeDictionary(page) {
   const tab = page.locator('#openClassroomSections');
