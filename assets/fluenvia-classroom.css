@@ -378,7 +378,7 @@ body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premi
 
 /* Keep the original teacher-only move action with lesson navigation. */
 body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) .fluenvia-progress-readout{display:flex;align-items:center;gap:10px;min-width:0}
-body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager .fluenvia-teacher-transfer:not(:has(> :not([hidden]))){display:none}
+body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager .fluenvia-teacher-transfer:has(#moveStudent[hidden]){display:none}
 body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager .fluenvia-teacher-transfer > p{margin:4px 0;color:var(--muted);font-size:11px;text-align:center;line-height:1.25;overflow-wrap:anywhere}
 body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager #moveStudent{width:100%;margin-top:5px;padding:8px 12px;line-height:1.25;white-space:normal}
 body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager:has(#moveStudent:not([hidden])) .fluenvia-class-progress{width:auto;flex:1;max-width:260px}
