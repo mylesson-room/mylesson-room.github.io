@@ -62,12 +62,16 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('.account .round,.account .balance').count(),0);
    assert.equal(await page.locator('.michael-enter').innerText(),'Войти в класс');
    assert.ok(!(await page.locator('main').innerText()).includes('45 мин'));
+   assert.equal(await page.locator('header .nav').isVisible(),false,'No duplicate header navigation');
    await page.locator('#practiceCard').click();await page.locator('#words[open]').waitFor();
    await page.locator('#words form[method=dialog] button').click();
-   await page.locator('#openWords').click();await page.locator('#words[open]').waitFor();
-   await page.locator('#words form[method=dialog] button').click();
-   await page.locator('.michael-practice-nav').click();await page.locator('#words[open]').waitFor();
-   await page.locator('#words form[method=dialog] button').click();
+   const practice=page.locator('#practiceCard');
+   assert.equal(await practice.evaluate(el=>getComputedStyle(el).outlineStyle),'none','No outline after pointer closes vocabulary');
+   if(width===1280){
+    await page.keyboard.press('Tab');
+    await practice.focus();
+    assert.equal(await practice.evaluate(el=>getComputedStyle(el).outlineColor),'rgb(86, 97, 120)','Subtle keyboard focus remains visible');
+   }
    await page.locator('.student-account-menu__trigger').click();
    assert.ok(await page.locator('#student-account-panel').isVisible());
    const profile=page.locator('.student-account-menu__trigger');
