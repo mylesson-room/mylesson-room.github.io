@@ -1,0 +1,95 @@
+/* Desktop and mobile navigation, visual shell, demo and placement-test smoke.
+ * Login uses synthetic data; no request can reach the production backend.
+ */
+'use strict';
+const assert = require('node:assert/strict');
+const {readFile} = require('node:fs/promises');
+const {createServer} = require('node:http');
+const path = require('node:path');
+const {chromium} = require('playwright');
+
+const root = path.resolve(__dirname, '..');
+const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp'};
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  const filename = path.resolve(root, url.pathname === '/' ? 'index.html' : '.' + url.pathname);
+  if (!filename.startsWith(root + path.sep)) return res.writeHead(404).end();
+  try {
+    const body = await readFile(filename);
+    res.setHeader('Content-Type', mime[path.extname(filename)] || 'application/octet-stream');
+    res.end(body);
+  } catch {
+    res.writeHead(404).end();
+  }
+});
+(async () => {
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  let browser;
+  try {
+    browser = await chromium.launch({executablePath:process.env.GOSTUDY_CHROME});
+    for (const viewport of [{width:1365,height:900},{width:375,height:812}]) {
+      const page = await browser.newPage({viewport,hasTouch:viewport.width < 600});
+      const errors = [];
+      const auth = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.route('**/*', async route => {
+        const request = route.request();
+        const url = new URL(request.url());
+        if (url.origin === origin) return route.continue();
+        if (!url.hostname.endsWith('.supabase.co')) return route.abort();
+        const headers = {
+          'access-control-allow-origin':origin,
+          'access-control-allow-methods':'GET, POST, OPTIONS',
+          'access-control-allow-headers': request.headers()['access-control-request-headers'] || 'apikey,content-type,authorization',
+        };
+        if (request.method() === 'OPTIONS') return route.fulfill({status:204,headers});
+        if (url.pathname === '/auth/v1/token' && url.searchParams.get('grant_type') === 'password') {
+          auth.push(request.postDataJSON());
+          return route.fulfill({status:400,headers,json:{message:'Неверный email или пароль.'}});
+        }
+        return route.fulfill({status:200,headers,json:[]});
+      });
+
+      await page.goto(origin + '/');
+      await page.waitForURL('**/login.html');
+      await page.locator('#unified-login').waitFor();
+      assert.equal(await page.title(), 'Вход · Fluenvia');
+      const verifyPalette = async () => {
+        assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(248, 247, 249)');
+        assert.equal(await page.locator('html').evaluate(el => el.scrollWidth <= innerWidth), true, 'no horizontal page overflow');
+        await page.locator('.entry-mark').evaluate(el => el.decode());
+      };
+      await verifyPalette();
+      assert.match(await page.locator('#unified-login button[type=submit]').evaluate(el => getComputedStyle(el).backgroundImage), /rgb\(17, 24, 39\)/);
+
+      await page.locator('#unified-login-email').fill('student@example.test');
+      await page.locator('#unified-password').fill('synthetic-pass');
+      await page.locator('#unified-login button[type=submit]').click();
+      await page.locator('#unified-status').getByText(/неверн|не удалось/i).waitFor({timeout:8000});
+      assert.deepEqual(auth, [{email:'student@example.test',password:'synthetic-pass'}]);
+
+      await page.locator('a.login-back').click();
+      await page.waitForURL('**/gostudy.html');
+      assert.match(await page.title(), /^Fluenvia/);
+      await verifyPalette();
+      await page.locator('[data-demo="practice"]').click();
+      await page.locator('#practice [data-answer="true"]').click();
+      assert.equal(await page.locator('#practice .feedback').getAttribute('data-correct'), 'true');
+      await page.locator('#start').click();
+      assert.match(await page.locator('#position').textContent(), /1\s*\/\s*15|1.*15/);
+      await page.locator('#choices input').first().check();
+      await page.locator('#forward').click();
+      assert.match(await page.locator('#position').textContent(), /2\s*\/\s*15|2.*15/);
+      await page.getByRole('link', {name:'Войти в кабинет'}).first().click();
+      await page.waitForURL('**/login.html');
+      await page.locator('#unified-login').waitFor();
+      assert.deepEqual(errors, []);
+      console.log('PASS public entry ' + viewport.width + 'px: root redirect, brand/palette, login/rejection, demo, quiz, landing links');
+      await page.close();
+    }
+  } finally {
+    if (browser) await browser.close();
+    server.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });
