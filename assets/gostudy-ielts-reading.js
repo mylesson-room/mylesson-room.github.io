@@ -83,9 +83,16 @@ function drawNav(){
 function go(index,scroll=true){
  state.page=Math.max(0,Math.min(pages.length-1,index));
  document.querySelectorAll('#lessonPages>.page').forEach((element,i)=>element.classList.toggle('active',i===state.page));
- document.querySelectorAll('#lessonSections [data-page]').forEach((element,i)=>element.classList.toggle('active',i===state.page));
+ document.querySelectorAll('#lessonSections [data-page]').forEach((element,i)=>{
+  element.classList.toggle('active',i===state.page);
+  if(window.FluenviaClassroom){
+   if(i===state.page)element.setAttribute('aria-current','step');
+   else element.removeAttribute('aria-current');
+  }
+ });
  const b=$('#back'),n=$('#next');b.disabled=state.page===0;n.disabled=state.page===pages.length-1;n.textContent=state.page===pages.length-2?'Словарь →':'Продолжить →';
- const menu=$('.lesson-section-menu');if(menu)menu.open=false;
+ const menu=$('.lesson-section-menu');if(menu&&!window.FluenviaClassroom)menu.open=false;
+ window.FluenviaClassroom?.updatePage(state.page,pages);
  if(scroll)window.scrollTo({top:0,behavior:'auto'});
  updateMoveStudentButton();
  save();
@@ -226,7 +233,7 @@ function bind(){
  $('#reading-check').addEventListener('click',()=>{state.checked=true;renderFeedback();save();});
  $('#reading-clear').addEventListener('click',()=>{if(!confirm('Очистить ответы только IELTS Reading 04?'))return;state.answers={};state.checked=false;for(const node of document.querySelectorAll('.gostudy-ielts-question select,.gostudy-ielts-question input'))node.value='';clearFeedback();save();});
  const dictBtn=$('#openLessonDictionary'), dialog=$('#lessonDictionary');
- if(dictBtn&&dialog)dictBtn.addEventListener('click',()=>{renderWords();dialog.showModal();});
+ if(dictBtn&&dialog)dictBtn.addEventListener('click',()=>{renderWords();if(window.FluenviaClassroom)window.FluenviaClassroom.openDictionary();else dialog.showModal();});
  const source=$('#dictionarySource'),translation=$('#dictionaryTranslation');
  let translationTimer,translationRequest,translationSequence=0;
  source.addEventListener('input',()=>{
@@ -306,8 +313,14 @@ async function start(){
   const bar=$('.hero');if(bar)bar.insertAdjacentHTML('beforeend','<p>'+esc(payload.subtitle||'IELTS Reading')+'</p><div class="hero-chips"><span>IELTS Academic</span><span>50 минут</span><span>12 вопросов</span></div>');
   const section=$('#gostudyLessonLoad');if(section)section.hidden=true;
   const accessLine=$('.classroom-access');if(accessLine)accessLine.hidden=true;
-  bind();
-  if(document.body.dataset.videoScript)await loadScript(document.body.dataset.videoScript);
+  if(document.body.dataset.classroomPresentationScript){
+   if(document.body.dataset.videoScript)await loadScript(document.body.dataset.videoScript);
+   await loadScript(document.body.dataset.classroomPresentationScript).catch(() => {});
+   bind();
+  }else{
+   bind();
+   if(document.body.dataset.videoScript)await loadScript(document.body.dataset.videoScript);
+  }
   loadScript(document.body.dataset.liveScript).catch(()=>{
    $('#finance-live-status').textContent='Не удалось подключить чат. Обновите страницу.';
   });

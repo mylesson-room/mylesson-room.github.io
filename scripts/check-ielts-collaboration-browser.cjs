@@ -1,5 +1,6 @@
 'use strict';
 // Isolated browser accounts and synthetic network. Hosted DB permissions are tested separately in a rolled-back transaction.
+const {openChat, openSections, closeDictionary} = require('./lesson-ui-test-helpers.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('playwright');
 const student='6af5764c-487a-448f-a21e-8744dc5a2322',teacher='acf2f6a1-f38b-45ef-836d-6cc9a9a5a832',room='0973bfd3-5594-4237-983e-42fb6eb632e3';
@@ -59,7 +60,7 @@ const wait=async(fn,label)=>{for(let n=0;n<150;n++){if(await fn())return;await n
    await wait(()=>Promise.resolve(words.has('signal')),'teacher cloud word');
    await sp.locator('#finance-toast').getByText('signal',{exact:true}).waitFor();
    await tp.locator('#myWords').getByText('signal',{exact:true}).waitFor();
-   await tp.locator('#lessonDictionary form[method=dialog] button').click();
+   await closeDictionary(tp);
    await tp.locator('#next').click();await tp.locator('#lessonPages .page').nth(1).waitFor({state:'visible'});
    assert.ok(await sp.locator('#reading-hypothesis').isVisible(),'Teacher browsing alone does not move the learner');
    await tp.locator('#moveStudent').click();await sp.locator('#lessonPages .page').nth(1).waitFor({state:'visible'});

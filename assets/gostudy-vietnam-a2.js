@@ -79,6 +79,7 @@
         if(pages){pages.inert=false;pages.hidden=false;pages.removeAttribute('aria-busy');}
         if(message)message.hidden=true;
       },{once:true});
+      if (body.dataset.classroomPresentationScript) await loadScript(body.dataset.classroomPresentationScript).catch(() => {});
       await loadScript(body.dataset.workbookScript);
       document.querySelector('.classroom-access')?.setAttribute('hidden','');
     }catch(error){

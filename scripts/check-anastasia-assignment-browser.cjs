@@ -1,5 +1,6 @@
 /* New Anastasia assignment/private lesson contract. Synthetic network; no production credentials or writes. */
 'use strict';
+const {openChat, openSections, closeDictionary} = require('./lesson-ui-test-helpers.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http'),path=require('node:path');
 const {chromium}=require('playwright');
 const STUDENT='d4f4980a-e17b-4bf6-9541-425c48fc2c0e',TEACHER='acf2f6a1-f38b-45ef-836d-6cc9a9a5a832',OUTSIDER='3bc8903b-29c0-474d-9d09-c89f896510bc';
@@ -126,9 +127,9 @@ const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while
   await teacher.page.getByRole('button',{name:'Save pattern',exact:true}).click();
   await student.page.locator('#openLessonDictionary').click();
   await waitFor(()=>student.page.locator('#myWords').textContent().then(t=>t.includes('pattern')),'shared word visible');
-  await student.page.locator('#lessonDictionary form[method=dialog] button').click();
-  if(!await teacher.page.locator('#finance-chat-form input').isVisible())await teacher.page.locator('.lesson-chat-toggle').click();
-  if(!await student.page.locator('#finance-chat-form input').isVisible())await student.page.locator('.lesson-chat-toggle').click();
+  await closeDictionary(student.page);
+  await openChat(teacher.page);
+  await openChat(student.page);
   await teacher.page.locator('#finance-chat-form input').fill('Please describe the pattern.');
   await teacher.page.locator('#finance-chat-form button').click();
   await waitFor(()=>student.page.locator('#finance-messages').textContent().then(t=>t.includes('Please describe the pattern.')),'shared chat');

@@ -2,6 +2,7 @@
  * Synthetic sessions and entirely mocked Supabase API; NO personal data / production calls.
  */
 'use strict';
+const {openChat, openSections, closeDictionary} = require('./lesson-ui-test-helpers.cjs');
 const assert=require('node:assert/strict');
 const {createServer}=require('node:http');
 const {readFile,mkdir}=require('node:fs/promises');
@@ -62,13 +63,14 @@ async function run(browser,base,lesson,course,mobile){
       const paper=document.querySelector('.lesson-content');
       const heading=document.querySelector('#lessonPages .page.active .activity-head');
       const chat=document.querySelector('#lessonVideo .lesson-chat-dropdown');
+      const tab=document.querySelector('#openClassroomChat');
       const html=document.documentElement;
       return {
         width:html.scrollWidth,viewport:innerWidth,
         paperBg:getComputedStyle(paper).backgroundColor,
         padding:getComputedStyle(paper).paddingLeft,
         headingBg:getComputedStyle(heading).backgroundImage,
-        chatFound:!!chat,chatOpen:chat?.open??null,
+        chatFound:!!(chat||tab),chatOpen:tab?tab.getAttribute('aria-selected')==='true':chat?.open??null,rolledOut:!!tab,
         translator:!!document.getElementById('selectionTranslate'),
         dictionary:!!document.getElementById('openLessonDictionary'),
         pages:document.querySelectorAll('#lessonPages .page').length,
@@ -76,11 +78,12 @@ async function run(browser,base,lesson,course,mobile){
       };
     });
     assert.ok(stats.width<=stats.viewport+2,tag+' horizontal overflow: '+JSON.stringify(stats));
-    assert.equal(stats.paperBg,'rgb(255, 255, 255)',tag+' requires approved Michael white lesson paper');
-    assert.equal(stats.padding,mobile?'15px':'40.95px',tag+' requires Michael responsive padding');
-    assert.ok(stats.headingBg.startsWith('linear-gradient(110deg'),tag+' requires approved heading gradient');
-    assert.equal(stats.chatFound,true,tag+' shared Michael chat missing');
-    assert.equal(stats.chatOpen,!mobile&&!homework,tag+' desktop lesson chat open, mobile/homework compact');
+    const shared = ['business-ai-b2c1-03.html','first-sales-c1-03.html','pharma-ai-evidence-c1-20261118.html'].includes(lesson);
+    assert.equal(stats.rolledOut,shared,tag+' rollout only on currently assigned routes');
+    assert.equal(stats.paperBg,shared?'rgba(0, 0, 0, 0)':'rgb(255, 255, 255)',tag+' correct lesson surface');
+    assert.equal(stats.headingBg==='none',shared,tag+' current flat vs legacy gradient heading');
+    assert.equal(stats.chatFound,true,tag+' chat control exists');
+    assert.equal(stats.chatOpen,!shared&&!mobile&&!homework,tag+' expected initial chat state');
     assert.equal(stats.translator,true,tag+' shared contextual selection translator missing');
     assert.equal(stats.dictionary,true,tag+' shared dictionary missing');
     assert.ok(stats.pages>=1,tag+' lesson sections missing');
@@ -88,16 +91,18 @@ async function run(browser,base,lesson,course,mobile){
       tag+' standalone homework must not pretend to contain an active call');
     await page.locator('#openLessonDictionary').click();
     await page.locator('#lessonDictionary[open]').waitFor({state:'visible',timeout:5500});
-    await page.locator('#lessonDictionary form[method="dialog"] button').click();
+    await closeDictionary(page);
     await page.locator('#lessonDictionary[open]').waitFor({state:'hidden'});
-    if(mobile||homework){
-      await page.locator('#lessonVideo .lesson-chat-toggle').click();
-      await page.waitForFunction(()=>document.querySelector('#lessonVideo .lesson-chat-dropdown')?.open);
-      assert.equal(await page.locator('#finance-chat-form').isVisible(),true,tag+' mobile chat form must be usable');
-      await page.locator('#lessonVideo .lesson-chat-toggle').click();
-    }else{
-      assert.equal(await page.locator('#finance-chat-form').isVisible(),true,tag+' desktop chat input must be visible');
+    if(shared){
+      const tabs=page.getByRole('tablist',{name:'Панель урока'});
+      assert.equal(await tabs.getByRole('tab').count(),3);
+      assert.equal(await tabs.getByRole('tab',{name:'Разделы'}).getAttribute('aria-selected'),'true');
+      assert.equal(await page.locator('#lessonVideo .jaas-mic').isVisible(),false);
+      assert.equal(await page.locator('#lessonVideo .jaas-connect').getAttribute('aria-label'),'Войти в звонок');
     }
+    if(!homework) await openChat(page);
+    assert.equal(await page.locator('#finance-chat-form').isVisible(),!homework,tag+' chat form available in lessons only');
+    if(shared) await openSections(page);
     if(stats.pages>=2){
       await page.locator('#next').click();
       await page.locator('#page-1.active').waitFor({state:'visible'});

@@ -50,6 +50,9 @@ async function boot(){
    await loadScript('assets/gostudy-michael-chat.js?v=1');
    if(document.body.dataset.extraLessonScript)await loadScript(document.body.dataset.extraLessonScript);
   }
+  if (!document.body.hasAttribute('data-homework-only') && document.body.dataset.classroomPresentationScript) {
+   await loadScript(document.body.dataset.classroomPresentationScript).catch(() => {});
+  }
   await loadScript(document.body.dataset.workbookScript);
   // The legacy stylesheet also gates classroom layouts. For opt-in private
   // rooms, release that gate only after JWT, published row, room and workbook
