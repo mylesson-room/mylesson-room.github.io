@@ -16,8 +16,8 @@ const server=http.createServer((req,res)=>{
   const base='http://127.0.0.1:'+server.address().port;
   const engine=process.env.GOSTUDY_BROWSER||'chromium';
   const browser=await playwright[engine].launch({headless:true,...(engine==='chromium'&&process.env.GOSTUDY_CHROME?{executablePath:process.env.GOSTUDY_CHROME}:{} )});
-  async function scenario(routePath,{hold='',deny=false,mobile=false,authorized=true,reducedMotion='no-preference',never=false}={},run){
-    const ctx=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1280,height:800},reducedMotion});
+  async function scenario(routePath,{hold='',deny=false,mobile=false,width,height,authorized=true,reducedMotion='no-preference',never=false}={},run){
+    const ctx=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:width||1280,height:height||800},hasTouch:mobile||width===820,reducedMotion});
     if(authorized) await ctx.addInitScript(({student})=>{
       const token={user:{id:student,email:'student@example.test'},access_token:'synthetic',refresh_token:'synthetic',expires_at:Date.now()+3600000};
       localStorage.setItem('gostudy-student-session-v1',JSON.stringify(token));
@@ -83,6 +83,8 @@ const server=http.createServer((req,res)=>{
       await chat.click();
       assert.equal(await chat.getAttribute('aria-expanded'),'true');
       assert.equal(await page.locator('#classroomChatPanel h2').count(),0);
+      assert.equal(await page.locator('.fluenvia-class-tools .fluenvia-panel-close:visible').count(),1);
+      assert.equal(await chat.evaluate(el=>getComputedStyle(el).backgroundImage),'linear-gradient(rgb(35, 45, 64), rgb(16, 23, 38))');
       await page.getByRole('button',{name:'Закрыть чат',exact:true}).click();
       assert.ok(await chat.evaluate(n=>n===document.activeElement));
       await dictionary.click();
@@ -92,6 +94,53 @@ const server=http.createServer((req,res)=>{
       assert.equal(await dictionary.locator('#wordCountSidebar').count(),1);
       await page.getByRole('button',{name:'Закрыть словарь',exact:true}).click();
       await panel.waitFor({state:'hidden'});
+    });
+    for(const width of [1280,820]) await scenario('business-ai-finance-b2-02.html',{width},async page=>{
+      const divider=page.getByRole('separator',{name:'Ширина видео и заданий'});
+      await divider.waitFor({state:'visible'});
+      const geometry=()=>page.evaluate(()=>{
+        const box=name=>document.querySelector(name).getBoundingClientRect();
+        const left=box('#lessonVideo'), right=box('.lesson'), video=box('#lessonVideo .video-preview');
+        return {left:left.width,right:right.width,leftEnd:left.right,rightStart:right.left,video:video.width,frameHeight:video.height};
+      });
+      const before=await geometry();
+      const grip=await divider.boundingBox();
+      if(width===1280){
+        await page.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2);
+        await page.mouse.down();
+        await page.mouse.move(grip.x+grip.width/2+150,grip.y+grip.height/2,{steps:8});
+        await page.mouse.up();
+      }else{
+        // Chromium surface: real touch rather than a synthetic dispatched PointerEvent.
+        const cdp=await page.context().newCDPSession(page).catch(()=>null);
+        if(cdp){
+          const xy={x:Math.round(grip.x+grip.width/2),y:Math.round(grip.y+grip.height/2)};
+          await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[xy]});
+          await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:xy.x+100,y:xy.y}]});
+          await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+        }else await divider.press('End');
+      }
+      const wider=await geometry();
+      assert.ok(wider.left>before.left+60 && wider.video>before.video+60);
+      assert.ok(wider.frameHeight>before.frameHeight);
+      await divider.press('End');
+      assert.equal(await divider.getAttribute('aria-valuenow'),'50');
+      const max=await geometry();
+      assert.ok(max.right>=350 && max.leftEnd<max.rightStart,'task and video have reserved, independent space at max');
+      await divider.press('Home');
+      assert.equal(await divider.getAttribute('aria-valuenow'),'30');
+      await divider.press('ArrowRight');
+      assert.equal(await divider.getAttribute('aria-valuenow'),'32');
+    });
+    await scenario('business-ai-finance-b2-02.html',{mobile:true},async page=>{
+      await page.locator('#lessonVideo').waitFor({state:'visible'});
+      assert.equal(await page.locator('#lessonDivider').isVisible(),false);
+      const bounds=await page.evaluate(()=>{
+        const side=document.querySelector('#lessonVideo').getBoundingClientRect();
+        const task=document.querySelector('.lesson').getBoundingClientRect();
+        return {sideBottom:side.bottom,taskTop:task.top,scrollWidth:document.documentElement.scrollWidth,width:innerWidth};
+      });
+      assert.ok(bounds.sideBottom<=bounds.taskTop && bounds.scrollWidth<=bounds.width);
     });
     await scenario('pharma-ai-evidence-c1-20261118.html',{hold:'/rest/v1/gostudy_classroom_rooms',mobile:true,reducedMotion:'reduce'},async(page,release)=>{
       await checkSpinner(page,{fontSize:'32px',reduced:true});

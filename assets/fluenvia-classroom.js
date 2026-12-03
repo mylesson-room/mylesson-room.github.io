@@ -27,6 +27,13 @@
   home.append(document.createTextNode('Домой'));
   home.setAttribute('aria-label', 'Домой');
 
+  const divider = $('#lessonDivider');
+  divider.setAttribute('data-fluenvia-docked', '');
+  divider.setAttribute('aria-label', 'Ширина видео и заданий');
+  divider.setAttribute('aria-valuemin', '30');
+  divider.setAttribute('aria-valuemax', '50');
+  divider.setAttribute('aria-valuetext', '33 % ширины рабочей области');
+
   const utilities = document.createElement('div');
   utilities.className = 'fluenvia-class-tools';
   const chatButton = document.createElement('button');
@@ -39,7 +46,12 @@
   unreadBadge.hidden = true;
   unreadBadge.setAttribute('aria-live', 'polite');
   chatButton.append(unreadBadge);
-  utilities.append(chatButton, dictionaryButton);
+  const closeTools = document.createElement('button');
+  closeTools.type = 'button';
+  closeTools.className = 'fluenvia-panel-close';
+  closeTools.textContent = '×';
+  closeTools.hidden = true;
+  utilities.append(chatButton, dictionaryButton, closeTools);
   $('.video-workspace').after(utilities);
 
   const slot = document.createElement('div');
@@ -70,24 +82,19 @@
   chatPanel.className = 'fluenvia-side-panel';
   chatPanel.setAttribute('aria-label', 'Чат урока');
   chatPanel.hidden = true;
-  const chatHeading = document.createElement('div');
-  chatHeading.className = 'fluenvia-panel-heading';
-  const closeChat = document.createElement('button');
-  closeChat.type = 'button';
-  closeChat.className = 'fluenvia-panel-close';
-  closeChat.textContent = '×';
-  closeChat.setAttribute('aria-label', 'Закрыть чат');
   chat.querySelector('h2')?.remove();
-  chatHeading.append(closeChat);
-  chatPanel.append(chatHeading, chat);
+  chatPanel.append(chat);
   slot.append(chatPanel, dictionary);
   dictionary.setAttribute('aria-modal', 'false');
   dictionary.removeAttribute('aria-labelledby');
   dictionary.setAttribute('aria-label', 'Словарь урока');
   const wordCount = dictionary.querySelector('#wordCountSidebar');
-  if (wordCount) dictionaryButton.append(wordCount);
-  dictionary.querySelector('.lesson-dictionary-heading h2')?.remove();
-  dictionary.querySelector('form[method="dialog"] button').setAttribute('aria-label', 'Закрыть словарь');
+  if (wordCount) {
+    wordCount.setAttribute('aria-hidden', 'true');
+    dictionaryButton.append(wordCount);
+  }
+  dictionaryButton.setAttribute('aria-label', 'Dictionary');
+  dictionary.querySelector('.lesson-dictionary-heading')?.remove();
   dictionaryButton.setAttribute('aria-haspopup', 'false');
 
   let activePanel = null;
@@ -95,6 +102,8 @@
   function updateTools() {
     chatButton.setAttribute('aria-expanded', String(activePanel === 'chat'));
     dictionaryButton.setAttribute('aria-expanded', String(activePanel === 'dictionary'));
+    closeTools.hidden = activePanel === null;
+    closeTools.setAttribute('aria-label', activePanel === 'dictionary' ? 'Закрыть словарь' : 'Закрыть чат');
     unreadBadge.hidden = unread === 0;
     unreadBadge.textContent = unread > 99 ? '99+' : String(unread);
   }
@@ -121,12 +130,12 @@
       const messages = $('#finance-messages');
       messages.scrollTop = messages.scrollHeight;
       const input = $('#finance-chat-form input');
-      (input.disabled ? closeChat : input).focus();
+      (input.disabled ? chatButton : input).focus();
     }
     updateTools();
   }
   chatButton.addEventListener('click', () => openPanel('chat'));
-  closeChat.addEventListener('click', () => closePanel());
+  closeTools.addEventListener('click', () => closePanel());
   dictionary.addEventListener('close', () => {
     // close() queues its event. A switch to chat must not close the new panel.
     if (activePanel === 'dictionary' && !dictionary.open) closePanel();

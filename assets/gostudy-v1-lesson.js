@@ -115,23 +115,44 @@
   function bindDivider() {
     const lessonDivider = document.querySelector('#lessonDivider');
     const layout = document.querySelector('.layout');
+    const docked = lessonDivider.hasAttribute('data-fluenvia-docked');
+    const min = docked ? Number(lessonDivider.getAttribute('aria-valuemin')) : 22;
+    const max = docked ? Number(lessonDivider.getAttribute('aria-valuemax')) : 55;
     function changeVideoWidth(percent) {
-      const width = Math.max(22, Math.min(55, percent));
+      const width = Math.max(min, Math.min(max, percent));
       layout.style.setProperty("--video-width", width + "%");
       lessonDivider.setAttribute("aria-valuenow", String(Math.round(width)));
+      if (docked) lessonDivider.setAttribute("aria-valuetext", Math.round(width) + " % ширины рабочей области");
     }
+    let drag;
     lessonDivider.addEventListener("pointerdown", event => {
-      if (event.button !== 0) return;
+      if (event.button !== 0 || (docked && !event.isPrimary)) return;
+      if (docked) {
+        const sidebar = document.querySelector('#lessonVideo').getBoundingClientRect();
+        const exercise = layout.querySelector('.lesson').getBoundingClientRect();
+        drag = {pointerX: event.clientX, startWidth: sidebar.width, workingWidth: exercise.right - sidebar.left};
+      }
       lessonDivider.setPointerCapture(event.pointerId);
       layout.classList.add("is-resizing");
     });
     lessonDivider.addEventListener("pointermove", event => {
       if (!lessonDivider.hasPointerCapture(event.pointerId)) return;
-      const area = layout.getBoundingClientRect();
-      changeVideoWidth((event.clientX - area.left) / area.width * 100);
+      if (drag) changeVideoWidth((drag.startWidth + event.clientX - drag.pointerX) / drag.workingWidth * 100);
+      else {
+        const area = layout.getBoundingClientRect();
+        changeVideoWidth((event.clientX - area.left) / area.width * 100);
+      }
     });
-    lessonDivider.addEventListener("lostpointercapture", () => layout.classList.remove("is-resizing"));
+    lessonDivider.addEventListener("lostpointercapture", () => {
+      drag = null;
+      layout.classList.remove("is-resizing");
+    });
     lessonDivider.addEventListener("keydown", event => {
+      if (docked && (event.key === 'Home' || event.key === 'End')) {
+        event.preventDefault();
+        changeVideoWidth(event.key === 'Home' ? min : max);
+        return;
+      }
       const step = {ArrowLeft: -2, ArrowRight: 2}[event.key];
       if (!step) return;
       event.preventDefault();
