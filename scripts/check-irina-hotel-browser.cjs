@@ -20,7 +20,10 @@ async function context(browser,base,id,mobile=false){
   if(u.hostname==='8x8.vc')return u.pathname.endsWith('external_api.js')?r.fulfill({contentType:'text/javascript',body:jitsi}):r.abort();
   if(!u.hostname.endsWith('.supabase.co'))return r.abort();
   const respond=(data,status=200)=>r.fulfill({status,json:data});const uid=req.headers().authorization?.replace('Bearer ','');
-  if(u.pathname==='/auth/v1/user')return uid?respond({id:uid}):respond({},401);
+  if(u.pathname==='/auth/v1/user'){
+   if([student,teacher].includes(uid))await new Promise(resolve=>setTimeout(resolve,650));
+   return uid?respond({id:uid}):respond({},401);
+  }
   if(u.pathname.endsWith('/gostudy_classroom_rooms'))return respond([student,teacher].includes(uid)?[{id:room,student_id:student,teacher_id:teacher,student_label:'Fixture learner',course:'country-house',lesson_path:'country-house-a2-04.html'}]:[]);
   if(u.pathname.endsWith('/gostudy_private_lessons'))return respond([student,teacher].includes(uid)?[{student_id:student,teacher_id:teacher,lesson_payload:payload}]:[]);
   if(u.pathname.endsWith('/gostudy_classroom_events'))return respond(events.filter(e=>e.seq>Number(u.searchParams.get('seq')?.slice(3)||0)));
@@ -39,8 +42,17 @@ const nav=async(p,n)=>{if(!await p.locator('.lesson-section-menu').evaluate(e=>e
    const sc=await context(browser,base,student,mobile),tc=await context(browser,base,teacher,mobile);const sp=await sc.newPage(),tp=await tc.newPage(),errors=[];
    for(const p of [sp,tp])p.on('pageerror',e=>errors.push(e.message));
    await Promise.all([sp.goto(base+'/'+routePath),tp.goto(base+'/'+routePath+'?classStudent='+student)]);
+   for(const page of [sp,tp]){
+    await page.locator('#gostudyLessonLoad').getByText('Getting ready…',{exact:true}).waitFor();
+    assert.equal(await page.locator('#gostudyAccessGate').isVisible(),false,'Existing users must not see a login flash');
+    assert.equal(await page.locator('#lessonPages').isVisible(),false,'Content stays gated until ready');
+   }
    for(const p of [sp,tp]){await p.locator('#lessonPages .page.active').waitFor();await p.waitForFunction(()=>window.FinanceLive?.connected());assert.equal(await p.locator('#lessonPages .page').count(),7);assert.equal(await p.locator('#selectionTranslate').count(),1);assert.equal(await p.locator('.jaas-connect').count(),1);}
    assert.match(await tp.locator('.lesson-home-link').getAttribute('href'),/gostudy-teacher/);
+   for(const page of [sp,tp]){
+    assert.equal(await page.locator('.classroom-access').isVisible(),false,'No legacy opening/retry strip on successful entry');
+    assert.equal(await page.locator('#gostudyLessonLoad').count(),0);
+   }
    await nav(sp,1);await nav(tp,1);
    const first=payload.steps[1],field=first.id+':0',correct=first.items[0][2],wrong=(correct+1)%first.items[0][1].length;
    for(const option of [wrong,correct]){await sp.locator('[data-exercise-field="'+field+'"] summary').click();await sp.locator('[data-exercise-field="'+field+'"] [data-choice="'+option+'"]').click();}
