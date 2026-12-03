@@ -17,7 +17,7 @@
     if(!room)return;
     booted=true;
     const message=document.getElementById('vietnam-loading');
-    if(message){message.hidden=false;message.textContent='Открываем материалы…';}
+    if(message){message.hidden=false;message.textContent='Открываем материалы…';window.FluenviaLessonLoading?.show(message);}
     try {
       const slug = body.dataset.privateLesson;
       let payload;

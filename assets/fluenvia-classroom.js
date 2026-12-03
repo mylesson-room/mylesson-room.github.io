@@ -77,10 +77,16 @@
   closeChat.className = 'fluenvia-panel-close';
   closeChat.textContent = '×';
   closeChat.setAttribute('aria-label', 'Закрыть чат');
-  chatHeading.append(chat.querySelector('h2'), closeChat);
+  chat.querySelector('h2')?.remove();
+  chatHeading.append(closeChat);
   chatPanel.append(chatHeading, chat);
   slot.append(chatPanel, dictionary);
   dictionary.setAttribute('aria-modal', 'false');
+  dictionary.removeAttribute('aria-labelledby');
+  dictionary.setAttribute('aria-label', 'Словарь урока');
+  const wordCount = dictionary.querySelector('#wordCountSidebar');
+  if (wordCount) dictionaryButton.append(wordCount);
+  dictionary.querySelector('.lesson-dictionary-heading h2')?.remove();
   dictionary.querySelector('form[method="dialog"] button').setAttribute('aria-label', 'Закрыть словарь');
   dictionaryButton.setAttribute('aria-haspopup', 'false');
 

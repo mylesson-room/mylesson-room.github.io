@@ -44,7 +44,7 @@ body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([dat
 body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) .fluenvia-class-tools{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:none}
 body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) .fluenvia-class-tools button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:12px;border:1px solid var(--stroke);border-radius:13px;background:#fffffff5;color:var(--ink);font-size:14px;font-weight:700}
 body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) .fluenvia-class-tools button[aria-expanded="true"]{background:#eaf0ff;color:#2548bd;border-color:transparent}
-body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) .fluenvia-chat-unread{font-size:11px;border-radius:99px;background:#2548bd;color:#fff;padding:2px 6px}
+body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) :is(.fluenvia-chat-unread,#wordCountSidebar){font-size:11px;border-radius:99px;background:#2548bd;color:#fff;padding:2px 6px}
 body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) .fluenvia-class-slot{position:relative;flex:1;min-height:230px;border:1px solid #fff;border-radius:25px;background:var(--class-tile);box-shadow:var(--class-soft-shadow);overflow:hidden}
 body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) .fluenvia-class-sections{height:100%;overflow:auto;padding:20px 14px}
 body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) .fluenvia-sections-heading{display:flex;justify-content:space-between;align-items:center;padding:0 8px 14px;gap:10px}
@@ -62,8 +62,7 @@ body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([dat
 body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) .fluenvia-teacher-transfer button{width:100%;background:var(--class-dark);color:#fff;border:0;border-radius:13px;padding:12px;font-size:13px;box-shadow:inset 0 1px 1px #ffffff40}
 body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) :is(.fluenvia-side-panel,#lessonDictionary){position:absolute;inset:0;z-index:6;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:20px;border:0;border-radius:25px;background:#fcfbfc;color:var(--ink);box-shadow:none;transform:none;overflow:auto;scrollbar-gutter:stable}
 body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) .fluenvia-side-panel{display:flex;flex-direction:column;overflow:hidden;scrollbar-gutter:auto}
-body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) :is(.fluenvia-panel-heading,.lesson-dictionary-heading){display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px}
-body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) :is(.fluenvia-panel-heading,.lesson-dictionary-heading) h2{font:800 18px/1.2 Manrope,Arial,sans-serif;letter-spacing:-.03em;margin:0}
+body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) :is(.fluenvia-panel-heading,.lesson-dictionary-heading){display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:8px}
 body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) :is(.fluenvia-panel-close,.lesson-dictionary-heading button){width:36px;height:36px;flex:none;border:1px solid var(--stroke);border-radius:50%;background:#fff;color:var(--ink);font-size:23px;line-height:1;padding:0}
 body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) .finance-chat{display:flex;flex-direction:column;flex:1;min-height:0;margin:0;padding:0;border:0;background:transparent;box-shadow:none}
 body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) :is(#finance-live-status,#finance-activity){color:var(--muted);font-size:12px;margin:0 0 8px}
@@ -122,8 +121,6 @@ body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([dat
 body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) progress::-webkit-progress-value{background:#2548bd;border-radius:99px}
 body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) progress::-moz-progress-bar{background:#2548bd}
 body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager .fluenvia-class-progress>span{display:block;white-space:nowrap;font-size:13px;color:var(--muted)}
-body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) .lesson-loading-screen{background:#f8f7f9!important;color:var(--ink)!important}
-body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) :is(.lesson-loading-brand,.lesson-loading-title){font-family:Manrope,Arial,sans-serif;font-style:normal}
 
 body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) .lesson-brand span{color:inherit}
 body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) .header-right .lesson-home-link{width:auto;height:auto;display:inline-flex;padding:12px 19px}
@@ -155,8 +152,6 @@ body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([dat
 body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) .definition-options label{background:#fff;color:var(--ink)}
 body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) .definition-options label:hover{background:#eaf0ff}
 body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) .definition-options input{accent-color:#2548bd}
-body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) .lesson-loading-track::before{background:#2548bd}
-body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) .lesson-loading-track{background:#e5e4ea}
 body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) .hero h1{font-family:Manrope,Arial,sans-serif}
 body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) .selection-translate{border-color:var(--stroke);background:#fcfbfc;box-shadow:var(--class-shadow)}
 body[data-fluenvia-classroom="michael"][data-premium-feed="michael-v1"]:not([data-homework-layout]) .selection-tools button{background:#eaf0ff;color:#2548bd}
