@@ -29,3 +29,18 @@ jobs:
         run: |
           git diff --diff-filter=A --name-only HEAD^ HEAD > /tmp/gostudy-added-pages.txt || true
           GOSTUDY_CHANGED_FILES="$(cat /tmp/gostudy-added-pages.txt)" node scripts/check-architecture.cjs
+
+  irina-hotel:
+    name: Verify Irina hotel lesson collaboration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install pinned browser test runtime
+        run: npm install --no-save --no-package-lock playwright@1.57.0
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Test protected lesson with synthetic accounts
+        run: node scripts/check-irina-hotel-browser.cjs
