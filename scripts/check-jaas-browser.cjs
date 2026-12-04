@@ -35,7 +35,7 @@ const fakeExternalApi = `
       this.iframe = document.createElement('iframe');
       this.iframe.src = 'about:blank';
       options.parentNode.append(this.iframe);
-      setTimeout(() => this.events.videoConferenceJoined?.({id:'my-video'}), 50);
+      window.__finishMockVideoJoin = () => this.events.videoConferenceJoined?.({id:'my-video'});
     }
     addEventListener(event, handler) { this.events[event] = handler; }
     getParticipantsInfo() {
@@ -108,6 +108,8 @@ async function checkLessonControls(page, events) {
 
 async function exercise(browser, origin, opts) {
   const { mobile, fail } = opts;
+  let releaseToken;
+  const tokenGate = new Promise(resolve => { releaseToken = resolve; });
   const context = await browser.newContext({
     viewport: mobile ? { width:390, height:844 } : { width:1365, height:850 },
     isMobile:mobile, hasTouch:mobile
@@ -123,10 +125,12 @@ async function exercise(browser, origin, opts) {
     }, {id:studentId});
     await context.route('https://*.supabase.co/**', async route => {
       const url = new URL(route.request().url());
-      if (url.pathname.endsWith('/functions/v1/gostudy-jaas-token'))
+      if (url.pathname.endsWith('/functions/v1/gostudy-jaas-token')) {
+        await tokenGate;
         return fail
           ? route.fulfill({status:403,json:{error:'Проверка доступа не пройдена (тест)'}})
           : route.fulfill({status:200,json:{appId,room:roomName,jwt:'synthetic-video-jwt'}});
+      }
       if (url.pathname.endsWith('/gostudy_finance_room'))
         return route.fulfill({json:[{teacher_id:teacherId,student_id:studentId}]});
       if (url.pathname.endsWith('/gostudy_finance_events')) {
@@ -166,6 +170,19 @@ async function exercise(browser, origin, opts) {
     assert.ok((await header.boundingBox()).height<=54,'Lesson header stays compact');
     assert.ok((await home.boundingBox()).height>=44,'Home retains a touch-sized target');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Header does not introduce horizontal overflow');
+    const pager = page.locator('.pager');
+    const back = pager.locator('#back');
+    const move = pager.locator('#moveStudent');
+    assert.ok((await pager.boundingBox()).height<=54,'Footer stays compact for a student');
+    assert.ok((await back.boundingBox()).height >= (mobile ? 44 : 40),'Back keeps a usable target');
+    assert.equal(await move.isVisible(),false,'Student does not see the teacher action');
+    // Exercise the teacher layout without changing role/authorization coverage.
+    await move.evaluate(el => { el.hidden=false; });
+    assert.ok((await pager.boundingBox()).height<=58,'Footer stays compact with the teacher action');
+    assert.ok((await move.boundingBox()).height >= (mobile ? 44 : 40),'Teacher action keeps a usable target');
+    const footer = await pager.boundingBox();
+    inside(footer,await move.boundingBox(),'Teacher action stays within the footer');
+    await move.evaluate(el => { el.hidden=true; });
     const button = page.locator('#lessonVideo .jaas-connect');
     await button.waitFor({state:'visible'});
     assert.equal(await button.isEnabled(),true,'Button disabled before clicking');
@@ -191,6 +208,18 @@ async function exercise(browser, origin, opts) {
     inside(await panel.boundingBox(),await button.boundingBox(),'Join button must be inside the preview');
     if (mobile) await button.tap({timeout:6500});
     else await button.click({timeout:6500});
+    const notice = page.locator('#lessonVideo .jaas-message');
+    async function checkConnecting(surface) {
+      await page.waitForFunction(() => document.querySelector('#lessonVideo .jaas-message')?.textContent === 'Connecting…');
+      assert.equal(await notice.getAttribute('lang'),'en');
+      const [video,badge,tools] = await Promise.all([surface.boundingBox(),notice.boundingBox(),page.locator('.fluenvia-class-tools').boundingBox()]);
+      inside(video,badge,'Connecting label must stay inside the video');
+      assert.ok(Math.abs(video.x + video.width / 2 - badge.x - badge.width / 2) < 2,'Connecting label must be horizontally centered');
+      assert.ok(Math.abs(video.y + video.height - badge.y - badge.height - 12) < 2,'Connecting label sits 12px above the video bottom');
+      assert.ok(badge.y + badge.height < tools.y,'Connecting label must not overlap the lesson tabs');
+    }
+    await checkConnecting(panel);
+    releaseToken();
     if (fail) {
       await page.locator('.jaas-message').getByText(/Проверка доступа не пройдена/).waitFor({timeout:5000});
       assert.equal(await button.isEnabled(),true,'Button must recover from errors');
@@ -209,6 +238,8 @@ async function exercise(browser, origin, opts) {
         console.error('BROWSER ERRORS',errors);
         throw error;
       }
+      await checkConnecting(page.locator('.jaas-frame'));
+      await page.evaluate(() => window.__finishMockVideoJoin());
       await page.waitForFunction(() => document.querySelector('.video-state')?.textContent === 'Вы в видеозвонке',{timeout:6500});
       assert.equal(await page.evaluate(() => window.__lastJitsiRoom),appId+'/'+roomName);
       assert.equal(await page.evaluate(() => window.__lastJitsiOptions.configOverwrite.prejoinConfig.enabled),false,'Manual video click skips the Jitsi setup screen');
@@ -227,11 +258,13 @@ async function exercise(browser, origin, opts) {
       } else {
         const [f,d]=await Promise.all([liveFrame.boundingBox(),controls.boundingBox()]);
         await page.mouse.move(f.x+f.width/2,f.y+18);
-        assert.equal(await opacity(),'0','Moving over the picture alone must not reveal controls');
+        assert.equal(await opacity(),'1','Hover over the top of the picture reveals controls');
+        await page.mouse.move(f.x+f.width/2,f.y+f.height/2);
+        assert.equal(await opacity(),'1','Hover over the center of the video reveals controls');
         await page.mouse.move(d.x+d.width/2,d.y+d.height/2);
-        assert.equal(await opacity(),'1','Hovering at the bottom reveals controls');
-        await page.mouse.move(f.x+f.width/2,f.y+18);
-        assert.equal(await opacity(),'0','Moving away hides controls again');
+        assert.equal(await opacity(),'1','Moving onto the controls keeps them visible');
+        await page.mouse.move(4,4);
+        assert.equal(await opacity(),'0','Moving outside the video hides controls again');
         // Keyboard users can reach the first call action even if the bar is hidden.
         await microphone.focus();
         await microphone.press('Tab');
@@ -240,25 +273,24 @@ async function exercise(browser, origin, opts) {
       }
       assert.equal(await microphone.isEnabled(),true);
       assert.equal(await camera.isEnabled(),true);
+      const strike = control => control.evaluate(el => getComputedStyle(el,'::after').content !== 'none' &&
+        getComputedStyle(el,'::after').backgroundColor === 'rgb(255, 111, 121)');
+      assert.equal(await strike(microphone),true,'Muted microphone shows the red strike');
+      assert.equal(await strike(camera),false,'Active camera has no strike');
       await microphone.click();
       assert.equal(await microphone.getAttribute('aria-pressed'),'true','Microphone UI must follow real mute event');
+      assert.equal(await strike(microphone),false,'Unmuted microphone has no strike');
       await camera.click();
       assert.equal(await camera.getAttribute('aria-pressed'),'false','Camera UI must follow real mute event');
+      assert.equal(await strike(camera),true,'Disabled camera shows the red strike');
+      await camera.click();
+      assert.equal(await strike(camera),false,'Re-enabled camera has no strike');
       const commands = await page.evaluate(() => window.__jitsiCommands);
       assert.ok(commands.includes('toggleAudio') && commands.includes('toggleVideo'),'UI controls must use real Jitsi commands');
       assert.equal(await endCall.isVisible(),true);
-      const more=page.getByRole('button',{name:'Ещё настройки видео'});
-      const share=page.getByRole('button',{name:'Показать экран'});
-      assert.equal(await share.isVisible(),false);
-      await more.click();
-      assert.equal(await more.getAttribute('aria-expanded'),'true');
-      await share.click();
-      assert.equal(await more.getAttribute('aria-expanded'),'false');
-      assert.ok(await page.evaluate(() => window.__jitsiCommands.includes('toggleShareScreen')));
-      await more.click();
-      await more.press('Escape');
-      assert.equal(await more.getAttribute('aria-expanded'),'false');
-      assert.ok(await more.evaluate(el=>el===document.activeElement));
+      assert.equal(await page.locator('#lessonVideo .fluenvia-call-more, #fluenviaCallOptions').count(),0);
+      assert.equal(await page.locator('#lessonVideo :is(.jaas-share,.jaas-expand,.jaas-size)').count(),0);
+      assert.equal(await controls.getByRole('button').count(),3,'Only mute, camera and hangup remain');
       const before = await page.evaluate(() => {
         window.__savedJitsiIframe = document.querySelector('.jaas-frame iframe');
         return window.__jitsiStarts;
@@ -270,11 +302,6 @@ async function exercise(browser, origin, opts) {
       assert.equal(await page.evaluate(() => window.__jitsiDisposed || 0),0,'Video disposed on exercise navigation');
       const call = page.locator('.video-workspace.jaas-on-call');
       if (mobile) {
-        await more.tap();
-        await page.getByRole('button',{name:'Увеличить видео'}).tap();
-        assert.equal(await page.locator('.jaas-compact').count(),0,'Options expand video without a new call');
-        await more.tap();
-        await page.getByRole('button',{name:'Свернуть видео'}).tap();
         assert.equal(await page.locator('.jaas-compact').count(),1,'Phone starts with compact video within the layout');
         assert.equal(await page.locator('.jaas-frame').isVisible(),true,'Video hidden on mobile');
         const compact = await page.locator('.jaas-frame').boundingBox();

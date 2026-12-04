@@ -373,6 +373,7 @@ body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premi
   @media (hover:hover) and (pointer:fine) {
     body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) #lessonVideo .fluenvia-call-layout.jaas-on-call .fluenvia-call-dock{opacity:0}
     body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) #lessonVideo .fluenvia-call-layout.jaas-on-call .video-actions:is(:hover,:has(:focus-visible),:has(.fluenvia-call-more[aria-expanded="true"])) .fluenvia-call-dock{opacity:1}
+    body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) #lessonVideo .fluenvia-call-layout.jaas-on-call:has(> .jaas-frame:hover) .fluenvia-call-dock{opacity:1}
   }
 }
 
@@ -405,9 +406,55 @@ body[data-fluenvia-video-panel-pilot] .fluenvia-tool-close{
 body[data-fluenvia-video-panel-pilot] .fluenvia-tool-close:hover{background:#efedf2;color:#192232}
 body[data-fluenvia-video-panel-pilot] .fluenvia-tool-close svg{width:16px;height:16px}
 
+/* Use the video cell, not the alert row, both before and after Jitsi mounts. */
+body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) #lessonVideo .fluenvia-call-layout.jaas-joining:not(.jaas-status-alert) > .jaas-message {
+  grid-area:1/1;align-self:end;justify-self:center;z-index:6;position:relative;
+  display:block!important;width:max-content;max-width:calc(100% - 24px);height:auto;
+  margin:0 0 12px;padding:6px 12px;box-sizing:border-box;border:0;border-radius:999px;
+  background:#192232;color:#fff;clip-path:none;pointer-events:none;font-size:13px;line-height:1.4;text-align:center;
+}
+body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) #lessonVideo .fluenvia-call-layout.jaas-joining:not(.jaas-status-alert) > :is(.video-actions,.fluenvia-call-status) {
+  visibility:hidden;
+}
+
 body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) #lessonVideo .fluenvia-call-layout .jaas-control-bar button.jaas-connect{
   background:#343e50!important;border-color:#778094;color:#fff!important
 }
 body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) #lessonVideo .fluenvia-call-layout .jaas-control-bar button.jaas-connect:hover:not(:disabled){
   background:#445065!important
+}
+
+/* Only explicit, confirmed off states show the red strike-through. */
+body[data-fluenvia-video-panel-pilot] #lessonVideo .fluenvia-call-dock > :is(.jaas-mic,.jaas-camera){
+  position:relative;
+}
+body[data-fluenvia-video-panel-pilot] #lessonVideo .fluenvia-call-dock > :is(.jaas-mic,.jaas-camera).is-muted::after{
+  content:"";position:absolute;left:50%;top:50%;width:24px;height:2px;border-radius:999px;
+  background:#ff6f79;box-shadow:0 0 0 1px #111827;transform:translate(-50%,-50%) rotate(45deg);pointer-events:none;
+}
+
+/* Give the lesson content more room without sacrificing touch targets. */
+body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager{
+  padding-block:7px 2px;gap:clamp(6px,1.5vw,14px);
+}
+body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager :is(#back,#next,#moveStudent){
+  min-height:40px;padding-block:6px;line-height:1.2;
+}
+body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager .fluenvia-class-progress:has(#moveStudent:not([hidden])){
+  display:flex;align-items:center;gap:8px;max-width:min(100%,360px);
+}
+body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager .fluenvia-class-progress:has(#moveStudent:not([hidden])) .fluenvia-progress-readout{
+  flex:1;
+}
+body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager .fluenvia-teacher-transfer:has(#moveStudent:not([hidden])){
+  display:flex;align-items:center;gap:8px;min-width:0;
+}
+body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager .fluenvia-teacher-transfer > p{margin:0}
+body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager #moveStudent{margin:0;width:auto}
+@media(max-width:440px){
+  body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager .fluenvia-class-progress:has(#moveStudent:not([hidden])) .fluenvia-progress-readout{flex:none}
+  body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager .fluenvia-class-progress:has(#moveStudent:not([hidden])) progress{display:none}
+}
+@media(pointer:coarse){
+  body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager :is(#back,#next,#moveStudent){min-height:44px}
 }

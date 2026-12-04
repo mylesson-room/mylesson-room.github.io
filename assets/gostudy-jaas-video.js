@@ -9,6 +9,7 @@
   const state = workspace?.querySelector('.video-state');
   if (!workspace || !placeholder || !actions || !state) return;
   const oneClickPilot = document.body.hasAttribute('data-fluenvia-video-panel-pilot');
+  const connectingLabel = oneClickPilot ? 'Connecting…' : 'Подключаемся…';
   if (oneClickPilot) workspace.classList.add('jaas-direct-entry');
   const BASE = 'https://kawfqlohguwvmmplvrny.supabase.co';
   const ANON_KEY = 'sb_publishable_aAZxKwYpLcIXAjCiN5lBSg_qdFxvYwL';
@@ -327,6 +328,10 @@
     if (!warning) callStatus = text;
     state.textContent = text;
     message.textContent = text;
+    if (oneClickPilot) {
+      const lang = text === connectingLabel ? 'en' : 'ru';
+      state.lang = message.lang = lang;
+    }
     // Keep the reference layout clean, but never hide an authentication,
     // camera or network error from the user.
     workspace.classList.toggle('jaas-status-alert',
@@ -337,8 +342,8 @@
   }
   function sync() {
     connect.disabled = busy || Boolean(api);
-    connect.title = busy ? 'Подключаемся…' : 'Включить видеосвязь';
-    connect.setAttribute('aria-label', busy ? 'Подключаемся…' : 'Включить видео');
+    connect.title = busy ? connectingLabel : 'Включить видеосвязь';
+    connect.setAttribute('aria-label', busy ? connectingLabel : 'Включить видео');
     connect.setAttribute('aria-busy', String(busy));
     connect.hidden = Boolean(api);
     actions.hidden = false;
@@ -466,7 +471,7 @@
     if (busy || api) return;
     busy = true;
     sync();
-    status('Проверяем доступ к видеокомнате…');
+    status(oneClickPilot ? connectingLabel : 'Проверяем доступ к видеокомнате…');
     try {
       const auth = getAuth();
       if (!hasSession() || !auth?.token || !auth?.request)
@@ -496,7 +501,7 @@
       if (!response.ok) throw Error(data.error || 'Нет доступа к видеокомнате.');
       if (!appIdFormat.test(data.appId) || !roomFormat.test(data.room) || typeof data.jwt !== 'string')
         throw Error('Неверный ответ сервиса видео.');
-      status('Загружаем видеоплеер Jitsi…');
+      if (!oneClickPilot) status('Загружаем видеоплеер Jitsi…');
       await loadLibrary(data.appId);
       if (!hasSession()) throw Error('Сессия GoStudy завершена. Войдите заново.');
       frame = document.createElement('div');
@@ -609,7 +614,7 @@
       api.addEventListener('errorOccurred', () => status('Jitsi сообщает об ошибке видеозвонка. Попробуйте переподключиться.'));
       api.addEventListener('videoConferenceLeft', end);
       api.addEventListener('readyToClose', end);
-      status(oneClickPilot ? 'Подключаемся…' : 'Открываем видеокомнату…');
+      if (!oneClickPilot) status('Открываем видеокомнату…');
     } catch (error) {
       end();
       status(error instanceof Error ? error.message : 'Не удалось подключить видео.');

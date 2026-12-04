@@ -55,25 +55,59 @@
     dock.className = 'fluenvia-call-dock';
     dock.setAttribute('role', 'group');
     dock.setAttribute('aria-label', 'Управление звонком');
-    const more = document.createElement('button');
-    more.type = 'button';
-    more.className = 'fluenvia-call-more';
-    more.setAttribute('aria-label', 'Ещё настройки видео');
-    more.setAttribute('aria-expanded', 'false');
-    more.setAttribute('aria-controls', 'fluenviaCallOptions');
-    more.innerHTML = icon('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>');
-    const options = document.createElement('div');
-    options.id = 'fluenviaCallOptions';
-    options.hidden = true;
     const share = actions.querySelector('.jaas-share');
     const expand = workspace.querySelector('.jaas-expand');
     const size = workspace.querySelector('.jaas-size');
-    const shareLabel = document.createElement('span');
-    shareLabel.textContent = share.getAttribute('aria-label');
-    share.append(shareLabel);
     const leave = actions.querySelector('.jaas-leave');
-    options.append(share, expand, size);
-    dock.append(actions.querySelector('.jaas-mic'), actions.querySelector('.jaas-camera'), more, leave, options);
+    dock.append(actions.querySelector('.jaas-mic'), actions.querySelector('.jaas-camera'));
+    if (videoPanelPilot) {
+      // Keep the lesson divider and participant tile resizing, not the extra menu.
+      for (const control of [share, expand, size]) control?.remove();
+      dock.append(leave);
+    } else {
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'fluenvia-call-more';
+      more.setAttribute('aria-label', 'Ещё настройки видео');
+      more.setAttribute('aria-expanded', 'false');
+      more.setAttribute('aria-controls', 'fluenviaCallOptions');
+      more.innerHTML = icon('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>');
+      const options = document.createElement('div');
+      options.id = 'fluenviaCallOptions';
+      options.hidden = true;
+      const shareLabel = document.createElement('span');
+      shareLabel.textContent = share.getAttribute('aria-label');
+      share.append(shareLabel);
+      options.append(share, expand, size);
+      dock.append(more, leave, options);
+      function setOptions(open, restoreFocus = false) {
+        options.hidden = !open;
+        more.setAttribute('aria-expanded', String(open));
+        if (restoreFocus) more.focus({preventScroll:true});
+      }
+      more.addEventListener('click', () => setOptions(options.hidden));
+      options.addEventListener('click', event => {
+        if (event.target.closest('button:not(:disabled)')) setOptions(false, true);
+      });
+      document.addEventListener('pointerdown', event => {
+        if (!dock.contains(event.target)) setOptions(false);
+      });
+      dock.addEventListener('focusout', event => {
+        if (event.relatedTarget && !dock.contains(event.relatedTarget)) setOptions(false);
+      });
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !options.hidden) {
+          event.preventDefault();
+          setOptions(false, dock.contains(document.activeElement));
+        }
+      });
+      new MutationObserver(() => {
+        if (!workspace.classList.contains('jaas-on-call')) setOptions(false);
+      }).observe(workspace, {attributes:true, attributeFilter:['class']});
+      new MutationObserver(() => {
+        shareLabel.textContent = share.getAttribute('aria-label');
+      }).observe(share, {attributes:true, attributeFilter:['aria-label']});
+    }
     actions.append(dock);
     const callStatus = document.createElement('span');
     callStatus.className = 'fluenvia-call-status';
@@ -82,42 +116,15 @@
     workspace.append(callStatus);
     workspace.classList.add('fluenvia-call-layout');
 
-    function setOptions(open, restoreFocus = false) {
-      options.hidden = !open;
-      more.setAttribute('aria-expanded', String(open));
-      if (restoreFocus) more.focus({preventScroll:true});
-    }
-    more.addEventListener('click', () => setOptions(options.hidden));
-    options.addEventListener('click', event => {
-      if (event.target.closest('button:not(:disabled)')) setOptions(false, true);
-    });
-    document.addEventListener('pointerdown', event => {
-      if (!dock.contains(event.target)) setOptions(false);
-    });
-    dock.addEventListener('focusout', event => {
-      if (event.relatedTarget && !dock.contains(event.relatedTarget)) setOptions(false);
-    });
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && !options.hidden) {
-        event.preventDefault();
-        setOptions(false, dock.contains(document.activeElement));
-      }
-    });
-    new MutationObserver(() => {
-      if (!workspace.classList.contains('jaas-on-call')) setOptions(false);
-    }).observe(workspace, {attributes:true, attributeFilter:['class']});
     function updateJoinLabel() {
       const joining = join.getAttribute('aria-busy') === 'true';
-      label.textContent = joining ? 'Подключаемся…' : connectLabel;
+      label.textContent = joining ? (videoPanelPilot ? 'Connecting…' : 'Подключаемся…') : connectLabel;
       const name = joining ? label.textContent : connectLabel;
-      label.lang = !joining && videoPanelPilot ? 'en' : 'ru';
+      label.lang = videoPanelPilot ? 'en' : 'ru';
       if (join.getAttribute('aria-label') !== name) join.setAttribute('aria-label', name);
     }
     updateJoinLabel();
     new MutationObserver(updateJoinLabel).observe(join, {attributes:true, attributeFilter:['aria-busy','aria-label']});
-    new MutationObserver(() => {
-      shareLabel.textContent = share.getAttribute('aria-label');
-    }).observe(share, {attributes:true, attributeFilter:['aria-label']});
     leave.addEventListener('click', () => join.focus({preventScroll:true}));
   }
 
