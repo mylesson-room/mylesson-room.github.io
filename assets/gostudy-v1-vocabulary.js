@@ -247,6 +247,51 @@ const speechPracticeEnabled = document.body.hasAttribute('data-fluenvia-speech-p
 if (speechPracticeEnabled) practiceModes.push('speech');
 let practiceMode = 'cards';
 const practiceEl = selector => document.querySelector(selector);
+let nextPractice = null, practiceCompletion = null, choiceAnnouncement = null, choiceAdvanceTimer = null;
+let usesDictionaryAudio = false;
+if (speechPracticeEnabled) {
+  practiceCompletion = document.createElement('div');
+  practiceCompletion.className = 'practice-completion';
+  practiceCompletion.hidden = true;
+  const congratulations = document.createElement('h3');
+  congratulations.lang = 'en';
+  congratulations.textContent = 'Great job!';
+  practiceCompletion.append(congratulations);
+  practiceEl('.practice-stage').append(practiceCompletion);
+
+  nextPractice = document.createElement('button');
+  nextPractice.type = 'button';
+  nextPractice.id = 'nextPracticeMode';
+  nextPractice.className = 'primary';
+  nextPractice.textContent = 'Следующая тренировка';
+  nextPractice.hidden = true;
+  nextPractice.addEventListener('click', () => {
+    if (!practiceDialog.open || practiceIndex < practiceWords.length) return;
+    const mode = practiceModes[practiceModes.indexOf(practiceMode) + 1];
+    if (mode) setPracticeMode(mode);
+  });
+  practiceEl('#restartPractice').after(nextPractice);
+
+  choiceAnnouncement = document.createElement('span');
+  choiceAnnouncement.className = 'practice-choice-announcement';
+  choiceAnnouncement.setAttribute('role', 'status');
+  practiceEl('#practiceOptions').after(choiceAnnouncement);
+
+  if (window.GoStudyWordActions?.audio) {
+    const audio = window.GoStudyWordActions.audio(() => practiceWords[practiceIndex]?.en);
+    audio.id = 'speakWord';
+    audio.classList.add('practice-audio-icon');
+    audio.setAttribute('aria-label', 'Прослушать слово');
+    audio.title = 'Прослушать слово';
+    practiceEl('#speakWord').replaceWith(audio);
+    usesDictionaryAudio = true;
+  }
+}
+function stopChoiceAdvance() {
+  if (choiceAdvanceTimer !== null) clearTimeout(choiceAdvanceTimer);
+  choiceAdvanceTimer = null;
+}
+
 const normalized = text => String(text).trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?,;:]+$/,'');
 const englishAnswer = text => normalized(String(text).normalize('NFKC').replace(/[‘’]/g,"'").replace(/[-‐‑]/g,' '));
 let speechVersion = 0, speechAttempt = null, speechTimeout = null, speechSolved = false;
@@ -363,6 +408,7 @@ function showFeedback(text,correct=false) {
   if (correct) {practiceEl('#revealWord').hidden=true;practiceEl('#nextWord').hidden=false;}
 }
 function drawPractice() {
+  stopChoiceAdvance();
   stopPracticeSpeech();
   speechSolved=false;
   practiceEl('.practice-stage').scrollTop=0;
@@ -374,6 +420,11 @@ function drawPractice() {
   practiceEl('#revealWord').textContent=practiceMode==='speech'?'Показать ответ':'Показать перевод';
   practiceEl('#nextWord').hidden=true;
   practiceEl('#restartPractice').hidden=!finished;
+  if (practiceCompletion) {
+    practiceCompletion.hidden = !finished;
+    nextPractice.hidden = !finished || !practiceModes[practiceModes.indexOf(practiceMode) + 1];
+    choiceAnnouncement.textContent = '';
+  }
   practiceEl('#practiceAnswer').hidden=true;
   practiceEl('#practiceTypeForm').hidden=true;
   practiceEl('#practiceOptions').hidden=true;
@@ -404,9 +455,46 @@ function drawPractice() {
     for (const fallback of other)if(options.length<3&&!options.includes(fallback))options.push(fallback);
     options.splice(practiceIndex%(options.length+1),0,word.ru);
     if(options.length===1){const help=document.createElement('p');help.textContent='Для вариантов ответа добавьте ещё несколько слов. Пока можно открыть перевод.';container.append(help);}
+    const visualChoiceFeedback = speechPracticeEnabled && practiceMode==='choice';
+    const correctValue = normalized(word.ru);
     for(const option of options){
       const btn=document.createElement('button');btn.type='button';btn.textContent=option;
-      btn.addEventListener('click',()=>{if(normalized(option)===normalized(word.ru)){showFeedback('Верно! '+word.en+' — '+word.ru,true);container.querySelectorAll('button').forEach(b=>b.disabled=true);if(!solvedThisPractice.has(practiceIndex)){solvedThisPractice.add(practiceIndex);markLearned(word);}}else showFeedback('Попробуйте ещё раз.');});
+      btn.addEventListener('click', () => {
+        const correct = normalized(option)===correctValue;
+        if (visualChoiceFeedback) {
+          if (!practiceDialog.open || choiceAdvanceTimer !== null) return;
+          if (!correct) {
+            btn.dataset.choiceResult = 'incorrect';
+            choiceAnnouncement.textContent = 'Попробуйте ещё раз.';
+            return;
+          }
+          choiceAnnouncement.textContent = 'Верно!';
+          practiceEl('#practiceAnswer').hidden = true;
+          practiceEl('#revealWord').hidden = true;
+          practiceEl('#nextWord').hidden = true;
+          for (const answer of container.querySelectorAll('button')) {
+            answer.dataset.choiceResult = answer === btn ? 'correct' : 'incorrect';
+            answer.disabled = true;
+          }
+          const index = practiceIndex;
+          choiceAdvanceTimer = setTimeout(() => {
+            choiceAdvanceTimer = null;
+            if (!practiceDialog.open || practiceMode!=='choice' || practiceIndex!==index) return;
+            practiceIndex++;
+            drawPractice();
+          }, 1000);
+        } else if (correct) {
+          showFeedback('Верно! '+word.en+' — '+word.ru,true);
+          container.querySelectorAll('button').forEach(b=>b.disabled=true);
+        } else {
+          showFeedback('Попробуйте ещё раз.');
+          return;
+        }
+        if (!solvedThisPractice.has(practiceIndex)) {
+          solvedThisPractice.add(practiceIndex);
+          markLearned(word);
+        }
+      });
       container.append(btn);
     }
   }
@@ -466,7 +554,7 @@ wordsDialog.addEventListener('close', () => {
   if (!wordsDialog.open) resetPracticeSelection();
 });
 practiceEl('#practiceModes').addEventListener('click',event=>{const mode=event.target.closest('button')?.dataset.mode;if(mode)setPracticeMode(mode);});
-practiceEl('#speakWord').addEventListener('click',speakPracticeWord);
+if (!usesDictionaryAudio) practiceEl('#speakWord').addEventListener('click',speakPracticeWord);
 practiceEl('#practiceTypeForm').addEventListener('submit',event=>{
   event.preventDefault();
   if (acceptPracticeAnswer(practiceWords[practiceIndex],practiceEl('#practiceInput').value)) {
@@ -501,7 +589,7 @@ if (speechPracticeEnabled) {
     input.value='';
     input.focus({preventScroll:false});
   });
-  practiceDialog.addEventListener('close',stopPracticeSpeech);
+  practiceDialog.addEventListener('close', () => { stopChoiceAdvance(); stopPracticeSpeech(); });
   document.addEventListener('visibilitychange',()=>{
     if (document.hidden && speechAttempt) {
       stopPracticeSpeech();

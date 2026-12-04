@@ -150,9 +150,54 @@ const server = http.createServer((req, res) => {
       }
       await page.getByRole('button', { name: 'Выбрать перевод' }).click();
       assert.equal(await page.locator('#practiceOptions button').count(), 3, 'single selected word still has distractors');
-      await page.getByRole('button', { name: 'преследовать', exact: true }).click();
-      await page.getByRole('button', { name: /Следующее слово/ }).click();
-      assert.match(await page.locator('#practiceProgress').innerText(), /1 из 1/);
+      const correctAnswer = page.getByRole('button', { name: 'преследовать', exact: true });
+      const wrongAnswer = page.getByRole('button', { name: 'забота', exact: true });
+      if (testCase.mastery) {
+        const audio = practice.locator('#speakWord');
+        assert.equal(await audio.innerText(), '');
+        assert.equal(await audio.locator('svg[aria-hidden="true"]').count(), 1);
+        assert.equal(await audio.getAttribute('aria-label'), 'Прослушать слово');
+        await wrongAnswer.click();
+        assert.equal(await wrongAnswer.getAttribute('data-choice-result'), 'incorrect');
+        assert.equal(await correctAnswer.isEnabled(), true);
+        assert.equal(await page.locator('#practiceAnswer').isVisible(), false);
+        await correctAnswer.click();
+        assert.equal(await correctAnswer.getAttribute('data-choice-result'), 'correct');
+        assert.equal(await correctAnswer.isDisabled(), true);
+        assert.equal(await correctAnswer.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(215, 238, 224)');
+        assert.equal(await wrongAnswer.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(249, 229, 231)');
+        assert.equal(await page.locator('#practiceAnswer').isVisible(), false);
+        assert.equal(await page.locator('#nextWord').isVisible(), false);
+        await practice.getByRole('heading', { name: 'Great job!' }).waitFor();
+        assert.match(await page.locator('#practiceProgress').innerText(), /1 из 1/);
+        await practice.getByRole('button', { name: 'Следующая тренировка', exact: true }).click();
+        assert.equal(await page.locator('#practiceProgress').innerText(), '1 из 1');
+        assert.equal(await practice.locator('#practiceQuestion').innerText(), 'преследовать', 'selected words survive mode advance');
+        assert.equal(await practice.locator('#speakWord').isVisible(), false, 'typing does not give away the correct English');
+        await practice.getByRole('button', { name: 'Выбрать перевод' }).click();
+        await correctAnswer.click();
+        await practice.getByRole('button', { name: 'Карточки', exact: true }).click();
+        await page.waitForTimeout(1100);
+        assert.equal(await practice.locator('#practiceQuestion').innerText(), 'pursue', 'changing mode cancels pending advance');
+        assert.equal(await practice.locator('#nextPracticeMode').isVisible(), false);
+        await practice.locator('#revealWord').click();
+        await practice.locator('#nextWord').click();
+        await practice.getByRole('heading', { name: 'Great job!' }).waitFor();
+        await practice.locator('#restartPractice').click();
+        assert.equal(await practice.locator('#practiceQuestion').innerText(), 'pursue', 'restart remains available');
+        await practice.getByRole('button', { name: 'Сказать слово', exact: true }).click();
+        await practice.locator('#revealWord').click();
+        await practice.locator('#nextWord').click();
+        await practice.getByRole('heading', { name: 'Great job!' }).waitFor();
+        assert.equal(await practice.locator('#nextPracticeMode').isVisible(), false, 'no next mode after the last');
+        assert.equal(await practice.locator('#restartPractice').isVisible(), true);
+      } else {
+        await correctAnswer.click();
+        assert.match(await page.locator('#practiceAnswer').innerText(), /Верно/);
+        await page.getByRole('button', { name: /Следующее слово/ }).click();
+        assert.match(await page.locator('#practiceProgress').innerText(), /1 из 1/);
+        assert.equal(await practice.locator('#nextPracticeMode').count(), 0);
+      }
       if (testCase.mastery) {
         await page.waitForFunction(() => document.querySelector('#vocabCount').textContent.includes('2 слова'));
         assert.equal(masteryWrites.length, 1);
