@@ -173,5 +173,12 @@ body.fluenvia-cabinet-v2:not([data-finance-live]) > .classroom-access{display:no
 .fluenvia-cabinet-v2[data-cabinet-pointer] #practiceCard:focus{outline:none}
 .fluenvia-cabinet-v2 #practiceCard{-webkit-tap-highlight-color:transparent}
 
-/* Primary class entry uses the capsule silhouette; the palette stays intact. */
-:is(.fluenvia-cabinet-v2,.michael-approved) .michael-enter{border-radius:999px}
+/* Match the two cabinet actions by shape, keeping their existing colors. */
+:is(.fluenvia-cabinet-v2,.michael-approved) :is(.michael-enter,.homework-link,.homework--unavailable){border-radius:999px}
+
+/* Lower the student header without shrinking the 44px profile hit target. */
+.fluenvia-cabinet-v2 .top{height:auto;min-height:66px;padding-block:5px}
+@media(min-width:901px){
+  .fluenvia-cabinet-v2 .top{min-height:48px;padding-block:1px}
+  .fluenvia-cabinet-v2 .top .profile{line-height:1.15}
+}

@@ -41,6 +41,11 @@ const server=http.createServer((req,res)=>{
    await page.goto(base+'/student-business-ai-finance.html');
    await page.locator('.lesson-card-link h2').getByText('Can AI predict a financial crisis before it happens?',{exact:true}).waitFor();
    await page.evaluate(()=>document.fonts.ready);
+   const header=await page.locator('header.top').boundingBox();
+   assert.ok(header.height<=(width>=901?50:68),'Compact student header at '+width);
+   assert.ok((await page.locator('.student-account-menu__trigger').boundingBox()).height>=44,'Profile stays easy to tap');
+   assert.equal(await page.locator('.hello .michael-welcome').count(),0,'Redundant welcome eyebrow is removed');
+   assert.equal(await page.locator('.hello .michael-subtitle').innerText(),'Ready for your next English lesson?');
    assert.ok(await page.locator('body').evaluate(el=>el.classList.contains('fluenvia-cabinet-v2')&&el.classList.contains('michael-approved')));
    await page.waitForFunction(()=>document.querySelector('.lesson-card-link').dataset.coverLesson==='business-ai-finance-b2-02.html');
    assert.ok((await page.locator('.lesson-card-link').evaluate(el=>getComputedStyle(el).backgroundImage)).includes('fluenvia-michael-finance.jpg'));
@@ -62,10 +67,19 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('.account .round,.account .balance').count(),0);
    assert.equal(await page.locator('.michael-enter').innerText(),'Войти в класс');
    assert.equal(await page.locator('.michael-enter').evaluate(el=>getComputedStyle(el).borderRadius),'999px','Capsule shape for class entry');
+   assert.equal(await page.locator('.homework-link').evaluate(el=>getComputedStyle(el).borderRadius),'999px','Homework action matches the class-entry silhouette');
    assert.ok(!(await page.locator('main').innerText()).includes('45 мин'));
    assert.equal(await page.locator('header .nav').isVisible(),false,'No duplicate header navigation');
    await page.locator('#practiceCard').click();await page.locator('#words[open]').waitFor();
    const dictionary=page.locator('#words[open]');
+   const learning=dictionary.getByRole('button',{name:'На изучении',exact:true});
+   const learned=dictionary.getByRole('button',{name:'Изучено',exact:true});
+   await learned.click();
+   assert.equal(await learned.getAttribute('aria-pressed'),'true');
+   assert.equal(await learning.getAttribute('aria-pressed'),'false');
+   assert.deepEqual(await learned.evaluate(el=>[getComputedStyle(el).backgroundColor,getComputedStyle(el,'::after').height]),['rgba(0, 0, 0, 0)','2px'],'No fill; only the active vocabulary view has an underline');
+   await learning.click();
+   assert.equal(await learning.getAttribute('aria-pressed'),'true');
    assert.equal(await dictionary.getByText(/Слова, добавленные во время занятий/).count(),0,'No duplicated lesson source line');
    assert.equal(await dictionary.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(252, 251, 252)','Dictionary uses the cabinet paper color');
    assert.match(await dictionary.locator('#practiceFromWords').evaluate(el=>getComputedStyle(el).backgroundImage),/rgb\(46, 55, 73\).*rgb\(17, 24, 39\)/);
@@ -175,18 +189,19 @@ const server=http.createServer((req,res)=>{
   });
   assert.deepEqual(contract,{unchangedHomework:true,cleared:null,disabled:true,added:'test-homework.html',addedTitle:'Independent homework',invalidRejected:true,invalidAtomic:true,events:4,restored:true});
   await page.reload();await page.locator('main').waitFor();
-  const mainWithoutPracticeTarget=()=>page.locator('main').evaluate(el=>{
+  const mainWithoutReviewedUi=()=>page.locator('main').evaluate(el=>{
    const copy=el.cloneNode(true);
    copy.querySelector('#practiceCard').removeAttribute('aria-controls');
+   copy.querySelector('.michael-welcome')?.remove();
    return copy.innerHTML;
   });
   assert.equal(await page.locator('#practiceCard').getAttribute('aria-controls'),'words');
-  const current=await mainWithoutPracticeTarget();
+  const current=await mainWithoutReviewedUi();
   if(!process.env.DESIGN_BASE){
    const before=cp.execFileSync('git',['show','HEAD:assets/gostudy-v1-cabinet.js'],{encoding:'utf8'});
    await page.route('**/assets/gostudy-v1-cabinet.js*',route=>route.fulfill({contentType:'text/javascript',body:before}));
    await page.reload();await page.locator('main').waitFor();
-   assert.equal(await mainWithoutPracticeTarget(),current,'Other student dashboard content unchanged except corrected vocabulary dialog target');
+   assert.equal(await mainWithoutReviewedUi(),current,'Other student dashboard unchanged outside the approved welcome and vocabulary changes');
   }
   assert.deepEqual(errors,[]);
   console.log('PASS: 14 viewport sizes including compact laptops, copy/CTA geometry, real assignment links, word dialogs, training shortcut, profile, disabled AI, no data writes, other student unchanged. Screenshots in system temporary directory');
