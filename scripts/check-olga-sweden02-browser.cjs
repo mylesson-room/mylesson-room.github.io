@@ -45,8 +45,8 @@ async function run(browser,base,file,mobile){
   assert.equal(await page.locator('#lessonPages .page').count(),isHomework?4:8,tag+' steps');
   await page.locator('#openLessonDictionary').click();
   await page.locator('#lessonDictionary[open]').waitFor({state:'visible'});
-  if(isHomework)await page.locator('#lessonDictionary form[method=dialog] button').click();
-  else await page.getByRole('button',{name:'Свернуть панель'}).click();
+  await page.getByRole('button',{name:'Свернуть панель',exact:true}).click();
+  assert.equal(await page.locator('#lessonDictionary').isVisible(),false,'Dictionary collapses via its visible close control');
   if(!isHomework){
    assert.equal(await page.locator('.fluenvia-class-slot').isVisible(),false,'Shared panel can return to collapsed');
    assert.equal(await page.locator('#lessonVideo .jaas-connect').getAttribute('aria-label'),'Connect','Exact Michael JaaS join button');
