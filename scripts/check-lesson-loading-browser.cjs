@@ -79,9 +79,9 @@ const server=http.createServer((req,res)=>{
       release();
       await settled(page);
       const tabs=page.getByRole('tablist',{name:'Панель урока'});
-      const chat=tabs.getByRole('tab',{name:'Чат'});
-      const dictionary=tabs.getByRole('tab',{name:'Словарь'});
-      const sections=tabs.getByRole('tab',{name:'Разделы'});
+      const chat=tabs.getByRole('tab',{name:'Chat'});
+      const dictionary=tabs.getByRole('tab',{name:'Words'});
+      const sections=tabs.getByRole('tab',{name:'Sections'});
       assert.equal(await tabs.getByRole('tab').count(),3);
       assert.equal(await sections.getAttribute('aria-selected'),'false');
       assert.equal(await page.locator('.fluenvia-class-slot').isVisible(),false,'All tools start collapsed');
@@ -91,13 +91,13 @@ const server=http.createServer((req,res)=>{
       assert.equal(await page.locator('.fluenvia-class-slot').isVisible(),false,'Second Chat click closes panel');
       await chat.click();
       assert.equal(await page.locator('#classroomChatPanel h2').count(),0);
-      assert.equal(await chat.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(252, 251, 252)');
+      assert.deepEqual(await chat.evaluate(el=>[getComputedStyle(el).backgroundColor,getComputedStyle(el,'::after').height]),['rgba(0, 0, 0, 0)','2px'],'Active tab has an underline without a filled background');
       const message=page.getByRole('textbox',{name:'Сообщение'});
       assert.equal(await message.evaluate(el=>el===document.activeElement),false,'Opening chat must not auto-focus its field');
       await message.click();
       assert.equal(await message.evaluate(el=>getComputedStyle(el).outlineStyle),'none');
       await dictionary.click();
-      const panel=page.getByRole('tabpanel',{name:'Словарь'});
+      const panel=page.getByRole('tabpanel',{name:'Words'});
       await panel.waitFor({state:'visible'});
       assert.equal(await panel.locator('h2').count(),0);
       assert.equal(await page.locator('#wordCountSidebar').isVisible(),false);

@@ -172,3 +172,6 @@ body.fluenvia-cabinet-v2:not([data-finance-live]) > .classroom-access{display:no
 .fluenvia-cabinet-v2 #practiceCard:focus-visible{outline:2px solid #566178;outline-offset:2px}
 .fluenvia-cabinet-v2[data-cabinet-pointer] #practiceCard:focus{outline:none}
 .fluenvia-cabinet-v2 #practiceCard{-webkit-tap-highlight-color:transparent}
+
+/* Primary class entry uses the capsule silhouette; the palette stays intact. */
+:is(.fluenvia-cabinet-v2,.michael-approved) .michael-enter{border-radius:999px}

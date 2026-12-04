@@ -151,6 +151,14 @@
   dictionaryButton.textContent = 'Словарь';
   dictionaryButton.removeAttribute('aria-label');
   dictionaryButton.removeAttribute('aria-haspopup');
+  if (videoPanelPilot) {
+    utilities.classList.add('fluenvia-class-tools--inline');
+    const toolLabel = (paths, label) => icon(paths) + `<span>${label}</span>`;
+    sectionsButton.innerHTML = toolLabel('<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 9h8m-8 5h8"/>', 'Sections');
+    chatButton.innerHTML = toolLabel('<path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm3 5h10m-10 4h6"/>', 'Chat');
+    chatButton.append(unreadBadge);
+    dictionaryButton.innerHTML = toolLabel('<path d="M12 6c-3-2-6-2-10-1v15c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v15"/>', 'Words');
+  }
   utilities.append(sectionsButton, chatButton, dictionaryButton);
   workspace.after(utilities);
 
