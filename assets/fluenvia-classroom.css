@@ -432,3 +432,29 @@ body[data-fluenvia-video-panel-pilot] #lessonVideo .fluenvia-call-dock > :is(.ja
   content:"";position:absolute;left:50%;top:50%;width:24px;height:2px;border-radius:999px;
   background:#ff6f79;box-shadow:0 0 0 1px #111827;transform:translate(-50%,-50%) rotate(45deg);pointer-events:none;
 }
+
+/* Give the lesson content more room without sacrificing touch targets. */
+body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager{
+  padding-block:7px 2px;gap:clamp(6px,1.5vw,14px);
+}
+body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager :is(#back,#next,#moveStudent){
+  min-height:40px;padding-block:6px;line-height:1.2;
+}
+body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager .fluenvia-class-progress:has(#moveStudent:not([hidden])){
+  display:flex;align-items:center;gap:8px;max-width:min(100%,360px);
+}
+body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager .fluenvia-class-progress:has(#moveStudent:not([hidden])) .fluenvia-progress-readout{
+  flex:1;
+}
+body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager .fluenvia-teacher-transfer:has(#moveStudent:not([hidden])){
+  display:flex;align-items:center;gap:8px;min-width:0;
+}
+body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager .fluenvia-teacher-transfer > p{margin:0}
+body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager #moveStudent{margin:0;width:auto}
+@media(max-width:440px){
+  body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager .fluenvia-class-progress:has(#moveStudent:not([hidden])) .fluenvia-progress-readout{flex:none}
+  body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager .fluenvia-class-progress:has(#moveStudent:not([hidden])) progress{display:none}
+}
+@media(pointer:coarse){
+  body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager :is(#back,#next,#moveStudent){min-height:44px}
+}

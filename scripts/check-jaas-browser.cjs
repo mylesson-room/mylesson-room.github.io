@@ -170,6 +170,19 @@ async function exercise(browser, origin, opts) {
     assert.ok((await header.boundingBox()).height<=54,'Lesson header stays compact');
     assert.ok((await home.boundingBox()).height>=44,'Home retains a touch-sized target');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Header does not introduce horizontal overflow');
+    const pager = page.locator('.pager');
+    const back = pager.locator('#back');
+    const move = pager.locator('#moveStudent');
+    assert.ok((await pager.boundingBox()).height<=54,'Footer stays compact for a student');
+    assert.ok((await back.boundingBox()).height >= (mobile ? 44 : 40),'Back keeps a usable target');
+    assert.equal(await move.isVisible(),false,'Student does not see the teacher action');
+    // Exercise the teacher layout without changing role/authorization coverage.
+    await move.evaluate(el => { el.hidden=false; });
+    assert.ok((await pager.boundingBox()).height<=58,'Footer stays compact with the teacher action');
+    assert.ok((await move.boundingBox()).height >= (mobile ? 44 : 40),'Teacher action keeps a usable target');
+    const footer = await pager.boundingBox();
+    inside(footer,await move.boundingBox(),'Teacher action stays within the footer');
+    await move.evaluate(el => { el.hidden=true; });
     const button = page.locator('#lessonVideo .jaas-connect');
     await button.waitFor({state:'visible'});
     assert.equal(await button.isEnabled(),true,'Button disabled before clicking');
