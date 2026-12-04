@@ -42,7 +42,9 @@ const server=http.createServer((req,res)=>{
    await page.locator('.lesson-card-link h2').getByText('Can AI predict a financial crisis before it happens?',{exact:true}).waitFor();
    await page.evaluate(()=>document.fonts.ready);
    const header=await page.locator('header.top').boundingBox();
-   assert.ok(header.height<=(width>=901?50:68),'Compact student header at '+width);
+   assert.equal(header.height,54,'Cabinet header matches classroom height at '+width);
+   assert.equal(header.width,width,'Cabinet header fills the viewport at '+width);
+   assert.equal(await page.locator('.brand a > span').evaluate(el=>getComputedStyle(el).fontSize),width<=800?'20px':'23px','Shared wordmark size at '+width);
    assert.ok((await page.locator('.student-account-menu__trigger').boundingBox()).height>=44,'Profile stays easy to tap');
    assert.equal(await page.locator('.hello .michael-welcome').count(),0,'Redundant welcome eyebrow is removed');
    assert.equal(await page.locator('.hello .michael-subtitle').innerText(),'Ready for your next English lesson?');

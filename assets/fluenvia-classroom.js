@@ -27,7 +27,7 @@
   course.textContent = lesson.title;
   brand.after(course);
   const home = $('.lesson-home-link');
-  home.append(document.createTextNode('Домой'));
+  home.title = 'Домой';
   home.setAttribute('aria-label', 'Домой');
 
   const divider = $('#lessonDivider');
