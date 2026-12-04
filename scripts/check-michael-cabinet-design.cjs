@@ -61,6 +61,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('.vocab-feature--ai').isDisabled(),true);
    assert.equal(await page.locator('.account .round,.account .balance').count(),0);
    assert.equal(await page.locator('.michael-enter').innerText(),'Войти в класс');
+   assert.equal(await page.locator('.michael-enter').evaluate(el=>getComputedStyle(el).borderRadius),'999px','Capsule shape for class entry');
    assert.ok(!(await page.locator('main').innerText()).includes('45 мин'));
    assert.equal(await page.locator('header .nav').isVisible(),false,'No duplicate header navigation');
    await page.locator('#practiceCard').click();await page.locator('#words[open]').waitFor();

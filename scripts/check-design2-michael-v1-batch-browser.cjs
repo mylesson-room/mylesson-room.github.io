@@ -100,6 +100,7 @@ async function run(browser,base,lesson,course,mobile){
       tag+' standalone homework must not pretend to contain an active call');
     if(shared){
       assert.equal(await page.locator('.fluenvia-class-slot').isVisible(),false,'All tools start collapsed');
+      assert.equal(await page.locator('.pager #next').evaluate(el=>getComputedStyle(el).borderRadius),'999px','Primary Continue has capsule shape');
       assert.equal(await page.locator('#lessonVideo .jaas-frame').count(),0,'No video without an explicit click');
       assert.equal(await page.locator('#lessonVideo .jaas-connect').getAttribute('aria-label'),'Connect');
     }
