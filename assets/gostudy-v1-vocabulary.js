@@ -245,6 +245,18 @@ if(masteryEnabled && wordsDialog){
 const practiceModes = ['cards','choice','type','listen'];
 const speechPracticeEnabled = document.body.hasAttribute('data-fluenvia-speech-practice') && Boolean(document.querySelector('#practiceSpeechStart'));
 if (speechPracticeEnabled) practiceModes.push('speech');
+// Keep the tab discoverable without starting the unfinished speaking mode.
+const speechModeInDevelopment = speechPracticeEnabled && !document.body.hasAttribute('data-fluenvia-live-speaking');
+let practiceDevelopment;
+if (speechModeInDevelopment) {
+  practiceDevelopment = document.createElement('section');
+  practiceDevelopment.className = 'practice-flashcard practice-in-development';
+  practiceDevelopment.hidden = true;
+  const title = document.createElement('h3');
+  title.textContent = 'В разработке';
+  practiceDevelopment.append(title);
+  practiceDialog.querySelector('.practice-stage').prepend(practiceDevelopment);
+}
 let practiceMode = 'cards';
 const practiceEl = selector => document.querySelector(selector);
 let nextPractice = null, practiceCompletion = null, choiceAnnouncement = null, choiceAdvanceTimer = null;
@@ -446,6 +458,7 @@ function stopPracticeSpeech(abortRecognition = true) {
   if (label) label.textContent='Сказать в микрофон';
 }
 async function checkPracticeSpeech() {
+  if (speechModeInDevelopment) return;
   const version=++speechVersion, Ctor=localSpeechConstructor();
   speechStart().disabled=true;
   speechInstall().hidden=true;
@@ -478,6 +491,7 @@ function acceptPracticeAnswer(word,text,showResult=true) {
   return true;
 }
 function startPracticeSpeech() {
+  if (speechModeInDevelopment) return;
   if (requestSpeechFinish) {
     requestSpeechFinish();
     return;
@@ -584,6 +598,11 @@ function drawPractice() {
   speechSolved=false;
   practiceEl('.practice-stage').scrollTop=0;
   const isEmpty=practiceWords.length===0, finished=!isEmpty && practiceIndex>=practiceWords.length;
+  const paused = speechModeInDevelopment && practiceMode === 'speech';
+  if (practiceDevelopment) {
+    practiceDevelopment.hidden = !paused;
+    practiceEl('.practice-progress').hidden = paused;
+  }
   for (const control of practiceEl('#practiceModes').querySelectorAll('button'))control.setAttribute('aria-pressed',String(control.dataset.mode===practiceMode));
   practiceEl('#practiceFlashcard').hidden=isEmpty||finished;
   practiceEl('#practiceEmpty').hidden=!isEmpty;
@@ -593,7 +612,8 @@ function drawPractice() {
   practiceEl('#restartPractice').hidden=!finished;
   if (practiceCompletion) {
     practiceCompletion.hidden = !finished;
-    nextPractice.hidden = !finished || !practiceModes[practiceModes.indexOf(practiceMode) + 1];
+    const nextMode = practiceModes[practiceModes.indexOf(practiceMode) + 1];
+    nextPractice.hidden = !finished || !nextMode || (speechModeInDevelopment && nextMode === 'speech');
     cardAssessment.hidden = true;
     cardAssessmentPrompt.hidden = true;
     choiceAnnouncement.textContent = '';
@@ -612,6 +632,15 @@ function drawPractice() {
   const progress=finished?practiceWords.length:practiceIndex;
   practiceEl('#practiceMeter').style.width=(isEmpty?0:100*progress/practiceWords.length)+'%';
   practiceEl('#practiceProgress').textContent=isEmpty?'Сохранённых слов пока нет':finished?'Все слова повторены — '+practiceWords.length+' из '+practiceWords.length:(practiceIndex+1)+' из '+practiceWords.length;
+  if (paused) {
+    practiceEl('#practiceFlashcard').hidden = true;
+    practiceEl('#practiceEmpty').hidden = true;
+    practiceEl('#practiceSpeech').hidden = true;
+    practiceEl('#revealWord').hidden = true;
+    practiceEl('#restartPractice').hidden = true;
+    if (practiceCompletion) practiceCompletion.hidden = true;
+    return;
+  }
   if(isEmpty||finished)return;
   const word=practiceWords[practiceIndex];
   const labels={cards:'Вспомните русский перевод',choice:'Выберите правильный перевод',type:'Напишите слово по-английски',listen:'Прослушайте и выберите перевод',speech:'Скажите слово по-английски'};
@@ -790,6 +819,7 @@ practiceEl('#practiceTypeForm').addEventListener('submit',event=>{
 if (speechPracticeEnabled) {
   speechStart().addEventListener('click',startPracticeSpeech);
   speechInstall().addEventListener('click',async()=>{
+    if (speechModeInDevelopment) return;
     const Ctor=localSpeechConstructor(), version=speechVersion;
     if (!Ctor || typeof Ctor.install!=='function' || practiceMode!=='speech') return;
     speechInstall().disabled=true;

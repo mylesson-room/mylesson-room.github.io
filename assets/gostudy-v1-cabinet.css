@@ -591,3 +591,9 @@ dialog.fluenvia-vocab-choice{position:fixed}
 @media(prefers-reduced-motion:reduce){
   [data-fluenvia-speech-practice] .practice-dialog #practiceTypeForm button[data-typed-result]{animation:none}
 }
+
+/* Temporary speaking-mode placeholder, using the existing practice card. */
+.practice-dialog :is(.practice-in-development,.practice-progress)[hidden]{display:none!important}
+.practice-dialog .practice-in-development h3{
+  margin:0;color:var(--words-ink,#0c1323);font:inherit;font-weight:800;font-size:clamp(24px,4vw,36px);
+}

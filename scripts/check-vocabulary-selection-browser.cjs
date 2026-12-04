@@ -22,7 +22,10 @@ const server = http.createServer((req, res) => {
   try {
     const data = fs.readFileSync(file);
     res.setHeader('Content-Type', { '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' }[path.extname(file)] || 'text/html; charset=utf-8');
-    res.end(data);
+    // Only this fixture can reopen the old recognizer. Production has no opt-in.
+    if (file.endsWith('.html') && new URL(req.url,'http://fixture').searchParams.get('qa-live-speaking')==='1') {
+      res.end(data.toString().replace(/<body(?=\s|>)/,'<body data-fluenvia-live-speaking'));
+    } else res.end(data);
   } catch { res.writeHead(404).end(); }
 });
 
@@ -32,6 +35,8 @@ const server = http.createServer((req, res) => {
   const browser = await chromium.launch({ executablePath: process.env.GOSTUDY_CHROME || undefined, args: ['--no-sandbox'] });
   try {
     for (const testCase of [
+      { entry: '/student-business-ai-finance.html', key: 'gostudy-business-ai-shared-v1', mastery: true, supportedSpeech: true, paused: true },
+      { entry: '/student-travel-a2.html', key: 'gostudy-travel-a2plus-04-v1', mastery: false, paused: true, mobile: true },
       { entry: '/student-business-ai-finance.html', key: 'gostudy-business-ai-shared-v1', mastery: true, supportedSpeech: true },
       { entry: '/student-business-ai-finance.html', key: 'gostudy-business-ai-shared-v1', mastery: true, mobile: true },
       { entry: '/student-travel-a2.html', key: 'gostudy-travel-a2plus-04-v1', mastery: false },
@@ -97,7 +102,7 @@ const server = http.createServer((req, res) => {
       const page = await context.newPage();
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
-      await page.goto(base + testCase.entry);
+      await page.goto(base + testCase.entry + (testCase.paused ? '' : '?qa-live-speaking=1'));
       await page.locator('#practiceCard').click();
       assert.equal(await page.locator('.top .nav').isVisible(),false);
       if (testCase.mastery) await page.waitForFunction(() => document.querySelector('#wordsTotal').textContent.endsWith('Изучено: 1'));
@@ -105,6 +110,22 @@ const server = http.createServer((req, res) => {
       const prompt = page.locator('#fluenvia-vocab-choice');
       const practice = page.locator('#practiceDialog');
       const saved = await page.evaluate(key => localStorage.getItem(key), testCase.key);
+      if (testCase.paused) {
+        await start.click();
+        await prompt.getByRole('button',{name:'Да',exact:true}).click();
+        await practice.getByRole('button',{name:'Сказать слово',exact:true}).click();
+        await practice.getByRole('heading',{name:'В разработке',exact:true}).waitFor();
+        for (const selector of ['#practiceFlashcard','#practiceSpeechStart','#practiceSpeechInstall','#practiceSpeechType','#revealWord','.practice-progress'])
+          assert.equal(await practice.locator(selector).isVisible(),false,selector+' is not shown in the paused exercise');
+        assert.equal(await page.evaluate(()=>window.__speechStarts),0);
+        await practice.getByRole('button',{name:'Карточки',exact:true}).click();
+        assert.equal(await practice.getByRole('heading',{name:'В разработке',exact:true}).isVisible(),false);
+        assert.equal(await practice.locator('#practiceQuestion').isVisible(),true);
+        assert.deepEqual(errors,[]);
+        await context.close();
+        console.log('Speaking placeholder PASS:',testCase.entry);
+        continue;
+      }
       await start.click();
       await prompt.getByRole('heading', { name: 'Тренировать все слова?' }).waitFor();
       await prompt.getByRole('button', { name: 'Выбрать', exact: true }).click();
