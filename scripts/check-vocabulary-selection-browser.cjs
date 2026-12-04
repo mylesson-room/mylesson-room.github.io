@@ -139,6 +139,8 @@ const server = http.createServer((req, res) => {
         assert.deepEqual(await currentMode.evaluate(el=>[getComputedStyle(el).backgroundColor,getComputedStyle(el,'::after').height]),['rgba(0, 0, 0, 0)','2px']);
         assert.ok((await currentMode.boundingBox()).height>=44,'Mode entry preserves a touch target');
         assert.deepEqual(await practice.locator('.practice-card-assessment button').evaluateAll(list=>list.map(el=>getComputedStyle(el).borderRadius)),['999px','999px']);
+        for (const selector of ['#practiceFromWords','#revealWord','#nextPracticeMode','#restartPractice','#practiceSpeechStart','[data-practice-select]'])
+          assert.equal(await page.locator(selector).evaluate(el=>getComputedStyle(el).borderRadius),'999px',selector+' capsule');
         await practice.locator('[data-mode=listen]').click();
         assert.equal(await word.isVisible(),false,'Listening does not disclose its answer');
         assert.equal(await audio.isVisible(),true,'Listening keeps its playback control');

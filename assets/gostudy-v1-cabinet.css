@@ -545,4 +545,6 @@ dialog.fluenvia-vocab-choice{position:fixed}
 .practice-dialog .practice-word-line > #speakWord{flex:none}
 .practice-dialog .practice-word-line > #practiceQuestion{min-width:0}
 .practice-dialog .practice-word-line > [hidden]{display:none!important}
+/* Text actions match the Enter Class capsule. Tabs and icon utilities do not. */
+[data-fluenvia-speech-practice] :is(.practice-dialog,.fluenvia-vocab-choice,#words) button:is(.primary,.secondary),
 [data-fluenvia-speech-practice] .practice-dialog .practice-card-assessment button{border-radius:999px}
