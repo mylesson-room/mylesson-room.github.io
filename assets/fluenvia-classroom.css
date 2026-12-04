@@ -481,3 +481,10 @@ body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premi
   body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout],[data-fluenvia-homework],.teacher-mode) .lesson-brand{font-size:20px}
   body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout],[data-fluenvia-homework],.teacher-mode) .lesson-brand img{width:22px;height:24px}
 }
+
+/* Keep classroom navigation consistent as the side panels use the available height. */
+body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) .header-right .lesson-home-link{width:44px;padding:0}
+body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager #back{border-radius:999px}
+@media(min-width:801px){
+  body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) #lessonVideo .fluenvia-class-slot:not([hidden]){flex:1 1 0;height:auto;min-height:0}
+}
