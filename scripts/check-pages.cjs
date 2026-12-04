@@ -15,6 +15,21 @@ const server = createServer(async (req, res) => {
   } catch { res.writeHead(404).end(); }
 });
 
+// A correct typed answer now animates the submit control instead of printing
+// a duplicate translation. Check both that signal and automatic advancement.
+async function submitTypedPractice(page,answer) {
+  const progress=await page.locator('#practiceProgress').innerText();
+  await page.locator('#practiceInput').fill(answer);
+  const button=page.locator('#practiceTypeForm button');
+  await button.click();
+  if (await page.locator('body[data-fluenvia-speech-practice]').count()) {
+    await page.locator('#practiceTypeForm button[data-typed-result="correct"]').waitFor();
+    assert.equal(await page.locator('#practiceAnswer').isVisible(),false);
+    assert.equal(await page.locator('#nextWord').isVisible(),false);
+    await page.waitForFunction(before=>document.querySelector('#practiceProgress')?.textContent!==before,progress);
+  } else await page.locator('#practiceAnswer[data-correct="true"]').waitFor();
+}
+
 async function checkVictoriaB2Methodology() {
   const source = await readFile('./general-english-b2-01.html','utf8');
   const readConfig = html => JSON.parse(html.split('<script type="application/json" id="lesson-data">')[1]?.split('</script>')[0] || '{}');
@@ -1386,9 +1401,7 @@ async function checkVietnamA2PrivateClassroom(browser,origin){
     await sp.locator('#practiceFromWords').click();
     await sp.locator('#fluenvia-vocab-choice').getByRole('button',{name:'Да',exact:true}).click();
     await sp.locator('[data-mode="type"]').click();
-    await sp.locator('#practiceInput').fill('travel');
-    await sp.locator('#practiceTypeForm button').click();
-    await sp.locator('#practiceAnswer[data-correct="true"]').waitFor();
+    await submitTypedPractice(sp,'travel');
     await sp.waitForFunction(()=>window.FinanceLive?.words().some(word=>word.en==='travel' && word.learned));
     assert.equal(mastery[0]?.word_key,'travel','Training should persist studied status in the private classroom');
     const homework=await student.newPage();
@@ -1758,9 +1771,7 @@ async function main() {
           await sp.locator('#practiceFromWords').click();
           await sp.locator('#fluenvia-vocab-choice').getByRole('button',{name:'Да',exact:true}).click();
           await sp.locator('[data-mode="type"]').click();
-          await sp.locator('#practiceInput').fill('qualification criteria');
-          await sp.locator('#practiceTypeForm button').click();
-          await sp.locator('#practiceAnswer[data-correct="true"]').waitFor();
+          await submitTypedPractice(sp,'qualification criteria');
           assert.equal(mastery[0]?.word_key,'qualification criteria');
           const mobile=await student.newPage();
           await mobile.setViewportSize({width:390,height:844});
@@ -1873,9 +1884,7 @@ async function main() {
           await sp.locator('#practiceFromWords').click();
           await sp.locator('#fluenvia-vocab-choice').getByRole('button',{name:'Да',exact:true}).click();
           await sp.locator('[data-mode="type"]').click();
-          await sp.locator('#practiceInput').fill('placebo-controlled');
-          await sp.locator('#practiceTypeForm button').click();
-          await sp.locator('#practiceAnswer[data-correct="true"]').waitFor();
+          await submitTypedPractice(sp,'placebo-controlled');
           assert.equal(mastery[0]?.word_key,'placebo-controlled');
           const mobile=await student.newPage();
           await mobile.setViewportSize({width:390,height:844});
@@ -1984,9 +1993,7 @@ async function main() {
           await sp.locator('#practiceFromWords').click();
           await sp.locator('#fluenvia-vocab-choice').getByRole('button',{name:'Да',exact:true}).click();
           await sp.locator('[data-mode="type"]').click();
-          await sp.locator('#practiceInput').fill('cultural exchange');
-          await sp.locator('#practiceTypeForm button').click();
-          await sp.locator('#practiceAnswer[data-correct="true"]').waitFor();
+          await submitTypedPractice(sp,'cultural exchange');
           assert.equal(mastery[0]?.word_key,'cultural exchange');
           const mobile = await student.newPage();
           await mobile.setViewportSize({width:390,height:844});
@@ -2087,9 +2094,7 @@ async function main() {
           await sp.locator('#practiceFromWords').click();
           await sp.locator('#fluenvia-vocab-choice').getByRole('button',{name:'Да',exact:true}).click();
           await sp.locator('[data-mode="type"]').click();
-          await sp.locator('#practiceInput').fill('fraud');
-          await sp.locator('#practiceTypeForm button').click();
-          await sp.locator('#practiceAnswer[data-correct="true"]').waitFor();
+          await submitTypedPractice(sp,'fraud');
           await sp.waitForFunction(() => window.FinanceLive.words().some(word => word.en === 'fraud' && word.learned));
           assert.equal(mastery[0]?.word_key,'fraud');
           console.log('finance_b1: canonical cabinets, lesson tools, answers, chat, reload and vocabulary mastery verified');

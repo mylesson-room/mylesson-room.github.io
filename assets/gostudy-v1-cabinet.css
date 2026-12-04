@@ -478,8 +478,39 @@ dialog.fluenvia-vocab-choice{position:fixed}
 [data-fluenvia-speech-practice] .practice-dialog .practice-options button[data-choice-result=correct]{
   border-color:#38855e;background:#d7eee0;color:#0b532f;
 }
+[data-fluenvia-speech-practice] .practice-dialog .practice-options button[data-choice-result]{
+  position:relative;transform-origin:center;
+}
+[data-fluenvia-speech-practice] .practice-dialog .practice-options button[data-choice-result=correct]{
+  animation:practice-choice-near 880ms cubic-bezier(.17,.73,.22,1) both;z-index:1;
+}
 [data-fluenvia-speech-practice] .practice-dialog .practice-options button[data-choice-result=incorrect]{
-  border-color:#e5b2b8;background:#f9e5e7;color:#762d3b;
+  animation:practice-choice-wrong 360ms ease-in-out 3;
+}
+[data-fluenvia-speech-practice] .practice-dialog .practice-options button[data-choice-result=shattering]{
+  border-color:transparent;background:transparent;color:transparent;pointer-events:none;
+}
+[data-fluenvia-speech-practice] .practice-dialog .practice-options button[data-choice-result=fading]{
+  animation:practice-choice-fade 150ms ease-out both;pointer-events:none;
+}
+[data-fluenvia-speech-practice] .practice-dialog .practice-options button[data-choice-result=removed]{visibility:hidden}
+.practice-choice-shards,.practice-choice-shards i{position:absolute;inset:0;pointer-events:none}
+.practice-choice-shards i{
+  border-radius:inherit;background:#edc2c7;animation:practice-choice-shard 280ms ease-out both;
+}
+.practice-choice-shards i:nth-child(even){background:#f3d9dc}
+@keyframes practice-choice-wrong{
+  0%,100%{background:#fff;border-color:#dedce3;color:#292833}
+  45%{background:#f9e5e7;border-color:#e5b2b8;color:#762d3b}
+}
+@keyframes practice-choice-shard{
+  to{transform:translate(var(--shard-x),var(--shard-y)) rotate(var(--shard-turn)) scale(.72);opacity:0}
+}
+@keyframes practice-choice-near{from{transform:scale(1)}to{transform:scale(1.08)}}
+@keyframes practice-choice-fade{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){
+  [data-fluenvia-speech-practice] .practice-dialog .practice-options button[data-choice-result]{animation:none}
+  [data-fluenvia-speech-practice] .practice-dialog .practice-options button[data-choice-result=fading]{visibility:hidden}
 }
 @media(max-width:420px){
   [data-fluenvia-speech-practice] .practice-dialog .dialog-actions{gap:6px}
@@ -503,12 +534,12 @@ dialog.fluenvia-vocab-choice{position:fixed}
 }
 [data-fluenvia-speech-practice] .practice-dialog .practice-fireworks i{
   position:absolute;top:50%;left:50%;width:5px;height:5px;border-radius:50%;
-  background:#6e799c;opacity:.6;
+  background:var(--words-accent,#2548bd);opacity:.6;
   transform:rotate(var(--angle)) translateX(68px);
   animation:fluenvia-perfect-spark .85s ease-out both;
 }
-[data-fluenvia-speech-practice] .practice-dialog .practice-fireworks i:nth-child(2n){background:#9b7647}
-[data-fluenvia-speech-practice] .practice-dialog .practice-fireworks i:nth-child(3n){background:#657d76}
+[data-fluenvia-speech-practice] .practice-dialog .practice-fireworks i:nth-child(2n){background:var(--words-muted,#5d6479)}
+[data-fluenvia-speech-practice] .practice-dialog .practice-fireworks i:nth-child(3n){background:#38855e}
 @keyframes fluenvia-perfect-spark{
   from{transform:rotate(var(--angle)) translateX(54px);opacity:.8}
   to{transform:rotate(var(--angle)) translateX(clamp(80px,20vw,175px));opacity:0}
@@ -520,4 +551,49 @@ dialog.fluenvia-vocab-choice{position:fixed}
 }
 [data-fluenvia-speech-practice] .practice-dialog #practice-card-assessment-prompt{
   margin:0;color:var(--words-muted,#52617a);font-size:13px;line-height:1.4;
+}
+
+/* Match the light, unfilled classroom controls; keep large touch targets. */
+[data-fluenvia-speech-practice] .practice-dialog .practice-modes{
+  background:transparent;border-radius:0;padding:0;gap:0 3px;
+}
+[data-fluenvia-speech-practice] .practice-dialog .practice-modes > button{
+  position:relative;min-height:44px;padding:5px 4px;
+  border:0;border-bottom:1px solid var(--words-line,#dedce3);border-radius:0;
+  background:transparent;box-shadow:none;color:#55535f;font-weight:650;
+}
+[data-fluenvia-speech-practice] .practice-dialog .practice-modes > button:is(:hover,[aria-pressed=true]){color:#292833}
+[data-fluenvia-speech-practice] .practice-dialog .practice-modes > button[aria-pressed=true]::after{
+  content:"";position:absolute;left:50%;bottom:-1px;width:28px;height:2px;
+  border-radius:2px;background:currentColor;transform:translateX(-50%);pointer-events:none;
+}
+[data-fluenvia-speech-practice] .practice-dialog .practice-modes > button:focus-visible{
+  outline:2px solid #5b5667;outline-offset:-3px;border-radius:5px;
+}
+.practice-dialog .practice-word-line{
+  display:flex;align-items:center;justify-content:center;gap:12px;max-width:100%;min-width:0;
+}
+.practice-dialog .practice-word-line > #speakWord{flex:none}
+.practice-dialog .practice-word-line > #practiceQuestion{min-width:0}
+.practice-dialog .practice-word-line > [hidden]{display:none!important}
+/* Text actions match the Enter Class capsule. Tabs and icon utilities do not. */
+[data-fluenvia-speech-practice] :is(.practice-dialog,.fluenvia-vocab-choice,#words) button:is(.primary,.secondary),
+[data-fluenvia-speech-practice] .practice-dialog .practice-card-assessment button{border-radius:999px}
+
+/* Typed practice follows the same feedback timing without replacing the input. */
+[data-fluenvia-speech-practice] .practice-dialog #practiceTypeForm button[data-typed-result=correct]{
+  background:#d7eee0;border-color:#38855e;color:#0b532f;opacity:1;
+  animation:practice-choice-near 880ms cubic-bezier(.17,.73,.22,1) both;
+}
+[data-fluenvia-speech-practice] .practice-dialog #practiceTypeForm button[data-typed-result=incorrect]{
+  animation:practice-choice-wrong 360ms ease-in-out 3;
+}
+@media(prefers-reduced-motion:reduce){
+  [data-fluenvia-speech-practice] .practice-dialog #practiceTypeForm button[data-typed-result]{animation:none}
+}
+
+/* Temporary speaking-mode placeholder, using the existing practice card. */
+.practice-dialog :is(.practice-in-development,.practice-progress)[hidden]{display:none!important}
+.practice-dialog .practice-in-development h3{
+  margin:0;color:var(--words-ink,#0c1323);font:inherit;font-weight:800;font-size:clamp(24px,4vw,36px);
 }
