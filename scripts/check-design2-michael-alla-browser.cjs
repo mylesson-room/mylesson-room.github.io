@@ -29,7 +29,11 @@ const fakeCORS={
 };
 const mockResponse=(route,json)=>route.fulfill({status:200,headers:fakeCORS,json});
 async function sample(browser,origin,{name,html,mobile,role='student'}){
-  const id=role==='teacher'?teacher:student;
+  const outsider='44444444-4444-4444-8444-444444444444';
+  const id=role==='teacher'?teacher:role==='outsider'?outsider:student;
+  const homework=html.endsWith('-homework.html');
+  const isAlla=name.startsWith('alla');
+  const tokenRequests=[];
   const context=await browser.newContext({
     viewport:mobile?{width:390,height:844}:{width:1365,height:850},
     isMobile:mobile,hasTouch:mobile
@@ -45,11 +49,15 @@ async function sample(browser,origin,{name,html,mobile,role='student'}){
       if(!u.hostname.endsWith('.supabase.co'))return route.abort();
       if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:fakeCORS});
       if(u.pathname.endsWith('/auth/v1/user'))return mockResponse(route,{id});
-      if(u.pathname.includes('/gostudy_classroom_rooms'))return mockResponse(route,[{
+      if(u.pathname.includes('/functions/v1/')&&u.pathname.includes('jaas')){
+        tokenRequests.push(u.pathname);
+        return route.fulfill({status:403,headers:fakeCORS,json:{error:'synthetic token denied'}});
+      }
+      if(u.pathname.includes('/gostudy_classroom_rooms'))return mockResponse(route,role==='outsider'?[]:[{
         id:room,teacher_id:teacher,student_id:student,student_label:'Synthetic Student',
-        course:'vietnam-a2',lesson_path:'my-trip-to-vietnam-a2.html'
+        course:homework?'vietnam-a2-homework':'vietnam-a2',lesson_path:html
       }]);
-      if(u.pathname.includes('/gostudy_finance_room'))return mockResponse(route,[{teacher_id:teacher,student_id:student}]);
+      if(u.pathname.includes('/gostudy_finance_room'))return mockResponse(route,isAlla?[]:[{teacher_id:teacher,student_id:student}]);
       if(u.pathname.includes('/gostudy_classroom_events')||u.pathname.includes('/gostudy_finance_events')||u.pathname.includes('/gostudy_progress'))return mockResponse(route,[]);
       if(u.pathname.endsWith('/rpc/gostudy_classroom_send'))return mockResponse(route,true);
       if(u.pathname.endsWith('/rpc/gostudy_my_destinations'))return mockResponse(route,[{course:role==='teacher'?'teacher':'english-placement'}]);
@@ -59,8 +67,18 @@ async function sample(browser,origin,{name,html,mobile,role='student'}){
     const failures=[];
     page.on('pageerror',error=>failures.push(error.message));
     await page.goto(origin+'/'+html+(role==='teacher'?'?classStudent='+student:''),{waitUntil:'domcontentloaded'});
+    if(role==='outsider'){
+      await page.locator('#gostudyAccessMessage').getByText(/нет доступа/i).waitFor({timeout:12000});
+      assert.equal(await page.locator('#lessonPages .page.active:visible').count(),0,name+' protected lesson exposed');
+      assert.equal(await page.locator('#lessonVideo .jaas-connect:visible').count(),0,name+' protected video exposed');
+      assert.deepEqual(tokenRequests,[],name+' unauthorized token request');
+      return;
+    }
     await page.locator('#lessonPages .page.active').waitFor({state:'visible',timeout:14000});
-    if(name.startsWith('alla'))await page.waitForFunction(()=>document.querySelector('.classroom-access')?.hidden===true,{timeout:12000});
+    if(isAlla){
+      await page.waitForFunction(()=>window.FinanceLive?.connected(),null,{timeout:12000});
+      assert.equal(await page.evaluate(()=>window.FinanceLive.teacher()),role==='teacher',name+' role must come from the authorized room');
+    }
     const measure=await page.evaluate(()=>{
       const rect=selector=>{const e=document.querySelector(selector),r=e.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,width:r.width,height:r.height};};
       const style=(selector)=>{const c=getComputedStyle(document.querySelector(selector));return {
@@ -79,56 +97,56 @@ async function sample(browser,origin,{name,html,mobile,role='student'}){
         heading:style('#lessonPages .page.active .activity-head'),
         videoTiles:document.querySelectorAll('#lessonVideo .jaas-person-tile').length,
         videoConnect:!!document.querySelector('#lessonVideo .jaas-connect'),
-        telemostLink:!!document.querySelector('#lessonVideo a[href*="telemost.yandex.ru"]'),
+        captions:[...document.querySelectorAll('#lessonVideo .jaas-person-label')].filter(e=>e.getClientRects().length).length,
         translator:!!document.querySelector('#selectionTranslate')
       };
     });
     assert.ok(measure.documentWidth<=measure.viewportWidth+2, name+' horizontal page overflow: '+JSON.stringify(measure));
-    assert.equal(measure.paper.background,'rgb(255, 255, 255)',name+' lesson paper should be white');
+    if(!homework){
+      assert.equal(measure.body.background,'rgb(248, 247, 249)',name+' shared neutral lesson background');
+      assert.equal(measure.paper.background,'rgba(0, 0, 0, 0)',name+' exercise sheet follows the shared transparent layout');
+      assert.ok(measure.pager.height>0&&measure.pager.height<=56,name+' compact bottom controls');
+    }
     assert.equal(measure.translator,true,name+' must render the shared translation selection UI');
     if(mobile){
-      assert.ok(measure.pager.top>=0&&measure.pager.top<=844,name+' mobile lesson pager must be visible');
-    }else{
+      const next=page.locator('#next');
+      await next.scrollIntoViewIfNeeded();
+      assert.ok(await next.evaluate(e=>{
+        const r=e.getBoundingClientRect();
+        return r.top>=0&&r.bottom<=innerHeight&&r.right<=innerWidth;
+      }),name+' mobile navigation must be reachable without overflow');
+    }else if(!homework){
       assert.ok(measure.sidebar.width>250&&measure.lesson.width>500,name+' desktop needs left video / right exercises');
       assert.ok(measure.sidebar.right<=measure.lesson.left+20,name+' sidebar must precede the exercise sheet');
     }
-    if(name.startsWith('alla')){
-      // The same Michael chat UI must wrap (not replace) the real chat handlers.
-      const dropdown=page.locator('#lessonVideo .lesson-chat-dropdown');
-      await dropdown.waitFor({state:'attached',timeout:6000});
-      assert.equal(await dropdown.locator('#finance-chat-form').count(),1,name+' chat form lost');
-      if(await dropdown.getAttribute('open') !== null){
-        await dropdown.locator('summary.lesson-chat-toggle').click({timeout:6000});
-        await page.waitForFunction(()=>!document.querySelector('#lessonVideo .lesson-chat-dropdown')?.open);
-      }
+    if(homework){
+      assert.equal(await page.locator('#lessonVideo .video-workspace:visible,#lessonVideo .jaas-connect:visible,#finance-chat-form:visible').count(),0,
+        name+' homework must not show video or chat');
+      assert.equal(await page.getByRole('button',{name:'Разделы',exact:true}).isVisible(),true,name+' shared homework header');
+    }else{
+      const chat=page.locator('#openClassroomChat');
+      await chat.waitFor({state:'visible',timeout:6000});
+      assert.equal(await chat.getAttribute('aria-selected'),'false',name+' chat starts closed');
       await page.evaluate(()=>document.dispatchEvent(new CustomEvent('finance-event',{
         detail:{kind:'chat',own:false,initial:false}
       })));
-      assert.equal(await dropdown.locator('.lesson-chat-unread').textContent(),'1',name+' unread notification missing');
-      await dropdown.locator('summary.lesson-chat-toggle').click({timeout:6000});
-      await page.waitForFunction(()=>document.querySelector('#lessonVideo .lesson-chat-dropdown')?.open &&
-        document.querySelector('#lessonVideo .lesson-chat-unread')?.hidden===true);
-      assert.equal(await dropdown.getAttribute('open'),'',
-        name+' chat must open without dropping existing DOM/form');
-      assert.equal(await dropdown.locator('.lesson-chat-unread').isVisible(),false,
-        name+' unread badge should reset after opening');
-      await dropdown.locator('summary.lesson-chat-toggle').click({timeout:6000});
-      if(name.includes('homework')){
-        assert.equal(await page.locator('#lessonVideo .video-workspace').isVisible(),false,
-          name+' homework should not show video call');
-      }else{
-        const tiles=page.locator('#lessonVideo .jaas-person-tile');
-        await tiles.nth(1).waitFor({state:'visible',timeout:6000});
-        assert.equal(await tiles.count(),2,name+' must visually match Michael two participant tiles');
-        assert.deepEqual(await page.locator('#lessonVideo .jaas-person-label').allTextContents(),
-          ['Преподаватель','Ученик'],name+' participant captions');
-        assert.equal(await page.locator('#lessonVideo .video-preview').getAttribute('role'),'group',
-          name+' placeholder must NOT pretend to start a call');
-        assert.equal(await page.locator('#lessonVideo .jaas-connect').count(),0,
-          name+' must not offer fake JaaS button without approved token service');
-        const existing=page.locator('#lessonVideo a.telemost-fallback-link[href*="telemost.yandex.ru"]');
-        assert.equal(await existing.isVisible(),true,name+' original real Telemost link must remain visible');
-        assert.equal(await existing.getAttribute('target'),'_blank',name+' opens externally');
+      assert.equal(await chat.locator('.fluenvia-chat-unread').textContent(),'1',name+' unread badge');
+      await chat.click();
+      assert.equal(await chat.locator('.fluenvia-chat-unread').isVisible(),false,name+' unread badge clears on opening');
+      await page.locator('#finance-chat-form').waitFor({state:'visible',timeout:6000});
+      await page.locator('.fluenvia-tool-close').click();
+      assert.equal(await chat.getAttribute('aria-selected'),'false',name+' chat can collapse');
+      assert.equal(await page.locator('#finance-chat-form:visible').count(),0,name+' collapsed chat must not cover exercises');
+      assert.equal(measure.videoTiles,2,name+' two participant tiles');
+      assert.equal(measure.captions,0,name+' no visible role captions');
+      const connect=page.getByRole('button',{name:'Connect',exact:true});
+      await connect.waitFor({state:'visible',timeout:6000});
+      assert.deepEqual(tokenRequests,[],name+' opening lesson must not start video');
+      if(isAlla){
+        const request=page.waitForResponse(res=>res.request().method()==='POST'&&res.url().includes('/functions/v1/')&&res.url().includes('jaas'));
+        await connect.click();
+        await request;
+        assert.deepEqual(tokenRequests,['/functions/v1/gostudy-jaas-classroom-token'],name+' only classroom token route can be called');
       }
     }
     // A shared word notification must be visible for incoming classroom vocabulary events.
@@ -141,7 +159,8 @@ async function sample(browser,origin,{name,html,mobile,role='student'}){
     // Both lessons must open the same dictionary panel, not merely render its button.
     await page.locator('#openLessonDictionary').click({timeout:6000});
     await page.locator('#lessonDictionary[open]').waitFor({state:'visible',timeout:5000});
-    await page.locator('#lessonDictionary form[method="dialog"] button').click();
+    if(homework)await page.locator('#lessonDictionary form[method="dialog"] button').click();
+    else await page.locator('.fluenvia-tool-close').click();
     await page.locator('#lessonDictionary[open]').waitFor({state:'hidden',timeout:5000});
 
     // Test selection/translation popup without calling the actual Google service.
@@ -186,6 +205,7 @@ async function sample(browser,origin,{name,html,mobile,role='student'}){
     const allaDesktop=await sample(browser,origin,{name:'alla-desktop',html:'my-trip-to-vietnam-a2.html',mobile:false});
     const refMobile=await sample(browser,origin,{name:'michael-mobile',html:'business-ai-finance-b2-02.html',mobile:true});
     const allaMobile=await sample(browser,origin,{name:'alla-mobile',html:'my-trip-to-vietnam-a2.html',mobile:true});
+    await sample(browser,origin,{name:'alla-outsider',html:'my-trip-to-vietnam-a2.html',mobile:false,role:'outsider'});
     await sample(browser,origin,{name:'alla-teacher-mobile',html:'my-trip-to-vietnam-a2.html',mobile:true,role:'teacher'});
     await sample(browser,origin,{name:'alla-homework-desktop',html:'my-trip-to-vietnam-a2-homework.html',mobile:false});
     await sample(browser,origin,{name:'alla-homework-mobile',html:'my-trip-to-vietnam-a2-homework.html',mobile:true});

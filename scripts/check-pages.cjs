@@ -390,8 +390,11 @@ async function checkMigratedRooms(browser, origin) {
       }
       await sp.locator('#finance-toast').filter({hasText:'shared entry'}).waitFor();
       await cabinet.goto(origin+'/'+lesson.cab);
-      await cabinet.getByRole('button',{name:/Тренировки слов/}).click();
       const expectedWord = lesson.course === 'art-b1' ? 'old word' : 'shared entry';
+      await cabinet.locator('#practiceCard').click();
+      await cabinet.locator('#words').getByText(expectedWord,{exact:true}).waitFor();
+      await cabinet.locator('#practiceFromWords').click();
+      await cabinet.locator('#fluenvia-vocab-choice').getByRole('button',{name:'Да',exact:true}).click();
       await cabinet.locator('#practiceQuestion').filter({hasText:expectedWord}).waitFor();
       await Promise.all([sp,tp].map(openChat));
       await sp.getByRole('textbox',{name:'Сообщение'}).fill('Classroom check');
