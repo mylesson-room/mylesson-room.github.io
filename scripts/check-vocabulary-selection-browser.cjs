@@ -13,6 +13,7 @@ const vocabulary = [
   { en: 'care', ru: 'забота' },
   { en: 'pursue', ru: 'преследовать' },
   { en: 'thorough', ru: 'тщательный' },
+  { en: 'early warning sign', ru: 'ранний признак проблемы' },
   { en: 'without translation', ru: '' },
 ];
 const server = http.createServer((req, res) => {
@@ -36,7 +37,7 @@ const server = http.createServer((req, res) => {
       { entry: '/student-travel-a2.html', key: 'gostudy-travel-a2plus-04-v1', mastery: false },
     ]) {
       const context = await browser.newContext(!testCase.mobile && testCase.mastery ? { viewport: { width: 1440, height: 960 } } :
-        { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+        { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion:'reduce' });
       const masteryWrites = [];
       const existingMastery = testCase.mastery ? [{ word_key: 'care', studied_at: '2026-01-01T00:00:00Z' }] : [];
       await context.addInitScript(({ key, words, id, localSpeech }) => {
@@ -47,6 +48,7 @@ const server = http.createServer((req, res) => {
         window.webkitSpeechRecognition = undefined;
         window.__speechStarts = 0;
         window.__speechAborts = 0;
+        window.__speechStops = 0;
         window.__speechPackState = 'downloadable';
         if (!localSpeech) {
           window.SpeechRecognition = undefined;
@@ -68,9 +70,11 @@ const server = http.createServer((req, res) => {
           set processLocally(value){this.local=value;}
           start() {
             if(this.processLocally!==true)throw Error('Remote speech must not start');
+            if(this.continuous!==true || this.interimResults!==true)throw Error('A phrase must allow interim and multiple final segments');
             window.__speechStarts++;
             window.__speechAttempt=this;
           }
+          stop(){window.__speechStops++;}
           abort(){window.__speechAborts++;}
         };
       }, { key: testCase.key, words: vocabulary, id: syntheticStudent, localSpeech: Boolean(testCase.supportedSpeech) });
@@ -149,7 +153,7 @@ const server = http.createServer((req, res) => {
         }
       }
       await page.getByRole('button', { name: 'Выбрать перевод' }).click();
-      assert.equal(await page.locator('#practiceOptions button').count(), 3, 'single selected word still has distractors');
+      assert.equal(await page.locator('#practiceOptions button').count(), 4, 'single selected word still has distractors');
       const correctAnswer = page.getByRole('button', { name: 'преследовать', exact: true });
       const wrongAnswer = page.getByRole('button', { name: 'забота', exact: true });
       if (testCase.mastery) {
@@ -168,7 +172,9 @@ const server = http.createServer((req, res) => {
         assert.equal(await wrongAnswer.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(249, 229, 231)');
         assert.equal(await page.locator('#practiceAnswer').isVisible(), false);
         assert.equal(await page.locator('#nextWord').isVisible(), false);
-        await practice.getByRole('heading', { name: 'Great job!' }).waitFor();
+        await practice.getByRole('heading', { name: 'Keep going!' }).waitFor();
+        assert.equal(await practice.locator('#practiceResultScore').innerText(), '0 из 1', 'wrong first choice is not converted to a perfect score by retry');
+        assert.equal(await practice.locator('.practice-fireworks').count(), 0);
         assert.match(await page.locator('#practiceProgress').innerText(), /1 из 1/);
         await practice.getByRole('button', { name: 'Следующая тренировка', exact: true }).click();
         assert.equal(await page.locator('#practiceProgress').innerText(), '1 из 1');
@@ -181,14 +187,23 @@ const server = http.createServer((req, res) => {
         assert.equal(await practice.locator('#practiceQuestion').innerText(), 'pursue', 'changing mode cancels pending advance');
         assert.equal(await practice.locator('#nextPracticeMode').isVisible(), false);
         await practice.locator('#revealWord').click();
-        await practice.locator('#nextWord').click();
+        assert.equal(await practice.locator('#nextWord').isVisible(), false, 'passive reveal cannot be counted without self-assessment');
+        await practice.getByRole('button',{name:'Вспомнил',exact:true}).click();
         await practice.getByRole('heading', { name: 'Great job!' }).waitFor();
+        assert.equal(await practice.locator('#practiceResultScore').innerText(), '1 из 1');
+        assert.match(await practice.locator('#practiceResultMessage').innerText(), /Самооценка/);
+        assert.equal(await practice.locator('.practice-fireworks').count(), 0, 'self-assessment is not objectively perfect');
         await practice.locator('#restartPractice').click();
         assert.equal(await practice.locator('#practiceQuestion').innerText(), 'pursue', 'restart remains available');
+        await practice.locator('#revealWord').click();
+        await practice.getByRole('button',{name:'Не вспомнил',exact:true}).click();
+        await practice.getByRole('heading', { name: 'Keep going!' }).waitFor();
+        assert.equal(await practice.locator('#practiceResultScore').innerText(), '0 из 1');
         await practice.getByRole('button', { name: 'Сказать слово', exact: true }).click();
         await practice.locator('#revealWord').click();
         await practice.locator('#nextWord').click();
-        await practice.getByRole('heading', { name: 'Great job!' }).waitFor();
+        await practice.getByRole('heading', { name: 'Keep going!' }).waitFor();
+        assert.equal(await practice.locator('#practiceResultScore').innerText(), '0 из 1', 'revealing an objective answer is not scored correct');
         assert.equal(await practice.locator('#nextPracticeMode').isVisible(), false, 'no next mode after the last');
         assert.equal(await practice.locator('#restartPractice').isVisible(), true);
       } else {
@@ -199,16 +214,23 @@ const server = http.createServer((req, res) => {
         assert.equal(await practice.locator('#nextPracticeMode').count(), 0);
       }
       if (testCase.mastery) {
-        await page.waitForFunction(() => document.querySelector('#vocabCount').textContent.includes('2 слова'));
+        await page.waitForFunction(() => document.querySelector('#vocabCount').textContent.includes('3 слова'));
         assert.equal(masteryWrites.length, 1);
         assert.equal(masteryWrites[0].word_key, 'pursue');
       } else assert.deepEqual(masteryWrites, []);
-      await practice.getByRole('button', { name: 'Закрыть', exact: true }).click();
+      if (testCase.mastery) {
+        await practice.getByRole('button', { name: 'Выбрать перевод' }).click();
+        await correctAnswer.click();
+        await practice.getByRole('button', { name: 'Закрыть', exact: true }).click();
+        await page.waitForTimeout(1100);
+        assert.equal(await practice.locator('.practice-completion').getAttribute('hidden'),'','closing cancels pending choice advance');
+        assert.equal(await practice.locator('.practice-fireworks').count(),0,'closed dialog never fires a delayed celebration');
+      } else await practice.getByRole('button', { name: 'Закрыть', exact: true }).click();
       await page.locator(testCase.mastery ? '#practiceCard' : '#openWords').click();
       await start.click();
       await prompt.getByRole('button', { name: 'Да', exact: true }).click();
       await practice.waitFor();
-      assert.equal(await page.locator('#practiceProgress').innerText(), '1 из 3');
+      assert.equal(await page.locator('#practiceProgress').innerText(), '1 из 4');
       const question=practice.locator('#practiceQuestion');
       const visibleEnglish=await question.innerText();
       const expected=vocabulary.find(x=>x.en===visibleEnglish);
@@ -218,6 +240,36 @@ const server = http.createServer((req, res) => {
       assert.match(await practice.locator('#practiceAnswer').innerText(),new RegExp(expected.ru));
 
       if(testCase.mastery){
+        const scoreHeading = name => practice.getByRole('heading',{name,exact:true});
+        for (const [correctCount,heading] of [[4,'Great job!'],[3,'Almost there!'],[2,'Good progress!'],[1,'Keep going!']]) {
+          await practice.getByRole('button',{name:'Ввести слово',exact:true}).click();
+          for (let i=0;i<4;i++) {
+            const q = await question.innerText();
+            if (i<correctCount || i===correctCount) {
+              if (i===correctCount) {
+                await practice.locator('#practiceInput').fill('not the correct word');
+                await practice.getByRole('button',{name:'Проверить',exact:true}).click();
+                assert.match(await practice.locator('#practiceAnswer').innerText(), /Попробуйте/);
+              }
+              await practice.locator('#practiceInput').fill(vocabulary.find(word=>word.ru===q).en);
+              await practice.getByRole('button',{name:'Проверить',exact:true}).click();
+            } else {
+              await practice.locator('#revealWord').click();
+            }
+            await practice.locator('#nextWord').click();
+          }
+          await scoreHeading(heading).waitFor();
+          assert.equal(await practice.locator('#practiceResultScore').innerText(), correctCount+' из 4');
+          assert.match(await practice.locator('#practiceResultMessage').innerText(), /с первой попытки, без подсказок/);
+          const fireworks = practice.locator('.practice-fireworks');
+          assert.equal(await fireworks.count(), correctCount === 4 ? 1 : 0);
+          if (correctCount===4) {
+            const animation = await fireworks.locator('i').first().evaluate(el=>getComputedStyle(el).animationName);
+            assert.equal(animation, testCase.mobile?'none':'fluenvia-perfect-spark');
+          }
+          await practice.locator('#restartPractice').click();
+          assert.equal(await fireworks.count(),0,'starting another round removes the prior celebration');
+        }
         await practice.getByRole('button',{name:'Сказать слово',exact:true}).click();
         assert.equal(await question.innerText(),expected.ru);
         await practice.locator('#speakWord').waitFor({state:'hidden'});
@@ -230,18 +282,55 @@ const server = http.createServer((req, res) => {
           await page.evaluate(()=>window.__speechAttempt.onerror({error:'no-speech'}));
           assert.match(await status.innerText(),/Не удалось распознать/);
           assert.equal(await practice.locator('#nextWord').isVisible(),false);
+          const result = (segments,resultIndex=0) => page.evaluate(({segments,resultIndex}) => {
+            window.__speechAttempt.onresult({resultIndex,results:segments.map(([transcript,isFinal])=>
+              Object.assign([{transcript}],{isFinal}))});
+          },{segments,resultIndex});
+          const end = () => page.evaluate(()=>window.__speechAttempt.onend());
+          const next = practice.locator('#nextWord');
           await mic.click();
-          await page.evaluate(()=>window.__speechAttempt.onresult({results:[[{transcript:'unrelated word'}]]}));
+          await result([['unrelated word',true]]);
+          assert.equal(await next.isVisible(),false);
+          assert.doesNotMatch(await status.innerText(),/unrelated word/);
+          await end();
           assert.match(await status.innerText(),/unrelated word/);
-          assert.equal(await practice.locator('#nextWord').isVisible(),false);
+          assert.equal(await next.isVisible(),false);
+          if (expected.en!=='early warning sign') {
+            await mic.click();
+            await result([[expected.en.toUpperCase()+'.',true]]);
+            await mic.click();
+            await end();
+            assert.match(await practice.locator('#practiceAnswer').innerText(),/Верно/);
+            await next.click();
+            for (let i=0;i<3 && await question.innerText()!=='ранний признак проблемы';i++) {
+              await practice.locator('#revealWord').click();
+              await next.click();
+            }
+          }
+          assert.equal(await question.innerText(),'ранний признак проблемы');
           await mic.click();
-          await page.evaluate(answer=>window.__speechAttempt.onresult({results:[[{transcript:answer}]]}),expected.en.toUpperCase()+'.');
-          assert.match(await practice.locator('#practiceAnswer').innerText(),/Верно/);
-          assert.equal(await page.evaluate(()=>window.__speechStarts),3);
-          await practice.locator('#nextWord').click();
+          assert.match(await mic.innerText(),/Готово/);
+          await result([['Ear',false]]);
+          assert.equal(await next.isVisible(),false,'An interim fragment is not graded');
+          assert.match(await mic.innerText(),/Готово/);
+          await result([['EARLY WARNING',true],['si',false]]);
+          const stops=await page.evaluate(()=>window.__speechStops);
           await mic.click();
+          assert.equal(await page.evaluate(()=>window.__speechStops),stops+1,'Done calls stop, not abort');
+          assert.equal(await next.isVisible(),false,'Wait for the late final segment');
+          await result([['EARLY WARNING',true],['sign.',true]],1);
+          assert.equal(await next.isVisible(),false,'Wait for the recognizer to end');
+          await end();
+          assert.match(await practice.locator('#practiceAnswer').innerText(),/Верно.*early warning sign/);
+          assert.equal(await page.evaluate(()=>window.__speechAborts),1,'A normal Done preserves final results');
+          // Leave while listening; a late provider callback is ignored.
+          await practice.locator('[data-mode="type"]').click();
+          await practice.locator('[data-mode="speech"]').click();
+          await mic.click();
+          await page.evaluate(()=>{window.__staleSpeechEnd=window.__speechAttempt.onend;});
           await practice.getByRole('button',{name:'Закрыть',exact:true}).click();
-          await page.waitForFunction(()=>window.__speechAborts===4);
+          await page.waitForFunction(()=>window.__speechAborts===2);
+          await page.evaluate(()=>window.__staleSpeechEnd());
         } else {
           assert.ok(await mic.isDisabled());
           assert.match(await status.innerText(),/Можно ответить текстом/);

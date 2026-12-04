@@ -248,16 +248,89 @@ if (speechPracticeEnabled) practiceModes.push('speech');
 let practiceMode = 'cards';
 const practiceEl = selector => document.querySelector(selector);
 let nextPractice = null, practiceCompletion = null, choiceAnnouncement = null, choiceAdvanceTimer = null;
-let usesDictionaryAudio = false;
+let usesDictionaryAudio = false, resultHeading = null, resultScore = null, resultMessage = null;
+let cardAssessment = null, cardAssessmentPrompt = null, shownPracticeResult = false;
+const firstPracticeAnswer = new Map();
+function recordPracticeAnswer(correct) {
+  if (speechPracticeEnabled && practiceIndex < practiceWords.length && !firstPracticeAnswer.has(practiceIndex)) firstPracticeAnswer.set(practiceIndex, correct);
+}
+function resetPracticeScore() {
+  firstPracticeAnswer.clear();
+  shownPracticeResult = false;
+  practiceCompletion?.querySelector('.practice-fireworks')?.remove();
+}
+function renderPracticeResult() {
+  if (shownPracticeResult) return;
+  shownPracticeResult = true;
+  const total = practiceWords.length;
+  const correct = [...firstPracticeAnswer.values()].filter(Boolean).length;
+  const ratio = correct / total;
+  const tier = correct === total ? 'perfect' : ratio >= .75 ? 'almost' : ratio >= .5 ? 'middle' : 'encourage';
+  const copy = {
+    perfect: ['Great job!', 'Вы вспомнили все слова.'],
+    almost: ['Almost there!', 'Ещё немного практики с трудными словами.'],
+    middle: ['Good progress!', 'Повторите слова, которые пока не вспомнились.'],
+    encourage: ['Keep going!', 'Попробуйте ещё раз. С каждым повтором слова запоминаются лучше.']
+  };
+  const cards = practiceMode === 'cards';
+  practiceCompletion.dataset.tier = tier;
+  resultHeading.textContent = copy[tier][0];
+  resultScore.textContent = correct + ' из ' + total;
+  resultMessage.textContent = (cards ? 'Самооценка: сколько слов вы вспомнили.' : 'Верно с первой попытки, без подсказок.') + ' ' + copy[tier][1];
+  if (!cards && tier === 'perfect') {
+    const decoration = document.createElement('span');
+    decoration.className = 'practice-fireworks';
+    decoration.setAttribute('aria-hidden', 'true');
+    for (let i=0;i<8;i++) {
+      const spark = document.createElement('i');
+      spark.style.setProperty('--angle', (i * 45) + 'deg');
+      decoration.append(spark);
+    }
+    practiceCompletion.append(decoration);
+  }
+  if (practiceDialog.open) resultHeading.focus({preventScroll:true});
+}
 if (speechPracticeEnabled) {
   practiceCompletion = document.createElement('div');
   practiceCompletion.className = 'practice-completion';
   practiceCompletion.hidden = true;
-  const congratulations = document.createElement('h3');
-  congratulations.lang = 'en';
-  congratulations.textContent = 'Great job!';
-  practiceCompletion.append(congratulations);
+  const resultCopy = document.createElement('div');
+  resultHeading = document.createElement('h3');
+  resultHeading.lang = 'en';
+  resultHeading.tabIndex = -1;
+  resultHeading.setAttribute('aria-describedby','practiceResultScore practiceResultMessage');
+  resultScore = document.createElement('p');
+  resultScore.id = 'practiceResultScore';
+  resultMessage = document.createElement('p');
+  resultMessage.id = 'practiceResultMessage';
+  resultCopy.append(resultHeading,resultScore,resultMessage);
+  practiceCompletion.append(resultCopy);
   practiceEl('.practice-stage').append(practiceCompletion);
+
+  cardAssessment = document.createElement('div');
+  cardAssessment.className = 'practice-card-assessment';
+  cardAssessment.hidden = true;
+  cardAssessment.setAttribute('role','group');
+  cardAssessment.setAttribute('aria-labelledby','practice-card-assessment-prompt');
+  cardAssessmentPrompt = document.createElement('p');
+  cardAssessmentPrompt.id = 'practice-card-assessment-prompt';
+  cardAssessmentPrompt.textContent = 'Вспомнили перевод до подсказки?';
+  cardAssessmentPrompt.hidden = true;
+  practiceEl('#practiceAnswer').after(cardAssessmentPrompt);
+  for (const [label,correct] of [['Не вспомнил',false],['Вспомнил',true]]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = correct ? 'primary' : 'secondary';
+    button.textContent = label;
+    button.addEventListener('click', () => {
+      if (!practiceDialog.open || cardAssessment.hidden || practiceMode !== 'cards') return;
+      recordPracticeAnswer(correct);
+      practiceIndex++;
+      drawPractice();
+    });
+    cardAssessment.append(button);
+  }
+  practiceEl('#nextWord').after(cardAssessment);
 
   nextPractice = document.createElement('button');
   nextPractice.type = 'button';
@@ -294,7 +367,7 @@ function stopChoiceAdvance() {
 
 const normalized = text => String(text).trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?,;:]+$/,'');
 const englishAnswer = text => normalized(String(text).normalize('NFKC').replace(/[‘’]/g,"'").replace(/[-‐‑]/g,' '));
-let speechVersion = 0, speechAttempt = null, speechTimeout = null, speechSolved = false;
+let speechVersion = 0, speechAttempt = null, speechTimeout = null, speechSolved = false, requestSpeechFinish = null;
 const speechLanguage = 'en-US';
 const speechConfig = {langs:[speechLanguage],processLocally:true};
 const speechStatus = text => { practiceEl('#practiceSpeechStatus').textContent=text; };
@@ -305,15 +378,16 @@ function localSpeechConstructor() {
   return [window.SpeechRecognition,window.webkitSpeechRecognition].find(Ctor =>
     typeof Ctor === 'function' && 'processLocally' in Ctor.prototype && typeof Ctor.available === 'function');
 }
-function stopPracticeSpeech() {
+function stopPracticeSpeech(abortRecognition = true) {
   speechVersion++;
   if (speechTimeout !== null) clearTimeout(speechTimeout);
   speechTimeout=null;
   const attempt=speechAttempt;
   speechAttempt=null;
+  requestSpeechFinish=null;
   if (attempt) {
     attempt.onresult=attempt.onerror=attempt.onend=null;
-    try { attempt.abort(); } catch {}
+    if (abortRecognition) { try { attempt.abort(); } catch {} }
   }
   const label=speechStart()?.querySelector('span');
   if (label) label.textContent='Сказать в микрофон';
@@ -339,7 +413,10 @@ async function checkPracticeSpeech() {
 }
 function acceptPracticeAnswer(word,text) {
   const canonical = practiceMode==='speech' ? englishAnswer : normalized;
-  if (!word || !canonical(text) || canonical(text)!==canonical(word.en)) return false;
+  if (!word || !canonical(text)) return false;
+  const correct = canonical(text)===canonical(word.en);
+  recordPracticeAnswer(correct);
+  if (!correct) return false;
   showFeedback('Верно! '+word.en+' — '+word.ru,true);
   if (!solvedThisPractice.has(practiceIndex)) {
     solvedThisPractice.add(practiceIndex);
@@ -348,16 +425,17 @@ function acceptPracticeAnswer(word,text) {
   return true;
 }
 function startPracticeSpeech() {
-  if (speechAttempt) {
-    stopPracticeSpeech();
-    speechStatus('Распознавание остановлено. Можно попробовать ещё раз.');
+  if (requestSpeechFinish) {
+    requestSpeechFinish();
     return;
   }
-  const Ctor=localSpeechConstructor(), word=practiceWords[practiceIndex], version=speechVersion;
-  if (!Ctor || !word || speechSolved || practiceMode!=='speech' || speechStart().disabled) return;
+  const Ctor=localSpeechConstructor(), word=practiceWords[practiceIndex], version=speechVersion, index=practiceIndex;
+  if (!Ctor || !word || speechSolved || practiceMode!=='speech' || !practiceDialog.open || speechStart().disabled) return;
+  const current = () => version===speechVersion && practiceDialog.open && practiceMode==='speech' && practiceIndex===index;
   const retry = text => {
-    if (version!==speechVersion) return;
+    if (!current()) return;
     stopPracticeSpeech();
+    speechStart().disabled=false;
     speechStatus(text);
   };
   try {
@@ -365,31 +443,63 @@ function startPracticeSpeech() {
     recognition.processLocally=true;
     if (recognition.processLocally!==true) throw new Error('Local speech recognition unavailable');
     recognition.lang=speechLanguage;
-    recognition.continuous=false;
-    recognition.interimResults=false;
+    recognition.continuous=true;
+    recognition.interimResults=true;
     recognition.maxAlternatives=1;
     speechAttempt=recognition;
-    recognition.onresult=event=>{
-      if (speechAttempt!==recognition || version!==speechVersion) return;
-      const heard=event.results[event.resultIndex || 0]?.[0]?.transcript?.trim();
-      if (!heard) return retry('Не удалось распознать слово. Попробуйте ещё раз.');
-      stopPracticeSpeech();
+    let stopping=false;
+    const segments=new Map();
+    function finish(abortRecognition=false) {
+      if (speechAttempt!==recognition || !current()) return;
+      const heard=[...segments.entries()].sort(([a],[b])=>a-b)
+        .filter(([,segment])=>segment.final).map(([,segment])=>segment.text).join(' ');
+      stopPracticeSpeech(abortRecognition);
+      speechStart().disabled=false;
+      // A partial or misheard transcript is not a wrong answer. The learner
+      // can repeat the whole phrase or explicitly submit a typed answer.
+      if (!heard || englishAnswer(heard)!==englishAnswer(word.en)) {
+        speechStatus(heard ?
+          'Распознано: «'+heard+'». Повторите ответ целиком или введите его текстом.' :
+          'Не удалось расслышать ответ. Повторите его целиком или введите текстом.');
+        return;
+      }
       speechStatus('');
       if (acceptPracticeAnswer(word,heard)) {
         speechSolved=true;
         speechStart().disabled=true;
         practiceEl('#practiceSpeechType').disabled=true;
         practiceEl('#practiceTypeForm').hidden=true;
-      } else speechStatus('Распознано: «'+heard+'». Если браузер расслышал неверно, повторите или ответьте текстом.');
+      }
+    }
+    requestSpeechFinish=()=>{
+      if (stopping || speechAttempt!==recognition || !current()) return;
+      stopping=true;
+      clearTimeout(speechTimeout);
+      speechStart().disabled=true;
+      speechStatus('Завершаем распознавание…');
+      // Give the recognizer time to send its last final results after stop().
+      speechTimeout=setTimeout(()=>finish(true),2000);
+      try { recognition.stop(); } catch { finish(true); }
+    };
+    recognition.onresult=event=>{
+      if (speechAttempt!==recognition || !current()) return;
+      for (let i=event.resultIndex || 0;i<event.results.length;i++) {
+        const result=event.results[i], text=result?.[0]?.transcript?.trim();
+        if (!segments.get(i)?.final && text) segments.set(i,{text,final:result.isFinal===true});
+      }
+      for (const [i,segment] of segments) {
+        if (!segment.final && i>=event.results.length) segments.delete(i);
+      }
     };
     recognition.onerror=event=>retry(['not-allowed','service-not-allowed','audio-capture'].includes(event.error) ?
       'Микрофон или локальное распознавание недоступны. Проверьте разрешения или ответьте текстом.' :
-      'Не удалось распознать слово. Можно повторить или ответить текстом.');
-    recognition.onend=()=>retry('Не удалось распознать слово. Попробуйте ещё раз.');
+      'Не удалось распознать ответ. Можно повторить или ответить текстом.');
+    recognition.onend=()=>finish();
     practiceEl('#practiceAnswer').hidden=true;
-    speechStart().querySelector('span').textContent='Остановить';
-    speechStatus('Слушаем… Скажите слово по-английски.');
-    speechTimeout=setTimeout(()=>retry('Не удалось распознать слово. Попробуйте ещё раз.'),10000);
+    practiceEl('#practiceTypeForm').hidden=true;
+    speechStart().querySelector('span').textContent='Готово';
+    speechStatus('Скажите фразу целиком по-английски, затем нажмите «Готово».');
+    speechTimeout=setTimeout(requestSpeechFinish,15000);
     recognition.start();
   } catch {
     retry('Не удалось включить локальное распознавание. Можно ответить текстом.');
@@ -423,7 +533,10 @@ function drawPractice() {
   if (practiceCompletion) {
     practiceCompletion.hidden = !finished;
     nextPractice.hidden = !finished || !practiceModes[practiceModes.indexOf(practiceMode) + 1];
+    cardAssessment.hidden = true;
+    cardAssessmentPrompt.hidden = true;
     choiceAnnouncement.textContent = '';
+    if (finished) renderPracticeResult();
   }
   practiceEl('#practiceAnswer').hidden=true;
   practiceEl('#practiceTypeForm').hidden=true;
@@ -461,8 +574,9 @@ function drawPractice() {
       const btn=document.createElement('button');btn.type='button';btn.textContent=option;
       btn.addEventListener('click', () => {
         const correct = normalized(option)===correctValue;
+        if (speechPracticeEnabled && (!practiceDialog.open || choiceAdvanceTimer !== null || btn.disabled)) return;
+        recordPracticeAnswer(correct);
         if (visualChoiceFeedback) {
-          if (!practiceDialog.open || choiceAdvanceTimer !== null) return;
           if (!correct) {
             btn.dataset.choiceResult = 'incorrect';
             choiceAnnouncement.textContent = 'Попробуйте ещё раз.';
@@ -501,6 +615,7 @@ function drawPractice() {
 }
 function setPracticeMode(mode) {
   if(!practiceModes.includes(mode)||(mode==='speech'&&mode===practiceMode))return;
+  resetPracticeScore();
   practiceMode=mode;practiceIndex=0;drawPractice();
 }
 function openPractice(selection = null) {
@@ -512,6 +627,7 @@ function openPractice(selection = null) {
   }
   resetPracticeSelection();
   solvedThisPractice.clear();
+  resetPracticeScore();
   practiceIndex=0;practiceMode='cards';drawPractice();
   if(wordsDialog.open)wordsDialog.close();
   if(!practiceDialog.open)practiceDialog.showModal();
@@ -582,6 +698,7 @@ if (speechPracticeEnabled) {
   practiceEl('#practiceSpeechType').addEventListener('click',()=>{
     if (speechAttempt) {
       stopPracticeSpeech();
+      speechStart().disabled=false;
       speechStatus('Распознавание остановлено.');
     }
     practiceEl('#practiceTypeForm').hidden=false;
@@ -593,6 +710,7 @@ if (speechPracticeEnabled) {
   document.addEventListener('visibilitychange',()=>{
     if (document.hidden && speechAttempt) {
       stopPracticeSpeech();
+      speechStart().disabled=false;
       speechStatus('Распознавание остановлено. Можно попробовать ещё раз.');
     }
   });
@@ -600,6 +718,8 @@ if (speechPracticeEnabled) {
 }
 practiceEl('#revealWord').addEventListener('click',()=>{
   const word=practiceWords[practiceIndex];
+  if (!word) return;
+  if (practiceMode!=='cards') recordPracticeAnswer(false);
   if (practiceMode==='speech') {
     speechSolved=true;
     stopPracticeSpeech();
@@ -610,9 +730,18 @@ practiceEl('#revealWord').addEventListener('click',()=>{
     practiceEl('#practiceTypeForm').hidden=true;
   }
   showFeedback(word.en+' — '+word.ru,true);
+  if (cardAssessment && practiceMode==='cards') {
+    practiceEl('#nextWord').hidden = true;
+    cardAssessment.hidden = false;
+    cardAssessmentPrompt.hidden = false;
+  }
 });
-practiceEl('#nextWord').addEventListener('click',()=>{practiceIndex++;drawPractice();});
-practiceEl('#restartPractice').addEventListener('click',()=>{practiceIndex=0;drawPractice();});
+practiceEl('#nextWord').addEventListener('click',()=>{
+  if (speechPracticeEnabled && (!practiceDialog.open || practiceEl('#nextWord').hidden || !practiceWords[practiceIndex])) return;
+  practiceIndex++;
+  drawPractice();
+});
+practiceEl('#restartPractice').addEventListener('click',()=>{resetPracticeScore();practiceIndex=0;drawPractice();});
 window.addEventListener('pageshow',()=>{updateVocabularyCount();loadMastery();});
 document.addEventListener('finance-ready',()=>{
   updateVocabularyCount();

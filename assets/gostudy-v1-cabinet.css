@@ -472,3 +472,37 @@ dialog.fluenvia-vocab-choice{position:fixed}
     padding-inline:8px;font-size:12px;min-height:44px;
   }
 }
+
+[data-fluenvia-speech-practice] .practice-dialog .practice-completion{position:relative;isolation:isolate;padding:12px}
+[data-fluenvia-speech-practice] .practice-dialog #practiceResultScore{
+  margin:10px 0 6px;font-size:clamp(24px,4vw,38px);font-weight:800;font-variant-numeric:tabular-nums;
+}
+[data-fluenvia-speech-practice] .practice-dialog #practiceResultMessage{
+  max-width:36ch;margin:0 auto;color:var(--words-muted,#52617a);font-size:14px;line-height:1.5;
+}
+[data-fluenvia-speech-practice] .practice-dialog .practice-card-assessment{display:flex;gap:8px}
+[data-fluenvia-speech-practice] .practice-dialog .practice-card-assessment[hidden]{display:none}
+[data-fluenvia-speech-practice] .practice-dialog .practice-card-assessment button{min-height:44px;padding:8px 12px}
+[data-fluenvia-speech-practice] .practice-dialog .practice-fireworks{
+  position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
+}
+[data-fluenvia-speech-practice] .practice-dialog .practice-fireworks i{
+  position:absolute;top:50%;left:50%;width:5px;height:5px;border-radius:50%;
+  background:#6e799c;opacity:.6;
+  transform:rotate(var(--angle)) translateX(68px);
+  animation:fluenvia-perfect-spark .85s ease-out both;
+}
+[data-fluenvia-speech-practice] .practice-dialog .practice-fireworks i:nth-child(2n){background:#9b7647}
+[data-fluenvia-speech-practice] .practice-dialog .practice-fireworks i:nth-child(3n){background:#657d76}
+@keyframes fluenvia-perfect-spark{
+  from{transform:rotate(var(--angle)) translateX(54px);opacity:.8}
+  to{transform:rotate(var(--angle)) translateX(clamp(80px,20vw,175px));opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+  [data-fluenvia-speech-practice] .practice-dialog .practice-fireworks i{
+    animation:none;transform:rotate(var(--angle)) translateX(clamp(74px,20vw,145px));
+  }
+}
+[data-fluenvia-speech-practice] .practice-dialog #practice-card-assessment-prompt{
+  margin:0;color:var(--words-muted,#52617a);font-size:13px;line-height:1.4;
+}
