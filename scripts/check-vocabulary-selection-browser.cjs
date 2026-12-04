@@ -129,6 +129,21 @@ const server = http.createServer((req, res) => {
       assert.deepEqual(masteryWrites, [], 'selection does not write progress');
       await start.click();
       await practice.waitFor();
+      if (await practice.locator('[data-mode=speech]').count()) {
+        const audio = practice.locator('#speakWord');
+        const word = practice.locator('#practiceQuestion');
+        const currentMode = practice.locator('#practiceModes [aria-pressed=true]');
+        const a = await audio.boundingBox(), w = await word.boundingBox();
+        assert.ok(a && w && a.x+a.width<=w.x && Math.abs(a.y+a.height/2-w.y-w.height/2)<3,
+          'Speaker is on the left of the prompt, vertically centered');
+        assert.deepEqual(await currentMode.evaluate(el=>[getComputedStyle(el).backgroundColor,getComputedStyle(el,'::after').height]),['rgba(0, 0, 0, 0)','2px']);
+        assert.ok((await currentMode.boundingBox()).height>=44,'Mode entry preserves a touch target');
+        assert.deepEqual(await practice.locator('.practice-card-assessment button').evaluateAll(list=>list.map(el=>getComputedStyle(el).borderRadius)),['999px','999px']);
+        await practice.locator('[data-mode=listen]').click();
+        assert.equal(await word.isVisible(),false,'Listening does not disclose its answer');
+        assert.equal(await audio.isVisible(),true,'Listening keeps its playback control');
+        await practice.locator('[data-mode=cards]').click();
+      }
       assert.equal(await page.locator('#practiceProgress').innerText(), '1 из 1');
       assert.equal(await page.locator('#practiceQuestion').innerText(), 'pursue');
       assert.equal(await practice.locator('.dialog-top .dialog-description').count(), 0);

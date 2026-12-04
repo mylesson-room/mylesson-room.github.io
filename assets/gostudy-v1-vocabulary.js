@@ -359,6 +359,11 @@ if (speechPracticeEnabled) {
     practiceEl('#speakWord').replaceWith(audio);
     usesDictionaryAudio = true;
   }
+  const question = practiceEl('#practiceQuestion');
+  const wordLine = document.createElement('div');
+  wordLine.className = 'practice-word-line';
+  question.before(wordLine);
+  wordLine.append(practiceEl('#speakWord'), question);
 }
 function stopChoiceAdvance() {
   if (choiceAdvanceTimer !== null) clearTimeout(choiceAdvanceTimer);
