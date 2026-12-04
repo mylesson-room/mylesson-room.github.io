@@ -419,7 +419,7 @@
     if (window.JitsiMeetExternalAPI) return Promise.resolve();
     if (!scriptPromise) {
       scriptPromise = requestLibrary(appId).catch(() => {
-        status('Повторно загружаем видеоплеер Jitsi…');
+        if (!oneClickPilot) status('Повторно загружаем видеоплеер Jitsi…');
         return window.JitsiMeetExternalAPI ? undefined : requestLibrary(appId);
       }).catch(error => { scriptPromise = null; throw error; });
     }
@@ -486,7 +486,7 @@
       const token = await auth.token();
       if (!token) throw Error('Сессия GoStudy истекла. Войдите заново. (V1)');
       const studentId = await resolveStudentId(auth, token);
-      status('Запрашиваем вход в видеокомнату…');
+      if (!oneClickPilot) status('Запрашиваем вход в видеокомнату…');
       const controller = typeof AbortController === 'function' ? new AbortController() : null;
       let timeout;
       const request = fetch(endpoint, {
