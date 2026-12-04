@@ -109,14 +109,26 @@ async function run(browser,base,lesson,course,mobile){
     await page.locator('#lessonDictionary[open]').waitFor({state:'hidden'});
     if(shared){
       const tabs=page.getByRole('tablist',{name:'Панель урока'});
-      assert.equal(await tabs.getByRole('tab').count(),3);
+      assert.deepEqual(await tabs.locator('button > span:first-of-type').allTextContents(),['Sections','Chat','Words']);
+      const toolLayout=await tabs.evaluate(el=>{
+        const buttons=[...el.querySelectorAll('button')];
+        return {
+          singleRow: new Set(buttons.map(button=>button.offsetTop)).size===1,
+          touchTargets: buttons.every(button=>button.getBoundingClientRect().height>=44),
+          allFit: buttons.every(button=>button.scrollWidth<=button.clientWidth),
+          iconCount: el.querySelectorAll('button > svg[aria-hidden="true"]').length,
+          background: getComputedStyle(el).backgroundColor
+        };
+      });
+      assert.deepEqual(toolLayout,{singleRow:true,touchTargets:true,allFit:true,iconCount:3,background:'rgba(0, 0, 0, 0)'});
+      assert.deepEqual(await tabs.getByRole('tab',{name:'Sections'}).evaluate(el=>[getComputedStyle(el).backgroundColor,getComputedStyle(el,'::after').height]),['rgba(0, 0, 0, 0)','2px']);
       const sectionButtons = page.locator('#lessonSections button');
       for (const title of await sectionButtons.allTextContents()) {
         assert.match(title,/^\d{1,3}\s*[·.):-–—]\s/,'Section retains its inline number');
         assert.doesNotMatch(title,/^\d{1,3}\s*[·.):-–—]?\s+\d{1,3}\s*[·.):-–—]\s/,'Section has no duplicated number');
       }
       assert.equal(await sectionButtons.locator('.fluenvia-section-number').count(),0,'No separate number column');
-      assert.equal(await tabs.getByRole('tab',{name:'Разделы'}).getAttribute('aria-selected'),'true');
+      assert.equal(await tabs.getByRole('tab',{name:'Sections'}).getAttribute('aria-selected'),'true');
       assert.equal(await page.locator('#lessonVideo .jaas-mic').isVisible(),false);
       assert.equal(await page.locator('#lessonVideo .jaas-connect').getAttribute('aria-label'),'Connect');
     }
