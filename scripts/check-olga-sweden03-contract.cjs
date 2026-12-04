@@ -39,8 +39,8 @@ assert.ok(cabinet.includes('assets/gostudy-v1-cabinet.js') &&
  cabinet.includes('assets/gostudy-sweden-assignment-student.js'),
  'Olga student cabinet must reuse Michael UI and cloud assignment resolver');
 const student=read('assets/gostudy-sweden-assignment-student.js');
-assert.ok(student.includes("show('sweden-a2-02-michael.html')")&&cabinet.includes('"lesson":"sweden-a2-02-michael.html"'),'Approved lesson 2 variant MUST remain default');
-assert.ok(student.includes('FluenviaAssignmentView.apply')&&student.includes("if(document.body.dataset.classroomLesson!==key && liveLoaded)"),'Common assignment view must preserve room-scoped reload');
+assert.ok(student.includes("show(row?.lesson_path ?? 'sweden-a2-02-michael.html',userId)")&&cabinet.includes('"deferAssignmentLinks":true')&&cabinet.includes('"lesson":"sweden-a2-02-michael.html"'),'Lesson 2 must remain the default only after a successful read with no override');
+assert.ok(student.includes('FluenviaAssignmentView.apply')&&student.includes("liveLoadedFor!==userId || document.body.dataset.classroomLesson!==key")&&student.includes('location.reload()'),'Common assignment view must preserve room-scoped reload');
 assert.ok(student.includes("details")||student.includes('sweden-cabinet-legacy.html'),'Historic cabinet link missing');
 assert.ok(!/method:\s*'PATCH'|method:\s*'DELETE'|gostudy_sweden_set_lesson/.test(student),
  'student UI must never mutate assignment');

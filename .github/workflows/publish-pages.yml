@@ -112,6 +112,7 @@ jobs:
           export GOSTUDY_CHROME
           node scripts/check-olga-sweden02-browser.cjs
           node scripts/check-olga-sweden03-browser.cjs
+          node scripts/check-sweden-assignment-loading-browser.cjs
       - name: Olga real two-browser contexts (synthetic network) and teacher page control
         run: |
           GOSTUDY_CHROME="$(command -v google-chrome)"
