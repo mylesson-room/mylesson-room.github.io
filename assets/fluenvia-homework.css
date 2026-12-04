@@ -39,11 +39,18 @@ body[data-fluenvia-homework] .fluenvia-homework-top{
   min-height:52px;height:auto;padding:4px clamp(8px,2.8vw,32px);
   background:var(--hw-paper);color:var(--hw-ink);border-bottom:1px solid var(--hw-line);overflow:visible
 }
+body[data-fluenvia-homework] .fluenvia-homework-brand-group{
+  display:flex;align-items:center;gap:14px;min-width:0;flex:1
+}
+body[data-fluenvia-homework] .fluenvia-homework-course{
+  min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:12px;font-weight:700;border-left:1px solid var(--hw-line);padding-left:14px
+}
 body[data-fluenvia-homework] .fluenvia-homework-top :is(.brand,.lesson-brand,.gostudy-lesson-logo){
-  display:inline-flex;flex:none;align-items:center;gap:5px;color:var(--hw-ink);font-size:17px;font-weight:800;text-decoration:none
+  display:inline-flex;flex:none;align-items:center;gap:5px;color:var(--hw-ink);font-size:20px;font-weight:800;letter-spacing:-.55px;text-decoration:none
 }
 body[data-fluenvia-homework] .fluenvia-homework-top :is(.brand,.lesson-brand,.gostudy-lesson-logo)>span{color:var(--hw-ink);font:inherit}
-body[data-fluenvia-homework] .fluenvia-homework-top :is(.brand,.lesson-brand,.gostudy-lesson-logo) img{display:block;width:26px;height:26px}
+body[data-fluenvia-homework] .fluenvia-homework-top :is(.brand,.lesson-brand,.gostudy-lesson-logo) img{display:block;width:22px;height:24px;object-fit:contain}
 body[data-fluenvia-homework] .fluenvia-homework-top .header-actions:empty{display:none}
 body[data-fluenvia-homework] .fluenvia-homework-tools{display:flex;align-items:center;gap:5px;margin-inline-start:auto;flex:none}
 body[data-fluenvia-homework] .fluenvia-homework-tools :is(button,a).fluenvia-homework-control,
@@ -82,7 +89,8 @@ body[data-fluenvia-homework] .fluenvia-homework-section-anchor{scroll-margin-top
 body[data-fluenvia-homework] [hidden]{display:none!important}
 @media(max-width:560px){
   body[data-fluenvia-homework] .fluenvia-homework-top:has(#themeBtn){flex-wrap:wrap}
-  body[data-fluenvia-homework] .fluenvia-homework-control svg{display:none}
+  body[data-fluenvia-homework] .fluenvia-homework-control svg,
+  body[data-fluenvia-homework] .fluenvia-homework-course{display:none}
   body[data-fluenvia-homework] .fluenvia-homework-top :is(.brand,.lesson-brand,.gostudy-lesson-logo){font-size:15px}
   body[data-fluenvia-homework] .fluenvia-homework-top :is(.brand,.lesson-brand,.gostudy-lesson-logo)>span{color:var(--hw-ink);font:inherit}
 body[data-fluenvia-homework] .fluenvia-homework-top :is(.brand,.lesson-brand,.gostudy-lesson-logo) img{width:20px;height:20px}

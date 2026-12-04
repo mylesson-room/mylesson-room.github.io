@@ -98,7 +98,8 @@ const server = http.createServer((req, res) => {
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       await page.goto(base + testCase.entry);
-      await page.locator(testCase.mastery ? '#practiceCard' : '#openWords').click();
+      await page.locator('#practiceCard').click();
+      assert.equal(await page.locator('.top .nav').isVisible(),false);
       if (testCase.mastery) await page.waitForFunction(() => document.querySelector('#wordsTotal').textContent.endsWith('Изучено: 1'));
       const start = page.locator('#practiceFromWords');
       const prompt = page.locator('#fluenvia-vocab-choice');
@@ -138,7 +139,7 @@ const server = http.createServer((req, res) => {
         const bounds = await practice.boundingBox();
         const footerBounds = await footer.boundingBox();
         assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= size.height);
-        for (const mode of ['choice', 'type', 'listen', ...(testCase.mastery ? ['speech'] : []), 'cards']) {
+        for (const mode of ['choice', 'type', 'listen', 'speech', 'cards']) {
           await practice.locator(`[data-mode="${mode}"]`).click();
           assert.deepEqual(await practice.boundingBox(), bounds, `dialog bounds stable in ${mode} at ${size.width}x${size.height}`);
           assert.deepEqual(await footer.boundingBox(), footerBounds, `footer doesn't move in ${mode}`);
@@ -156,7 +157,7 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator('#practiceOptions button').count(), 4, 'single selected word still has distractors');
       const correctAnswer = page.getByRole('button', { name: 'преследовать', exact: true });
       const wrongAnswer = page.getByRole('button', { name: 'забота', exact: true });
-      if (testCase.mastery) {
+      {
         const audio = practice.locator('#speakWord');
         assert.equal(await audio.innerText(), '');
         assert.equal(await audio.locator('svg[aria-hidden="true"]').count(), 1);
@@ -206,27 +207,21 @@ const server = http.createServer((req, res) => {
         assert.equal(await practice.locator('#practiceResultScore').innerText(), '0 из 1', 'revealing an objective answer is not scored correct');
         assert.equal(await practice.locator('#nextPracticeMode').isVisible(), false, 'no next mode after the last');
         assert.equal(await practice.locator('#restartPractice').isVisible(), true);
-      } else {
-        await correctAnswer.click();
-        assert.match(await page.locator('#practiceAnswer').innerText(), /Верно/);
-        await page.getByRole('button', { name: /Следующее слово/ }).click();
-        assert.match(await page.locator('#practiceProgress').innerText(), /1 из 1/);
-        assert.equal(await practice.locator('#nextPracticeMode').count(), 0);
       }
       if (testCase.mastery) {
         await page.waitForFunction(() => document.querySelector('#vocabCount').textContent.includes('3 слова'));
         assert.equal(masteryWrites.length, 1);
         assert.equal(masteryWrites[0].word_key, 'pursue');
       } else assert.deepEqual(masteryWrites, []);
-      if (testCase.mastery) {
+      {
         await practice.getByRole('button', { name: 'Выбрать перевод' }).click();
         await correctAnswer.click();
         await practice.getByRole('button', { name: 'Закрыть', exact: true }).click();
         await page.waitForTimeout(1100);
         assert.equal(await practice.locator('.practice-completion').getAttribute('hidden'),'','closing cancels pending choice advance');
         assert.equal(await practice.locator('.practice-fireworks').count(),0,'closed dialog never fires a delayed celebration');
-      } else await practice.getByRole('button', { name: 'Закрыть', exact: true }).click();
-      await page.locator(testCase.mastery ? '#practiceCard' : '#openWords').click();
+      }
+      await page.locator('#practiceCard').click();
       await start.click();
       await prompt.getByRole('button', { name: 'Да', exact: true }).click();
       await practice.waitFor();
@@ -239,7 +234,7 @@ const server = http.createServer((req, res) => {
       await practice.locator('#revealWord').click();
       assert.match(await practice.locator('#practiceAnswer').innerText(),new RegExp(expected.ru));
 
-      if(testCase.mastery){
+      {
         const scoreHeading = name => practice.getByRole('heading',{name,exact:true});
         for (const [correctCount,heading] of [[4,'Great job!'],[3,'Almost there!'],[2,'Good progress!'],[1,'Keep going!']]) {
           await practice.getByRole('button',{name:'Ввести слово',exact:true}).click();
@@ -265,7 +260,8 @@ const server = http.createServer((req, res) => {
           assert.equal(await fireworks.count(), correctCount === 4 ? 1 : 0);
           if (correctCount===4) {
             const animation = await fireworks.locator('i').first().evaluate(el=>getComputedStyle(el).animationName);
-            assert.equal(animation, testCase.mobile?'none':'fluenvia-perfect-spark');
+            const reduced=await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
+            assert.equal(animation, reduced?'none':'fluenvia-perfect-spark');
           }
           await practice.locator('#restartPractice').click();
           assert.equal(await fireworks.count(),0,'starting another round removes the prior celebration');
@@ -340,7 +336,7 @@ const server = http.createServer((req, res) => {
           assert.match(await practice.locator('#practiceAnswer').innerText(),/Верно/);
           assert.equal(await page.evaluate(()=>window.__speechStarts),0);
         }
-      } else assert.equal(await practice.locator('[data-mode="speech"]').count(),0,'Speech pilot is not enabled in other cabinets');
+      }
       assert.equal(await page.evaluate(key => localStorage.getItem(key), testCase.key), saved);
       assert.deepEqual(errors, []);
       await context.close();

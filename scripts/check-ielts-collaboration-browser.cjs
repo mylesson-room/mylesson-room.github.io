@@ -102,7 +102,7 @@ const wait=async(fn,label)=>{for(let n=0;n<150;n++){if(await fn())return;await n
    assert.equal(await tp.locator('#selectionSave').textContent(),'✓');
    await tp.keyboard.press('Escape');
    // A second device has no classroom event history/local vocabulary and must still get cloud words in the cabinet.
-   const fresh=await context(student);try{const fp=await fresh.newPage();await fp.goto(base+'/student-ielts-reading.html');await fp.locator('#openWords').click();await fp.locator('#wordsList').getByText('lamps',{exact:true}).waitFor();await fp.locator('#wordsList').getByText('signal',{exact:true}).waitFor();}finally{await fresh.close();}
+   const fresh=await context(student);try{const fp=await fresh.newPage();await fp.goto(base+'/student-ielts-reading.html');await fp.locator('#practiceCard').click();await fp.locator('#wordsList').getByText('lamps',{exact:true}).waitFor();await fp.locator('#wordsList').getByText('signal',{exact:true}).waitFor();}finally{await fresh.close();}
    for(const p of [tp,sp])assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow');
    assert.deepEqual(errors,[]);console.log('DARIA COLLABORATION PASS '+(mobile?'mobile':'desktop')+': teacher manual/selection words, Google exact selection, cloud on new device, toast, presence/move and preserved learner answers');
   }finally{await tc.close();await sc.close();}

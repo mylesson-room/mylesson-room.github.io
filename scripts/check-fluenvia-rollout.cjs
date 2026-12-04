@@ -1,11 +1,13 @@
 'use strict';
 const fs=require('node:fs'), assert=require('node:assert/strict'), crypto=require('node:crypto');
-const {active,blobs}=require('./fluenvia-rollout-source-lock.json');
+const {active,blobs,videoPanelRollout}=require('./fluenvia-rollout-source-lock.json');
 const blob=s=>{const b=Buffer.from(s);return crypto.createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');};
 const exact = process.argv.includes('--check-original');
 assert.equal(new Set(active).size,18);
 for(const [route,sha] of Object.entries(blobs)){
- const html=fs.readFileSync(route,'utf8');
+ let html=fs.readFileSync(route,'utf8');
+ // Restore only these reviewed presentation additions for the original rollout contract.
+ if(videoPanelRollout.baseline[route]) html=removeVideoPanelOptIn(route,html);
  if(!active.includes(route)||route==='business-ai-finance-b2-02.html'){
    if(exact) assert.equal(blob(html),sha,route+' historical lesson/homework or Michael reference unchanged');
    continue;
@@ -19,5 +21,38 @@ for(const [route,sha] of Object.entries(blobs)){
    .replace('<link rel="stylesheet" href="assets/fluenvia-classroom.css?v=shared-lesson-1">\n','')
    .replace('<script src="assets/fluenvia-classroom.js?v=shared-lesson-1"></script>\n','');
  if(exact) assert.ok(blob(before)===sha || blob(before.replace(' data-jaas-mobile-panel',''))===sha,route+' lesson content, storage keys, auth and script sequence unchanged');
+}
+// Check the follow-up on every release (pre-asset-build): each touched lesson
+// must be byte-identical to its published pre-rollout version after stripping
+// only the reviewed flags or canonical shell hooks. No auth/data change passes.
+function removeVideoPanelOptIn(route,html) {
+ const flag=' data-fluenvia-video-panel-pilot';
+ assert.equal(html.match(/<body[^>]*>/)[0].split(flag).length,2,route+' opts in to the updated video panel exactly once');
+ html=html.replace(flag,'');
+ if(videoPanelRollout.legacyCurrent.includes(route)) {
+   const shell=' data-fluenvia-classroom="shared" data-jaas-mobile-panel';
+   const stylesheet='<link rel="stylesheet" href="assets/fluenvia-classroom.css?v=shared-lesson-1">\n';
+   const script=route==='my-trip-to-vietnam-a2.html'
+     ? ' data-classroom-presentation-script="assets/fluenvia-classroom.js?v=shared-lesson-1"'
+     : '<script src="assets/fluenvia-classroom.js?v=shared-lesson-1"></script>\n';
+   for(const addition of [shell,stylesheet,script]) {
+     assert.equal(html.split(addition).length,2,route+' only receives the canonical lesson shell');
+     html=html.replace(addition,'');
+   }
+ }
+ return html;
+}
+const sharedVideoActive=new Set([...active,...videoPanelRollout.legacyCurrent]);
+assert.equal(sharedVideoActive.size,21);
+assert.equal(sharedVideoActive.size,Object.keys(videoPanelRollout.baseline).length+1);
+for(const [route,sha] of Object.entries(videoPanelRollout.baseline)){
+ assert.ok(sharedVideoActive.has(route),route+' must be an assigned lesson');
+ const source=fs.readFileSync(route,'utf8');
+ assert.equal(blob(removeVideoPanelOptIn(route,source)),sha,route+' unchanged except reviewed presentation hooks');
+}
+for(const route of fs.readdirSync('.').filter(name=>name.endsWith('.html'))){
+ const source=fs.readFileSync(route,'utf8');
+ assert.equal(/<body[^>]* data-fluenvia-video-panel-pilot(?:[ >])/.test(source),sharedVideoActive.has(route),
+   route+' panel rollout scope (never activate it in homework or archived lessons)');
 }
 console.log('All 18 rollout lesson routes accounted for.'+(exact?' Source verified: 17 opt-ins only; homework and Michael unchanged.':''));

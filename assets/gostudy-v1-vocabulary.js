@@ -634,7 +634,7 @@ function openPractice(selection = null) {
 }
 document.querySelector('#openWords').addEventListener('click',openVocabulary);
 
-document.querySelector('#practiceCard').addEventListener('click', masteryEnabled ? () => {
+document.querySelector('#practiceCard').addEventListener('click', (masteryEnabled || speechPracticeEnabled) ? () => {
   wordTab = 'learning';
   openVocabulary();
 } : () => openPractice());

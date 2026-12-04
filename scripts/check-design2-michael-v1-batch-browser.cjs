@@ -80,8 +80,17 @@ async function run(browser,base,lesson,course,mobile){
     assert.ok(stats.width<=stats.viewport+2,tag+' horizontal overflow: '+JSON.stringify(stats));
     const shared = ['business-ai-b2c1-03.html','first-sales-c1-03.html','pharma-ai-evidence-c1-20261118.html'].includes(lesson);
     assert.equal(stats.rolledOut,shared,tag+' rollout only on currently assigned routes');
-    assert.equal(stats.paperBg,shared?'rgba(0, 0, 0, 0)':'rgb(255, 255, 255)',tag+' correct lesson surface');
-    assert.equal(stats.headingBg==='none',shared,tag+' current flat vs legacy gradient heading');
+    const styledHomework=lesson==='business-ai-b2c1-03-homework.html';
+    if(styledHomework) {
+      const header=page.locator('header.fluenvia-homework-top');
+      assert.equal(await header.locator('.lesson-brand').innerText(),'Fluenvia');
+      assert.equal(await header.getByRole('link',{name:'Домой'}).getAttribute('href'),'student-business-ai.html');
+      await header.getByRole('button',{name:'Разделы'}).click();
+      await header.getByRole('navigation',{name:'Разделы домашнего задания'}).waitFor();
+      await header.getByRole('button',{name:'Разделы'}).click();
+    }
+    assert.equal(stats.paperBg,shared?'rgba(0, 0, 0, 0)':styledHomework?'rgb(248, 247, 249)':'rgb(255, 255, 255)',tag+' correct lesson surface');
+    assert.equal(stats.headingBg==='none',shared||styledHomework,tag+' current flat vs legacy gradient heading');
     assert.equal(stats.chatFound,true,tag+' chat control exists');
     assert.equal(stats.chatOpen,!shared&&!mobile&&!homework,tag+' expected initial chat state');
     assert.equal(stats.translator,true,tag+' shared contextual selection translator missing');
@@ -89,6 +98,11 @@ async function run(browser,base,lesson,course,mobile){
     assert.ok(stats.pages>=1,tag+' lesson sections missing');
     if(homework)assert.equal(await page.locator('#lessonVideo .video-workspace').isVisible(),false,
       tag+' standalone homework must not pretend to contain an active call');
+    if(shared){
+      assert.equal(await page.locator('.fluenvia-class-slot').isVisible(),false,'All tools start collapsed');
+      assert.equal(await page.locator('#lessonVideo .jaas-frame').count(),0,'No video without an explicit click');
+      assert.equal(await page.locator('#lessonVideo .jaas-connect').getAttribute('aria-label'),'Connect');
+    }
     await page.locator('#openLessonDictionary').click();
     await page.locator('#lessonDictionary[open]').waitFor({state:'visible',timeout:5500});
     await closeDictionary(page);
@@ -104,7 +118,7 @@ async function run(browser,base,lesson,course,mobile){
       assert.equal(await sectionButtons.locator('.fluenvia-section-number').count(),0,'No separate number column');
       assert.equal(await tabs.getByRole('tab',{name:'Разделы'}).getAttribute('aria-selected'),'true');
       assert.equal(await page.locator('#lessonVideo .jaas-mic').isVisible(),false);
-      assert.equal(await page.locator('#lessonVideo .jaas-connect').getAttribute('aria-label'),'Войти в звонок');
+      assert.equal(await page.locator('#lessonVideo .jaas-connect').getAttribute('aria-label'),'Connect');
     }
     if(!homework) await openChat(page);
     assert.equal(await page.locator('#finance-chat-form').isVisible(),!homework,tag+' chat form available in lessons only');

@@ -15,7 +15,7 @@
     if (event.persisted) leaveSignedOutCabinet();
   });
   const markup = `
-<p class="classroom-access" role="status">Открываем кабинет… <a href="">Повторить загрузку</a></p>
+<p class="classroom-access" role="status"><span lang="en">Getting ready…</span> <a href="">Повторить загрузку</a></p>
 <header class="top">
 <div class="brand"><a href="%%CABINET%%"><svg viewBox="350 140 835 650" width="55" height="43" aria-hidden="true" focusable="false"><defs><linearGradient id="crownGold" x1="0" y1="1" x2=".72" y2="0" gradientUnits="objectBoundingBox"><stop stop-color="#3a2815"/><stop offset=".36" stop-color="#765019"/><stop offset=".68" stop-color="#e9ad50"/><stop offset=".83" stop-color="#9c621a"/><stop offset="1" stop-color="#d89b3e"/></linearGradient></defs><g fill="url(#crownGold)"><path d="M770 150Q786 246 865 257Q786 269 770 365Q754 269 675 257Q754 246 770 150Z"/><path d="M574 301Q580 341 614 346Q580 352 574 392Q568 352 533 346Q568 341 574 301ZM968 301Q974 341 1008 346Q974 352 968 392Q962 352 928 346Q962 341 968 301Z"/><path d="M360 379C535 516 710 570 770 327C830 570 1005 516 1176 381C1109 478 1065 557 1046 623L1041 619C1046 569 1060 523 1084 474C931 576 806 534 770 365C734 534 609 576 454 474C478 523 492 569 496 619L491 623C472 558 427 478 360 379Z"/><path d="M430 679C571 571 690 599 767 702C679 614 568 614 430 679ZM1108 679C967 571 850 599 773 702C861 614 970 614 1108 679Z"/><path d="M367 747C521 631 663 645 770 738C877 645 1018 631 1171 747C1009 674 868 669 770 782C672 669 530 674 367 747Z"/></g></svg><span>GoStudy</span></a><button type="button" class="round" aria-label="Добавить" disabled><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
 <nav class="nav" aria-label="Разделы кабинета"><a href="#main" aria-current="page">Главная</a><a href="#assignment">Домашка</a><button id="openWords" type="button" aria-haspopup="dialog">Словарь</button><button type="button" disabled>Практика <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><button type="button" disabled>История <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></nav>
@@ -118,17 +118,20 @@
     logout.className = 'student-account-menu__logout';
     logout.textContent = 'Выйти';
     const lessonBalance = settings.lessonWalletBalance;
+    const wallet = document.createElement('div');
+    wallet.className = 'student-account-menu__lessons';
+    wallet.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7l12-4m6 9h-5a2 2 0 0 0 0 4h5"/></svg>';
     if (Number.isSafeInteger(lessonBalance) && lessonBalance >= 0) {
-      const row = document.createElement('div');
-      row.className = 'student-account-menu__lessons';
-      row.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7l12-4m6 9h-5a2 2 0 0 0 0 4h5"/></svg>';
       const value = document.createElement('span');
       const plural = new Intl.PluralRules('ru').select(lessonBalance);
       value.textContent = lessonBalance + ' ' + ({one:'урок',few:'урока',many:'уроков',other:'урока'})[plural];
-      row.append(value);
-      panel.append(row);
+      wallet.append(value);
+    } else {
+      wallet.setAttribute('role', 'img');
+      wallet.setAttribute('aria-label', 'Кошелёк');
+      wallet.title = 'Кошелёк';
     }
-    panel.append(logout);
+    panel.append(wallet, logout);
     disclosure.append(trigger, panel);
     account.append(disclosure);
     account.closest('header')?.classList.add('has-student-account-menu');
@@ -158,7 +161,7 @@
     });
   }
   mountStudentProfile();
-  if(document.body.hasAttribute('data-word-mastery')){
+  if(document.body.hasAttribute('data-word-mastery') || document.body.hasAttribute('data-fluenvia-speech-practice')){
     const navWords=document.querySelector('#openWords');
     if(navWords)navWords.textContent='Словарь и тренировка слов';
     const title=document.querySelector('.vocab-feature--practice .vocab-feature__copy strong');
@@ -168,7 +171,10 @@
     const start=document.getElementById('practiceFromWords');
     if(start)start.textContent='Тренировать';
     const card=document.querySelector('#practiceCard');
-    if(card)card.setAttribute('aria-label','Словарь и тренировка слов — открыть список слов');
+    if(card){
+      card.setAttribute('aria-label','Словарь и тренировка слов — открыть список слов');
+      card.setAttribute('aria-controls','words');
+    }
   }
 
   // Presentation opt-in only: retain the shared nodes, assignment selectors and listeners.
@@ -176,6 +182,12 @@
   const michaelLegacyDesign = settings.design === 'michael-approved' && settings.cabinet === 'student-business-ai-finance.html';
   if (settings.design === 'fluenvia-v2' || michaelLegacyDesign) {
     document.body.classList.add('fluenvia-cabinet-v2');
+    // The shared dashboard may restore focus when a pointer-closed dialog returns.
+    // Preserve the indicator for keyboard, but not for that pointer path.
+    document.addEventListener('pointerdown', () => document.body.setAttribute('data-cabinet-pointer',''), true);
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Tab') document.body.removeAttribute('data-cabinet-pointer');
+    }, true);
     if(settings.cabinet === 'student-business-ai-finance.html') document.body.classList.add('michael-approved');
     const icon = paths => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths+'</svg>';
     const book = icon('<path d="M12 5C8 2 4 3 2 4v15c3-1 7-1 10 2 3-3 7-3 10-2V4c-2-1-6-2-10 1v16"/>');

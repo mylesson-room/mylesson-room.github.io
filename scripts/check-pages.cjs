@@ -219,6 +219,8 @@ async function checkGeneralB2Room(browser, origin) {
     await classroom.goto(origin+'/student-general-english-b2.html');
     await classroom.locator('#vocabCount').filter({hasText:'1 слово'}).waitFor();
     await classroom.locator('#practiceCard').click();
+    await classroom.locator('#practiceFromWords').click();
+    await classroom.locator('#fluenvia-vocab-choice').getByRole('button',{name:'Да',exact:true}).click();
     await classroom.locator('#practiceQuestion').filter({hasText:'trade-off'}).waitFor();
     await sp.getByRole('textbox',{name:'Сообщение'}).fill('Ready to begin');
     await sp.getByRole('button',{name:'Отправить'}).click();
@@ -388,8 +390,11 @@ async function checkMigratedRooms(browser, origin) {
       }
       await sp.locator('#finance-toast').filter({hasText:'shared entry'}).waitFor();
       await cabinet.goto(origin+'/'+lesson.cab);
-      await cabinet.getByRole('button',{name:/Тренировки слов/}).click();
       const expectedWord = lesson.course === 'art-b1' ? 'old word' : 'shared entry';
+      await cabinet.locator('#practiceCard').click();
+      await cabinet.locator('#words').getByText(expectedWord,{exact:true}).waitFor();
+      await cabinet.locator('#practiceFromWords').click();
+      await cabinet.locator('#fluenvia-vocab-choice').getByRole('button',{name:'Да',exact:true}).click();
       await cabinet.locator('#practiceQuestion').filter({hasText:expectedWord}).waitFor();
       await Promise.all([sp,tp].map(openChat));
       await sp.getByRole('textbox',{name:'Сообщение'}).fill('Classroom check');
@@ -1340,6 +1345,8 @@ async function checkVietnamA2PrivateClassroom(browser,origin){
     await tp.locator('#moveStudent').waitFor();
     await tp.locator('#moveStudent').click();
     await sp.locator('#page-0.active').waitFor();
+    await openChat(sp);
+    await openChat(tp);
     await sp.locator('#finance-chat-form input').fill('Test Vietnam A2 class message');
     await sp.locator('#finance-chat-form button').click();
     await tp.locator('#finance-messages').getByText('Test Vietnam A2 class message',{exact:true}).waitFor();
@@ -1374,7 +1381,7 @@ async function checkVietnamA2PrivateClassroom(browser,origin){
     await sp.locator('#page-0.active [data-exercise-field="vnm-welcome-note"]').waitFor();
     assert.equal(await sp.locator('[data-exercise-field="vnm-welcome-note"]').inputValue(),'','Teacher reset must clear the opening answer');
     await sp.goto(origin+'/student-english-placement.html');
-    await sp.locator('#openWords').click();
+    await sp.locator('#practiceCard').click();
     await sp.locator('#words').getByText('travel',{exact:true}).waitFor();
     await sp.locator('#practiceFromWords').click();
     await sp.locator('#fluenvia-vocab-choice').getByRole('button',{name:'Да',exact:true}).click();
@@ -1746,7 +1753,7 @@ async function main() {
           await sp.locator('#page-0.active [data-exercise-field="fs3-recap-note"]').waitFor();
           assert.equal(await sp.locator('[data-exercise-field="fs3-recap-note"]').inputValue(),'','Teacher reset must propagate to learner');
           await sp.goto(origin+'/student-first-sales.html');
-          await sp.locator('#openWords').click();
+          await sp.locator('#practiceCard').click();
           await sp.locator('#words').getByText('qualification criteria',{exact:true}).waitFor();
           await sp.locator('#practiceFromWords').click();
           await sp.locator('#fluenvia-vocab-choice').getByRole('button',{name:'Да',exact:true}).click();
@@ -1861,7 +1868,7 @@ async function main() {
           await sp.locator('#page-0.active [data-exercise-field="aiLeadReason"]').waitFor();
           assert.equal(await sp.locator('[data-exercise-field="aiLeadReason"]').inputValue(),'','Teacher reset must propagate to learner');
           await sp.goto(origin+'/student-pharma.html');
-          await sp.locator('#openWords').click();
+          await sp.locator('#practiceCard').click();
           await sp.locator('#words').getByText('placebo-controlled',{exact:true}).waitFor();
           await sp.locator('#practiceFromWords').click();
           await sp.locator('#fluenvia-vocab-choice').getByRole('button',{name:'Да',exact:true}).click();
@@ -1972,7 +1979,7 @@ async function main() {
           assert.equal(await sp.locator('#page-7 .definition-picker').count(),6,'Six K-pop Russia vocabulary selectors must render');
           assert.equal(await sp.locator('#page-7 textarea[data-exercise-field]').count(),6,'Five reading questions and one speaking prompt must render');
           await sp.goto(origin+'/student-feed-b2.html');
-          await sp.locator('#openWords').click();
+          await sp.locator('#practiceCard').click();
           await sp.locator('#words').getByText('cultural exchange',{exact:true}).waitFor();
           await sp.locator('#practiceFromWords').click();
           await sp.locator('#fluenvia-vocab-choice').getByRole('button',{name:'Да',exact:true}).click();
@@ -2075,7 +2082,7 @@ async function main() {
           await sp.locator('#page-6.active').waitFor();
           assert.ok(await sp.locator(extraChoice).isChecked(),'Extra answer survives reload');
           await sp.goto(origin+'/student-finance-b1.html');
-          await sp.locator('#openWords').click();
+          await sp.locator('#practiceCard').click();
           await sp.locator('#words').getByText('fraud',{exact:true}).waitFor();
           await sp.locator('#practiceFromWords').click();
           await sp.locator('#fluenvia-vocab-choice').getByRole('button',{name:'Да',exact:true}).click();
@@ -2104,11 +2111,11 @@ async function main() {
             assert.equal(await sp.locator('.homework-link').getAttribute('href'),'general-english-b1-stories-01-homework-02.html');
             await sp.getByText('The Two-Week Neighbourhood Trial',{exact:true}).waitFor();
             await sp.locator('.vocab-feature--practice').waitFor({state:'visible'});
-            await sp.getByRole('button',{name:/Словарь/}).first().click();
+            await sp.locator('#practiceCard').click();
             await sp.locator('#words[open]').waitFor();
             await sp.locator('#practiceFromWords').waitFor({state:'visible'});
-            await sp.locator('#words form[method=dialog] button').click();
-            await sp.locator('#practiceCard').click();
+            await sp.locator('#practiceFromWords').click();
+            await sp.locator('#fluenvia-vocab-choice').getByRole('button',{name:'Да',exact:true}).click();
             await sp.locator('#practiceModes [data-mode="listen"]').waitFor();
             await sp.locator('#practiceDialog form[method=dialog] button').click();
             assert.equal(await sp.locator('#student-home').count(),0,'Old B1 cabinet renderer must be gone');

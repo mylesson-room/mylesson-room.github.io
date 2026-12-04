@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#f8f7f9">
 <link rel="stylesheet" href="assets/gostudy-v1-cabinet.css?v=1">
 <link rel="stylesheet" href="assets/gostudy-word-actions.css?v=1">
-<link rel="stylesheet" href="assets/fluenvia-michael-cabinet.css?v=minimal-header">
+<link rel="stylesheet" href="assets/fluenvia-michael-cabinet.css?v=shared-quiet-header">
 <style>
 body[data-cabinet-loading] > :not(#cabinet-loading-screen){visibility:hidden}
 #cabinet-loading-screen{position:fixed;inset:0;z-index:1000;display:grid;place-content:center;justify-items:center;gap:12px;background:#f8f7f9;color:#0c1323;text-align:center;padding:20px;font-family:Manrope,Arial,sans-serif}
@@ -28,11 +28,6 @@ body > .classroom-access:has(> a[href=""]){display:none!important}
 </section>
 <script>
 (() => {
-  // Closing the dictionary can restore focus to the card after a pointer click.
-  document.addEventListener('pointerdown',()=>document.body.setAttribute('data-cabinet-pointer',''),true);
-  document.addEventListener('keydown',event=>{
-    if(event.key==='Tab')document.body.removeAttribute('data-cabinet-pointer');
-  },true);
   const screen = document.getElementById('cabinet-loading-screen');
   const title = document.getElementById('cabinet-loading-title');
   const action = document.getElementById('cabinet-loading-action');

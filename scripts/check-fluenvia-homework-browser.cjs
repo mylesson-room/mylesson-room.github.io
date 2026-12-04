@@ -37,6 +37,10 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator('#lessonPages').isVisible(), false);
       await page.evaluate(() => document.body.classList.add('classroom-authorized'));
       await header.waitFor();
+      const brand = header.locator('.fluenvia-homework-brand-group');
+      assert.equal(await brand.locator('.lesson-brand').innerText(),'Fluenvia');
+      assert.match(await brand.locator('img').getAttribute('src'),/fluenvia-brand-mark\.svg/);
+      assert.ok((await brand.boundingBox()).x < (await header.getByRole('link',{name:'Домой'}).boundingBox()).x);
       const controls = header.locator('.fluenvia-homework-control');
       assert.deepEqual(await controls.allTextContents().then(x=>x.map(y=>y.trim())), ['Разделы','Словарь','Домой']);
       assert.equal(await page.locator('#lessonVideo').isVisible(),false);
@@ -80,6 +84,24 @@ const server = http.createServer((req, res) => {
       await page.close();
       console.log('PASS shared homework toolbar, section switching and auth gate at '+width+'px');
     }
+    for (const width of [1280, 320]) {
+      const page=await browser.newPage({viewport:{width,height:800},hasTouch:width<500});
+      await page.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+      await page.goto(base+'/business-ai-finance-b2-02-homework.html');
+      const header=page.locator('header.fluenvia-homework-top');
+      await header.waitFor();
+      assert.equal(await header.locator('.lesson-brand').innerText(),'Fluenvia');
+      assert.equal(await header.locator('.fluenvia-homework-course').textContent(),'AI in Finance · B2');
+      const home=header.getByRole('link',{name:'Домой'});
+      assert.equal(await home.getAttribute('href'),'student-business-ai-finance.html');
+      assert.ok((await header.locator('.lesson-brand').boundingBox()).x<(await home.boundingBox()).x);
+      assert.ok((await header.boundingBox()).height<=56);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      assert.equal(await page.locator('#lessonVideo,.finance-chat').count(),0);
+      assert.equal(await page.locator('#homework-root').innerHTML(),'','unauthenticated homework content is not shown');
+      await page.close();
+    }
+    console.log('PASS Michael homework: compact Fluenvia header and no private exercises without access');
     const student='10000000-0000-4000-8000-000000000001';
     const teacher='10000000-0000-4000-8000-000000000002';
     const outsider='10000000-0000-4000-8000-000000000003';
