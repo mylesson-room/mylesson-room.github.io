@@ -41,7 +41,13 @@ const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while
    }
    if(!url.hostname.endsWith('.supabase.co'))return route.abort();
    const req=route.request(),actor=(req.headers().authorization||'').replace('Bearer ','');
-   const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET,POST,PATCH,OPTIONS'};
+   // WebKit preflights Authorization explicitly; mirror the exact mock origin/headers.
+   const headers={
+    'access-control-allow-origin':base,
+    'access-control-allow-credentials':'true',
+    'access-control-allow-headers':req.headers()['access-control-request-headers'] || 'authorization, apikey, content-type, prefer, x-client-info',
+    'access-control-allow-methods':'GET,POST,PATCH,OPTIONS'
+   };
    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
    const json=(body,status=200)=>route.fulfill({status,headers,json:body});
    if(url.pathname.endsWith('/functions/v1/gostudy-jaas-token')){

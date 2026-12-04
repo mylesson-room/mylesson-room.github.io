@@ -240,7 +240,7 @@ async function exercise(browser, origin, opts) {
       }
       await checkConnecting(page.locator('.jaas-frame'));
       await page.evaluate(() => window.__finishMockVideoJoin());
-      await page.waitForFunction(() => document.querySelector('.video-state')?.textContent === 'Вы в видеозвонке',{timeout:6500});
+      await page.waitForFunction(() => document.querySelector('.video-state')?.textContent === 'Собеседник в видеокомнате',{timeout:6500});
       assert.equal(await page.evaluate(() => window.__lastJitsiRoom),appId+'/'+roomName);
       assert.equal(await page.evaluate(() => window.__lastJitsiOptions.configOverwrite.prejoinConfig.enabled),false,'Manual video click skips the Jitsi setup screen');
 
