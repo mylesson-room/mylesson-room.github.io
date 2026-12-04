@@ -112,8 +112,9 @@ const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while
   // Assert the eventual URL, not a load event on an intermediate document.
   const atClean=page=>waitFor(()=>new URL(page.url()).pathname===clean,'permanent lesson URL');
   const assertLesson=async (page,key=null)=>{
-    await atClean(page);
+    // The initial redirect document already has the clean URL, but is not a lesson.
     await page.locator('#lessonPages .page.active').waitFor({state:'visible'});
+    await atClean(page);
     assert.equal(new URL(page.url()).pathname,clean);
     assert.equal(await page.locator('.jaas-frame').count(),0,'No video autoconnect');
     const state=await page.evaluate(()=>({key:GoStudyLesson.key,base:document.baseURI}));
