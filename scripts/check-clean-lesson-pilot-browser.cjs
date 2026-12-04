@@ -124,6 +124,9 @@ const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while
   };
   const desktop=await context(STUDENT);
   await desktop.page.goto(base+'/student-business-ai-finance.html');
+  // Avoid tearing down authorized fixture reads while WebKit is still loading the cabinet.
+  await desktop.page.waitForFunction(()=>window.FinanceLive?.connected());
+  await desktop.page.waitForLoadState('networkidle');
   await desktop.page.locator('.lesson-card-link').click();
   const first=await assertLesson(desktop.page);
   await desktop.page.getByRole('button',{name:'Connect',exact:true}).click();
