@@ -5,3 +5,21 @@
 .fluenvia-ai-pilot-dialog form#fluenviaAiForm{display:grid;gap:6px}
 .fluenvia-ai-pilot-dialog textarea{width:100%;resize:vertical;font:inherit;padding:8px 12px;border:1px solid var(--words-line,#e5e4ea);border-radius:12px}
 .fluenvia-ai-pilot-dialog form#fluenviaAiForm .primary{justify-self:end;border-radius:999px}
+
+body[data-fluenvia-ai-pilot] .vocab-feature--ai[data-fluenvia-ai-art]{
+  --ai-robot-width:29%;
+  position:relative;overflow:hidden;
+  grid-template-columns:max-content minmax(0,1fr) minmax(0,var(--ai-robot-width));
+}
+body[data-fluenvia-ai-pilot] .vocab-feature--ai[data-fluenvia-ai-art] .vocab-feature__copy{
+  min-width:0;padding-inline-end:0;overflow-wrap:anywhere;
+}
+body[data-fluenvia-ai-pilot] .vocab-feature--ai[data-fluenvia-ai-art] .ai-development-status{margin-inline-start:0}
+.fluenvia-ai-robot-art{
+  position:absolute;inset-inline-end:0;inset-block-end:0;
+  width:calc(var(--ai-robot-width) + 8px);height:95%;
+  object-fit:contain;object-position:right bottom;pointer-events:none;
+}
+@media(max-width:420px){
+  body[data-fluenvia-ai-pilot] .vocab-feature--ai[data-fluenvia-ai-art]{--ai-robot-width:23%}
+}

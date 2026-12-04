@@ -38,6 +38,15 @@
     const meta=tile.querySelector('.vocab-feature__meta');if(meta)meta.textContent='Переписка на английском';
     const subtitle=tile.querySelector('.vocab-feature__copy > span');if(subtitle)subtitle.textContent='Попрактикуй английский в коротком диалоге';
     tile.setAttribute('aria-label','Чат с ИИ');
+    const art=document.createElement('img');
+    art.className='fluenvia-ai-robot-art';
+    art.src='assets/fluenvia-ai-android-7.webp';
+    art.alt='';
+    art.width=320;
+    art.height=360;
+    art.decoding='async';
+    tile.dataset.fluenviaAiArt='';
+    tile.append(art);
     tile.disabled=false;
     tile.addEventListener('click',()=>{box.showModal();input.focus();});
     box.querySelector('#fluenviaAiForm').addEventListener('submit',async ev=>{
