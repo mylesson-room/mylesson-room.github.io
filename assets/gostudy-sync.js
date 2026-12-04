@@ -816,7 +816,7 @@
           script.src=src;script.onload=resolve;script.onerror=()=>reject(Error('Не удалось загрузить кабинет. Обновите страницу.'));
           document.body.append(script);
         });
-        await loadScript('assets/gostudy-v1-cabinet.js?v=shared-quiet-header');
+        await loadScript('assets/gostudy-v1-cabinet.js?v=3dadf59fe761');
         if (document.body.classList.contains('fluenvia-cabinet-v2')) {
           const covers = document.createElement('script');
           covers.src = 'assets/fluenvia-lesson-covers.js?v=alla-cover-1';
