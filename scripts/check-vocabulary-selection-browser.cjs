@@ -281,14 +281,29 @@ const server = http.createServer((req, res) => {
               if (i===correctCount) {
                 await practice.locator('#practiceInput').fill('not the correct word');
                 await practice.getByRole('button',{name:'Проверить',exact:true}).click();
-                assert.match(await practice.locator('#practiceAnswer').innerText(), /Попробуйте/);
+                const input = practice.locator('#practiceInput');
+                assert.equal(await input.inputValue(), 'not the correct word');
+                assert.equal(await input.getAttribute('aria-invalid'), 'true');
+                assert.equal(await input.isEditable(),true);
+                assert.equal(await question.innerText(),q,'wrong answer leaves the same prompt');
+                const motion = await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
+                const check = practice.getByRole('button',{name:'Проверить',exact:true});
+                assert.equal(await check.evaluate(el=>getComputedStyle(el).animationName),motion?'none':'practice-choice-wrong');
+                if (!motion) assert.equal(await check.evaluate(el=>getComputedStyle(el).animationIterationCount),'3');
               }
               await practice.locator('#practiceInput').fill(vocabulary.find(word=>word.ru===q).en);
-              await practice.getByRole('button',{name:'Проверить',exact:true}).click();
+              const check = practice.getByRole('button',{name:'Проверить',exact:true});
+              await check.click();
+              assert.equal(await check.getAttribute('data-typed-result'),'correct');
+              assert.equal(await practice.locator('#practiceAnswer').isVisible(),false);
+              assert.equal(await practice.locator('#nextWord').isVisible(),false);
+              await page.waitForFunction(({q,last})=>last
+                ? !document.querySelector('.practice-completion').hidden
+                : document.querySelector('#practiceQuestion').textContent!==q,{q,last:i===3});
             } else {
               await practice.locator('#revealWord').click();
+              await practice.locator('#nextWord').click();
             }
-            await practice.locator('#nextWord').click();
           }
           await scoreHeading(heading).waitFor();
           assert.equal(await practice.locator('#practiceResultScore').innerText(), correctCount+' из 4');

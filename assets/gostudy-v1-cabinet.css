@@ -579,3 +579,16 @@ dialog.fluenvia-vocab-choice{position:fixed}
 /* Text actions match the Enter Class capsule. Tabs and icon utilities do not. */
 [data-fluenvia-speech-practice] :is(.practice-dialog,.fluenvia-vocab-choice,#words) button:is(.primary,.secondary),
 [data-fluenvia-speech-practice] .practice-dialog .practice-card-assessment button{border-radius:999px}
+
+/* Typed practice follows the same feedback timing without replacing the input. */
+[data-fluenvia-speech-practice] .practice-dialog #practiceTypeForm button[data-typed-result=correct]{
+  background:#d7eee0;border-color:#38855e;color:#0b532f;opacity:1;
+  animation:practice-choice-near 880ms cubic-bezier(.17,.73,.22,1) both;
+}
+[data-fluenvia-speech-practice] .practice-dialog #practiceTypeForm button[data-typed-result=incorrect]{
+  animation:practice-choice-wrong 360ms ease-in-out 3;
+}
+[data-fluenvia-speech-practice] .practice-dialog #practiceInput[aria-invalid=true]{border-color:#e5b2b8}
+@media(prefers-reduced-motion:reduce){
+  [data-fluenvia-speech-practice] .practice-dialog #practiceTypeForm button[data-typed-result]{animation:none}
+}

@@ -464,13 +464,13 @@ async function checkPracticeSpeech() {
     !speechInstall().hidden ? 'Для распознавания нужен английский языковой пакет. Можно ответить текстом.' :
     'Локальное распознавание недоступно. Можно ответить текстом.');
 }
-function acceptPracticeAnswer(word,text) {
+function acceptPracticeAnswer(word,text,showResult=true) {
   const canonical = practiceMode==='speech' ? englishAnswer : normalized;
   if (!word || !canonical(text)) return false;
   const correct = canonical(text)===canonical(word.en);
   recordPracticeAnswer(correct);
   if (!correct) return false;
-  showFeedback('Верно! '+word.en+' — '+word.ru,true);
+  if (showResult) showFeedback('Верно! '+word.en+' — '+word.ru,true);
   if (!solvedThisPractice.has(practiceIndex)) {
     solvedThisPractice.add(practiceIndex);
     markLearned(word);
@@ -572,6 +572,14 @@ function showFeedback(text,correct=false) {
 }
 function drawPractice() {
   stopChoiceAdvance();
+  if (speechPracticeEnabled) {
+    const input = practiceEl('#practiceInput');
+    input.readOnly = false;
+    input.removeAttribute('aria-invalid');
+    const check = practiceEl('#practiceTypeForm button');
+    check.disabled = false;
+    delete check.dataset.typedResult;
+  }
   stopPracticeSpeech();
   speechSolved=false;
   practiceEl('.practice-stage').scrollTop=0;
@@ -650,13 +658,7 @@ function drawPractice() {
             answer.querySelector('.practice-choice-shards')?.remove();
             answer.disabled = true;
           }
-          const index = practiceIndex, mode = practiceMode;
-          choiceAdvanceTimer = setTimeout(() => {
-            choiceAdvanceTimer = null;
-            if (!practiceDialog.open || practiceMode!==mode || practiceIndex!==index) return;
-            practiceIndex++;
-            drawPractice();
-          }, 1000);
+          advancePracticeAfterFeedback();
         } else if (correct) {
           showFeedback('Верно! '+word.en+' — '+word.ru,true);
           container.querySelectorAll('button').forEach(b=>b.disabled=true);
@@ -672,6 +674,16 @@ function drawPractice() {
       container.append(btn);
     }
   }
+}
+function advancePracticeAfterFeedback(after) {
+  const index = practiceIndex, mode = practiceMode;
+  choiceAdvanceTimer = setTimeout(() => {
+    choiceAdvanceTimer = null;
+    if (!practiceDialog.open || practiceMode!==mode || practiceIndex!==index) return;
+    practiceIndex++;
+    drawPractice();
+    after?.();
+  }, 1000);
 }
 function setPracticeMode(mode) {
   if(!practiceModes.includes(mode)||(mode==='speech'&&mode===practiceMode))return;
@@ -731,8 +743,39 @@ wordsDialog.addEventListener('close', () => {
 });
 practiceEl('#practiceModes').addEventListener('click',event=>{const mode=event.target.closest('button')?.dataset.mode;if(mode)setPracticeMode(mode);});
 if (!usesDictionaryAudio) practiceEl('#speakWord').addEventListener('click',speakPracticeWord);
+practiceEl('#practiceInput').addEventListener('input',event=>event.target.removeAttribute('aria-invalid'));
 practiceEl('#practiceTypeForm').addEventListener('submit',event=>{
   event.preventDefault();
+  if (speechPracticeEnabled && practiceMode==='type') {
+    if (!practiceDialog.open || choiceAdvanceTimer !== null || practiceEl('#practiceTypeForm').hidden) return;
+    const input = practiceEl('#practiceInput');
+    if (!input.value.trim()) return;
+    const check = event.currentTarget.querySelector('button');
+    practiceEl('#practiceAnswer').hidden = true;
+    if (acceptPracticeAnswer(practiceWords[practiceIndex],input.value,false)) {
+      stopChoiceFeedback();
+      input.removeAttribute('aria-invalid');
+      input.readOnly = true;
+      check.disabled = true;
+      check.dataset.typedResult = 'correct';
+      choiceAnnouncement.textContent = 'Верно!';
+      practiceEl('#revealWord').hidden = true;
+      practiceEl('#nextWord').hidden = true;
+      advancePracticeAfterFeedback(() => { if (!practiceEl('#practiceTypeForm').hidden) input.focus({preventScroll:true}); });
+    } else {
+      input.setAttribute('aria-invalid','true');
+      input.focus({preventScroll:true});
+      choiceAnnouncement.textContent = 'Неверно. Исправьте ответ и попробуйте ещё раз.';
+      if (choiceFeedbackTimer === null && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        check.dataset.typedResult = 'incorrect';
+        choiceFeedbackTimer = setTimeout(() => {
+          delete check.dataset.typedResult;
+          choiceFeedbackTimer = null;
+        }, 1080);
+      }
+    }
+    return;
+  }
   if (acceptPracticeAnswer(practiceWords[practiceIndex],practiceEl('#practiceInput').value)) {
     if (practiceMode==='speech') {
       speechSolved=true;
