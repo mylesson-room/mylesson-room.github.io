@@ -1,7 +1,7 @@
 /* Michael classroom pilot. Values from fluenvia-michael-cabinet.css.
    The canonical lesson/workbook and all persistence remain shared. */
 body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) {
-  --class-header-height:52px;--ink:#0c1323;--muted:#5d6479;--primary:#2548bd;--stroke:#e5e4ea;
+  --class-header-height:54px;--ink:#0c1323;--muted:#5d6479;--primary:#2548bd;--stroke:#e5e4ea;
   --class-dark:linear-gradient(#2e3749,#111827);
   --class-active:linear-gradient(#232d40,#101726);
   --class-accent-soft:#eaf0ff;--class-sheet:#fcfbfc;--class-button:#fffffff5;
@@ -466,3 +466,25 @@ body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premi
 body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) .fluenvia-class-tools--inline > button:is(:hover:not([aria-selected="true"]),[aria-selected="true"]){background:transparent;color:#292833;box-shadow:none}
 body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) .fluenvia-class-tools--inline > button[aria-selected="true"]::after{content:"";position:absolute;bottom:-1px;left:50%;width:28px;height:2px;border-radius:2px;background:currentColor;transform:translateX(-50%);pointer-events:none}
 body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) .fluenvia-class-tools--inline > button:focus-visible{outline:2px solid #5b5667;outline-offset:-3px;border-radius:5px}
+
+/* Student wordmark: match Fluenvia's cabinet header at the same viewport. */
+body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout],[data-fluenvia-homework],.teacher-mode) > header {
+  box-sizing:border-box;width:100%;max-width:none;
+}
+body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout],[data-fluenvia-homework],.teacher-mode) .lesson-brand{
+  font:800 23px/1 Manrope,Arial,sans-serif;letter-spacing:-.65px;gap:7px;
+}
+body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout],[data-fluenvia-homework],.teacher-mode) .lesson-brand img{
+  width:25px;height:28px;flex:none;
+}
+@media(max-width:800px){
+  body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout],[data-fluenvia-homework],.teacher-mode) .lesson-brand{font-size:20px}
+  body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout],[data-fluenvia-homework],.teacher-mode) .lesson-brand img{width:22px;height:24px}
+}
+
+/* Keep classroom navigation consistent as the side panels use the available height. */
+body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) .header-right .lesson-home-link{width:44px;padding:0}
+body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) .pager #back{border-radius:999px}
+@media(min-width:801px){
+  body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) #lessonVideo .fluenvia-class-slot:not([hidden]){flex:1 1 0;height:auto;min-height:0}
+}
