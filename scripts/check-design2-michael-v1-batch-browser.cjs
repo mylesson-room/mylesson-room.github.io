@@ -85,9 +85,9 @@ async function run(browser,base,lesson,course,mobile){
       const header=page.locator('header.fluenvia-homework-top');
       assert.equal(await header.locator('.lesson-brand').innerText(),'Fluenvia');
       assert.equal(await header.getByRole('link',{name:'Домой'}).getAttribute('href'),'student-business-ai.html');
-      await header.getByRole('button',{name:'Разделы'}).click();
-      await header.getByRole('navigation',{name:'Разделы домашнего задания'}).waitFor();
-      await header.getByRole('button',{name:'Разделы'}).click();
+      await page.getByRole('button',{name:'Разделы',exact:true}).click();
+      await page.getByRole('navigation',{name:'Разделы домашнего задания'}).waitFor();
+      await page.getByRole('button',{name:'Разделы',exact:true}).click();
     }
     assert.equal(stats.paperBg,shared?'rgba(0, 0, 0, 0)':styledHomework?'rgb(248, 247, 249)':'rgb(255, 255, 255)',tag+' correct lesson surface');
     assert.equal(stats.headingBg==='none',shared||styledHomework,tag+' current flat vs legacy gradient heading');

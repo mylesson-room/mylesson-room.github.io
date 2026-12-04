@@ -166,5 +166,34 @@ async function renderHomework(){
   }
  }
 }
-window.GoStudyHomework={definitions,renderLesson,renderHomework};
+// This published-only workbook has no classroom shell. Use the same finance
+// word events read by the lesson, without loading chat/video or writing anything.
+async function readWords(){
+ const room = await member();
+ const words=new Map();
+ if(!room.teacher){
+  try{
+   const local=JSON.parse(localStorage.getItem('gostudy-business-ai-shared-v1')||'{}');
+   for(const w of Array.isArray(local.words)?local.words:[]){
+    if(typeof w?.en==='string'&&typeof w.ru==='string'&&w.en.trim())words.set(w.en.trim().toLowerCase(),{en:w.en,ru:w.ru});
+   }
+  }catch{}
+ }
+ let cursor=0;
+ while(true){
+  const query=new URLSearchParams({select:'seq,payload',kind:'eq.word',seq:'gt.'+cursor,order:'seq.asc',limit:'500'});
+  const batch=await api('/rest/v1/gostudy_finance_events?'+query);
+  for(const event of batch){
+   cursor=event.seq;
+   const w=event.payload;
+   if(typeof w?.en!=='string'||typeof w.ru!=='string'||!w.en.trim())continue;
+   const key=w.en.trim().toLowerCase();
+   if(w.removed)words.delete(key);
+   else words.set(key,{en:w.en,ru:w.ru});
+  }
+  if(batch.length<500)break;
+ }
+ return [...words.values()].reverse();
+}
+window.GoStudyHomework={definitions,renderLesson,renderHomework,readWords};
 })();

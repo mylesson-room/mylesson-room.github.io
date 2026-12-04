@@ -41,27 +41,30 @@ const server = http.createServer((req, res) => {
       assert.equal(await brand.locator('.lesson-brand').innerText(),'Fluenvia');
       assert.match(await brand.locator('img').getAttribute('src'),/fluenvia-brand-mark\.svg/);
       assert.ok((await brand.boundingBox()).x < (await header.getByRole('link',{name:'Домой'}).boundingBox()).x);
-      const controls = header.locator('.fluenvia-homework-control');
-      assert.deepEqual(await controls.allTextContents().then(x=>x.map(y=>y.trim())), ['Разделы','Словарь','Домой']);
+      const controls = page.locator('.fluenvia-homework-tabs button');
+      assert.deepEqual(await controls.allTextContents().then(x=>x.map(y=>y.trim())), ['Разделы','Словарь']);
       assert.equal(await page.locator('#lessonVideo').isVisible(),false);
       assert.equal(await page.locator('.finance-chat').isVisible(),false);
       assert.equal(await page.locator('#lessonDivider').isVisible(),false);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
-      const sections = header.getByRole('button',{name:'Разделы'});
+      const sections = page.getByRole('button',{name:'Разделы',exact:true});
+      assert.equal(await sections.getAttribute('aria-expanded'),'false','sections initially closed');
+      assert.equal(await page.getByRole('button',{name:'Словарь',exact:true}).getAttribute('aria-expanded'),'false','dictionary initially closed');
       await sections.click();
-      const navigation = header.getByRole('navigation',{name:'Разделы домашнего задания'});
+      const navigation = page.getByRole('navigation',{name:'Разделы домашнего задания'});
       await navigation.waitFor();
       const panel = await navigation.boundingBox();
       assert.ok(panel.x>=0 && panel.x+panel.width<=width, 'popup stays onscreen');
       const parent = await header.boundingBox();
-      assert.ok(panel.width<=300 && panel.y<=parent.y+parent.height+12, JSON.stringify(panel));
+      assert.ok(panel.y>parent.y+parent.height, JSON.stringify(panel));
+      if(width>800) assert.ok(panel.x<(await page.locator('.lesson').boundingBox()).x);
       const rows=navigation.getByRole('button');
       assert.ok(await rows.count()>1, 'uses existing assignments');
       await rows.nth(1).click();
       assert.equal(await page.locator('#page-1').isVisible(),true,'native workbook advances');
       assert.equal(await page.locator('#page-0').isVisible(),false);
-      assert.equal(await sections.getAttribute('aria-expanded'),'false');
-      await sections.click();
+      if(width<800) assert.equal(await sections.getAttribute('aria-expanded'),'false');
+      if(await sections.getAttribute('aria-expanded')==='false') await sections.click();
       assert.equal(await rows.nth(1).getAttribute('aria-current'),'step');
       await rows.nth(1).focus();
       await page.keyboard.press('Escape');
@@ -72,12 +75,16 @@ const server = http.createServer((req, res) => {
       await exercise.blur();
       await sections.click();
       await rows.nth(0).click();
-      await sections.click();
+      if(await sections.getAttribute('aria-expanded')==='false') await sections.click();
       await rows.nth(1).click();
       assert.equal(await exercise.inputValue(), 'is going to rain', 'answer survives section switching');
-      await header.getByRole('button',{name:'Словарь'}).click();
+      await page.getByRole('button',{name:'Словарь',exact:true}).click();
       await page.locator('#lessonDictionary[open]').waitFor();
-      await page.keyboard.press('Escape');
+      assert.equal(await navigation.isVisible(),false,'one panel open at a time');
+      await page.getByRole('button',{name:'Словарь',exact:true}).click();
+      assert.equal(await page.locator('#lessonDictionary').isVisible(),false,'clicking again collapses dictionary');
+      await page.getByRole('button',{name:'Словарь',exact:true}).click();
+      await page.getByRole('button',{name:'Свернуть панель'}).click();
       assert.equal(await page.locator('#lessonDictionary').isVisible(),false);
       assert.match(await header.getByRole('link',{name:'Домой'}).getAttribute('href'),/student-tiktok-a2/);
       if(process.env.FLUENVIA_HOMEWORK_SCREENSHOTS) await page.screenshot({path:'/tmp/fluenvia-homework-'+width+'.png'});
@@ -105,6 +112,52 @@ const server = http.createServer((req, res) => {
     const student='10000000-0000-4000-8000-000000000001';
     const teacher='10000000-0000-4000-8000-000000000002';
     const outsider='10000000-0000-4000-8000-000000000003';
+    for (const width of [1280,390]) {
+      const page=await browser.newPage({viewport:{width,height:844},hasTouch:width<500,isMobile:width<500});
+      await page.addInitScript(id => sessionStorage.setItem('gostudy-cloud-session-v1',JSON.stringify({
+        user:{id},access_token:id,expires_at:Date.now()+3600000
+      })),student);
+      let wordReads=0;
+      await page.route('**/*',route=>{
+        const request=route.request(),url=new URL(request.url());
+        if(url.origin===base || url.protocol==='data:') return route.continue();
+        if(!url.hostname.endsWith('.supabase.co')) return route.abort();
+        const headers={'access-control-allow-origin':base,'access-control-allow-methods':'GET, POST, OPTIONS',
+          'access-control-allow-headers':request.headers()['access-control-request-headers']||'authorization, apikey, content-type'};
+        if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
+        const resource=url.pathname.split('/').at(-1);
+        let json=[];
+        if(resource==='user') json={id:student};
+        if(resource==='gostudy_finance_room') json=[{student_id:student,teacher_id:teacher}];
+        if(resource==='gostudy_homework_published') json=[{exercise_ids:['finance2-warmup-trust','finance2-vocab-01']}];
+        if(resource==='gostudy_finance_events'){
+          assert.equal(request.method(),'GET');
+          assert.equal(url.searchParams.get('kind'),'eq.word');
+          wordReads++;
+          json=[{seq:1,payload:{en:'forecast',ru:'прогноз'}},{seq:2,payload:{en:'obsolete',ru:'устаревший'}},{seq:3,payload:{en:'obsolete',ru:'устаревший',removed:true}}];
+        }
+        return route.fulfill({status:200,headers,json});
+      });
+      await page.goto(base+'/business-ai-finance-b2-02-homework.html');
+      const sections=page.getByRole('button',{name:'Разделы',exact:true});
+      const dictionary=page.getByRole('button',{name:'Словарь',exact:true});
+      await sections.waitFor();
+      assert.equal(await sections.getAttribute('aria-expanded'),'false');
+      assert.equal(await dictionary.getAttribute('aria-expanded'),'false');
+      assert.equal(wordReads,0);
+      await sections.click();
+      assert.equal(await page.getByRole('navigation',{name:'Разделы домашнего задания'}).getByRole('button').count(),2);
+      await dictionary.click();
+      await page.locator('#fluenviaHomeworkWords').getByText('forecast',{exact:true}).waitFor();
+      assert.equal(await page.getByText('obsolete',{exact:true}).count(),0);
+      assert.equal(await sections.getAttribute('aria-expanded'),'false');
+      await dictionary.click();
+      assert.equal(await page.locator('#fluenviaHomeworkWords').isVisible(),false);
+      assert.equal(wordReads,1);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      await page.close();
+    }
+    console.log('PASS published Finance homework toggle, sections and actual read-only dictionary UI');
     const routePath='/engineering-c1-01-homework.html';
     const cabinet='student-engineering-c1.html';
     const payload={
@@ -154,11 +207,11 @@ const server = http.createServer((req, res) => {
         const header=page.locator('header.fluenvia-homework-top');
         await header.waitFor();
         await page.locator('#lessonPages .page.active').waitFor();
-        const sections=header.getByRole('button',{name:'Разделы'});
+        const sections=page.getByRole('button',{name:'Разделы',exact:true});
         await sections.click();
         await page.locator('#lessonSections').getByRole('button',{name:'Writing'}).click();
         assert.equal(await page.locator('#page-1').isVisible(),true);
-        await header.getByRole('button',{name:'Словарь'}).click();
+        await page.getByRole('button',{name:'Словарь',exact:true}).click();
         await page.locator('#lessonDictionary[open]').waitFor();
         assert.equal(await header.getByRole('link',{name:'Домой'}).getAttribute('href'),uid===teacher?'gostudy-teacher.html':cabinet);
         assert.equal(await page.locator('#lessonVideo').isVisible(),false);

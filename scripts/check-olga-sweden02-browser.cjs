@@ -66,9 +66,9 @@ async function run(browser,base,file,mobile){
    const header=page.locator('header.fluenvia-homework-top');
    assert.equal(await header.locator('.lesson-brand').innerText(),'Fluenvia');
    assert.equal(await header.getByRole('link',{name:'Домой'}).getAttribute('href'),'student-sweden.html');
-   await header.getByRole('button',{name:'Разделы'}).click();
-   await header.getByRole('navigation',{name:'Разделы домашнего задания'}).waitFor();
-   await header.getByRole('button',{name:'Разделы'}).click();
+   await page.getByRole('button',{name:'Разделы',exact:true}).click();
+   await page.getByRole('navigation',{name:'Разделы домашнего задания'}).waitFor();
+   await page.getByRole('button',{name:'Разделы',exact:true}).click();
   }
   const viewport=await page.evaluate(()=>({width:document.documentElement.scrollWidth,limit:innerWidth}));
   assert.ok(viewport.width<=viewport.limit+2,tag+' horizontal overflow '+JSON.stringify(viewport));

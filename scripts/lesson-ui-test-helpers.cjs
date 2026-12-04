@@ -22,6 +22,7 @@ async function openSections(page) {
 async function closeDictionary(page) {
   const tab = page.locator('#openClassroomSections');
   if (await tab.count()) await tab.click();
+  else if (await page.locator('.fluenvia-homework-sidebar #lessonDictionary').count()) await page.locator('.fluenvia-homework-close').click();
   else await page.locator('#lessonDictionary form[method=dialog] button').click();
 }
 module.exports = {openChat, openSections, closeDictionary};
