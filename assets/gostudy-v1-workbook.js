@@ -185,6 +185,7 @@ function readStoredWords(){
 $("#openLessonDictionary").addEventListener("click",()=>{
   drawWords();
   if (window.FluenviaClassroom) window.FluenviaClassroom.openDictionary();
+  else if (window.FluenviaHomework) window.FluenviaHomework.toggleDictionary();
   else $("#lessonDictionary").showModal();
 });
 function drawWords(){

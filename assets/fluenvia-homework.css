@@ -100,3 +100,59 @@ body[data-fluenvia-homework] .fluenvia-homework-top :is(.brand,.lesson-brand,.go
   }
 }
 @media print{body[data-fluenvia-homework] .fluenvia-homework-top{display:none!important}}
+
+/* Like the classroom, homework exposes one collapsible panel at a time. */
+body[data-fluenvia-homework] .fluenvia-homework-tools a.fluenvia-homework-home{width:44px;padding:0}
+body[data-fluenvia-homework] .fluenvia-homework-tools a.fluenvia-homework-home svg{display:block}
+body[data-fluenvia-homework] .fluenvia-homework-layout{
+  display:grid;grid-template-columns:minmax(218px,25%) minmax(0,1fr);gap:18px;
+  width:min(100%,1440px);max-width:none;margin:0 auto;padding:16px 18px 18px;align-items:start
+}
+body[data-fluenvia-homework] .fluenvia-homework-layout>.lesson{width:100%;max-width:none;min-width:0}
+body[data-fluenvia-homework] .fluenvia-homework-layout .lesson-content{padding-inline:0}
+body[data-fluenvia-homework] .fluenvia-homework-assigned>.homework-container{width:100%;max-width:none;min-width:0;margin:0;padding-inline:0}
+body[data-fluenvia-homework] .homework-task{scroll-margin-top:68px}
+body[data-fluenvia-homework] .fluenvia-homework-sidebar{
+  display:flex;flex-direction:column;min-width:0;height:calc(100dvh - 128px);position:sticky;top:68px
+}
+body[data-fluenvia-homework] .fluenvia-homework-tabs{display:flex;border-bottom:1px solid #dedce3}
+body[data-fluenvia-homework] .fluenvia-homework-tabs>button{
+  position:relative;display:flex;flex:1;align-items:center;justify-content:center;gap:7px;
+  min-width:0;min-height:44px;padding:4px 5px;margin:0;width:auto;border:0;border-radius:0;
+  background:transparent;box-shadow:none;font:650 14px Manrope,Arial,sans-serif;color:#55535f
+}
+body[data-fluenvia-homework] .fluenvia-homework-tabs>button[aria-expanded=true]{background:transparent;color:#292833}
+body[data-fluenvia-homework] .fluenvia-homework-tabs>button[aria-expanded=true]::after{
+  content:'';position:absolute;bottom:-1px;left:calc(50% - 14px);width:28px;height:2px;background:currentColor;border-radius:2px
+}
+body[data-fluenvia-homework] .fluenvia-homework-tabs svg{width:17px;height:17px;flex:none}
+body[data-fluenvia-homework] .fluenvia-homework-panel{
+  display:flex;flex-direction:column;min-height:0;flex:1;margin-top:9px;border:1px solid #e5e4ea;
+  border-radius:16px;background:#fcfbfc;padding:8px 8px 10px;overflow:hidden
+}
+body[data-fluenvia-homework] .fluenvia-homework-panel .fluenvia-homework-close{
+  align-self:flex-end;flex:none;width:44px;height:44px;display:grid;place-items:center;border:0;
+  box-shadow:none;background:transparent;color:#55535f;font:500 24px/1 Arial;padding:0
+}
+body[data-fluenvia-homework] .fluenvia-homework-panel :is(.fluenvia-homework-section-list,dialog.lesson-dictionary){
+  position:static;inset:auto;display:block;width:100%;max-width:none;height:auto;min-height:0;
+  max-height:none;overflow:auto;overscroll-behavior:contain;margin:0;border:0;border-radius:0;
+  box-shadow:none;padding:2px;background:transparent;color:inherit;text-align:left
+}
+body[data-fluenvia-homework] .fluenvia-homework-panel .fluenvia-homework-section-list button:is(.active,[aria-current],[aria-pressed=true]){
+  background:#eeedf0;color:#252431
+}
+body[data-fluenvia-homework] :is(.fluenvia-homework-tabs,.fluenvia-homework-panel) button:focus-visible{outline:2px solid #566178;outline-offset:-2px}
+body[data-fluenvia-homework] .fluenvia-homework-layout .pager :is(#back,#next){border-radius:999px}
+body[data-fluenvia-homework] .fluenvia-homework-word{display:grid;grid-template-columns:40px minmax(0,1fr);gap:2px 8px;padding:9px 2px;border-bottom:1px solid var(--hw-line);overflow-wrap:anywhere}
+body[data-fluenvia-homework] .fluenvia-homework-word button{grid-row:span 2;border:0;border-radius:8px;background:transparent;min-height:40px;cursor:pointer}
+body[data-fluenvia-homework] .fluenvia-homework-word span,body[data-fluenvia-homework] .fluenvia-homework-word-status{color:var(--hw-muted)}
+body[data-fluenvia-homework] .fluenvia-homework-word-status:empty{display:none}
+@media(max-width:800px){
+  body[data-fluenvia-homework] .fluenvia-homework-layout{
+    grid-template-columns:minmax(0,1fr);gap:10px;padding:7px 10px 14px;overflow:visible
+  }
+  body[data-fluenvia-homework] .fluenvia-homework-sidebar{height:auto;position:relative;top:auto}
+  body[data-fluenvia-homework] .fluenvia-homework-panel{max-height:42dvh;flex:none}
+}
+@media print{body[data-fluenvia-homework] .fluenvia-homework-sidebar{display:none!important}}
