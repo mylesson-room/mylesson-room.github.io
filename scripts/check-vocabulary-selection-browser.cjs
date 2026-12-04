@@ -210,13 +210,15 @@ const server = http.createServer((req, res) => {
         await practice.getByRole('heading', { name: 'Great job!' }).waitFor();
         assert.equal(await practice.locator('#practiceResultScore').innerText(), '1 из 1');
         assert.match(await practice.locator('#practiceResultMessage').innerText(), /Самооценка/);
-        assert.equal(await practice.locator('.practice-fireworks').count(), 0, 'self-assessment is not objectively perfect');
+        assert.equal(await practice.locator('.practice-fireworks').count(), 1, 'perfect self-assessment celebrates');
         await practice.locator('#restartPractice').click();
         assert.equal(await practice.locator('#practiceQuestion').innerText(), 'pursue', 'restart remains available');
+        assert.equal(await practice.locator('.practice-fireworks').count(),0,'restart removes celebration');
         await practice.locator('#revealWord').click();
         await practice.getByRole('button',{name:'Не вспомнил',exact:true}).click();
         await practice.getByRole('heading', { name: 'Keep going!' }).waitFor();
         assert.equal(await practice.locator('#practiceResultScore').innerText(), '0 из 1');
+        assert.equal(await practice.locator('.practice-fireworks').count(),0,'not remembered gets support without fireworks');
         await practice.getByRole('button', { name: 'Сказать слово', exact: true }).click();
         await practice.locator('#revealWord').click();
         await practice.locator('#nextWord').click();

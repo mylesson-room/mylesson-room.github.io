@@ -277,7 +277,8 @@ function renderPracticeResult() {
   resultHeading.textContent = copy[tier][0];
   resultScore.textContent = correct + ' из ' + total;
   resultMessage.textContent = (cards ? 'Самооценка: сколько слов вы вспомнили.' : 'Верно с первой попытки, без подсказок.') + ' ' + copy[tier][1];
-  if (!cards && tier === 'perfect') {
+  // A perfect round celebrates both checked answers and explicitly self-rated recall.
+  if (tier === 'perfect') {
     const decoration = document.createElement('span');
     decoration.className = 'practice-fireworks';
     decoration.setAttribute('aria-hidden', 'true');
