@@ -597,3 +597,6 @@ dialog.fluenvia-vocab-choice{position:fixed}
 .practice-dialog .practice-in-development h3{
   margin:0;color:var(--words-ink,#0c1323);font:inherit;font-weight:800;font-size:clamp(24px,4vw,36px);
 }
+
+/* A student needs the lesson title, not the assignment source or sequence. */
+body.fluenvia-cabinet-v2 .lesson-card-link > .lesson-date{display:none}
