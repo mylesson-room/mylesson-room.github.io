@@ -112,6 +112,7 @@ jobs:
           export GOSTUDY_CHROME
           node scripts/check-olga-sweden02-browser.cjs
           node scripts/check-olga-sweden03-browser.cjs
+          node scripts/check-sweden-assignment-loading-browser.cjs
       - name: Olga real two-browser contexts (synthetic network) and teacher page control
         run: |
           GOSTUDY_CHROME="$(command -v google-chrome)"
@@ -123,6 +124,12 @@ jobs:
           export GOSTUDY_CHROME
           node scripts/check-michael-assignment-browser.cjs
           node scripts/check-michael-cabinet-design.cjs
+      - name: Test clean lesson entry and legacy compatibility
+        run: |
+          GOSTUDY_CHROME="$(command -v google-chrome)"
+          export GOSTUDY_CHROME
+          node scripts/check-clean-lesson-pilot-browser.cjs
+          GOSTUDY_BROWSER=webkit node scripts/check-clean-lesson-pilot-browser.cjs
       - name: Anastasia lesson assignment, private content and shared classroom
         run: |
           GOSTUDY_CHROME="$(command -v google-chrome)"

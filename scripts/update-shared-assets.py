@@ -74,6 +74,11 @@ def input_styles(html):
 for path in sorted(ROOT.glob('*.html')):
     original = path.read_text()
     html = input_styles(lesson_entry_loading(path, classroom_controls(original)))
+    if path.name in {'student-business-ai-finance.html','business-ai-finance-b2-02.html',
+                     'business-ai-finance-b2-02-new.html','business-ai-finance-b2-03.html'}:
+        clean_entry = 'assets/gostudy-clean-lesson-entry.js'
+        if clean_entry not in html:
+            html = html.replace('</head>', f'<script src="{clean_entry}"></script>\n</head>', 1)
     if path.name.startswith('student-') and 'assets/fluenvia-michael-cabinet.css' in html:
         cabinet_theme = re.compile(r'(assets/fluenvia-michael-cabinet\.css)(?:\?v=[\w-]+)?(?=")')
         html = cabinet_theme.sub(lambda match: f'{match[1]}?v={digest(match[1])}', html)
@@ -116,3 +121,11 @@ for path in sorted(ROOT.glob('*.html')):
     updated = ASSET.sub(version, html)
     if updated != original:
         path.write_text(updated)
+
+# The direct entry lives in a real nested Pages directory, not a 404 fallback.
+clean_lesson_entry = ROOT / 'cabinet/lesson/index.html'
+if clean_lesson_entry.exists():
+    html = clean_lesson_entry.read_text()
+    updated = ASSET.sub(lambda match: f'{match[1]}?v={digest(match[1])}', html)
+    if updated != html:
+        clean_lesson_entry.write_text(updated)

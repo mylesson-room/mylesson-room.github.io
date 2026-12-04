@@ -22,9 +22,20 @@
   if(!card || !homework)return;
   const status=document.createElement('p');
   status.className='sweden-assignment-status';
-  status.setAttribute('role','status');
-  status.textContent='По умолчанию открыт урок 2. Проверяем назначение…';
-  card.after(status);
+  const statusText=document.createElement('span');
+  statusText.setAttribute('role','status');
+  const retry=document.createElement('button');
+  retry.type='button';
+  retry.className='secondary';
+  retry.textContent='Повторить проверку';
+  retry.hidden=true;
+  const login=document.createElement('a');
+  login.href='login.html';
+  login.textContent='Войти в аккаунт';
+  login.hidden=true;
+  status.append(statusText,' ',retry,' ',login);
+  const dashboard=card.closest('.michael-dashboard') || card.closest('.cards');
+  dashboard.before(status);
   const detail=document.createElement('details');
   detail.className='sweden-legacy-details';
   const summary=document.createElement('summary');
@@ -33,55 +44,105 @@
   message.textContent='Старые слова и ответы не удалены. Открывайте этот раздел с того же устройства, на котором Вы занимались раньше.';
   const old=document.createElement('a');old.href='sweden-cabinet-legacy.html';old.textContent='Открыть старый кабинет для проверки сохранённых ответов';
   detail.append(summary,message,old);status.after(detail);
-  let liveLoaded=false;
-  function loadLive(){
-    if(liveLoaded || !window.GoStudyFinanceAuth?.userId())return;
-    liveLoaded=true;
+  let liveLoadedFor=null;
+  let verified=null;
+  let pending=null;
+  const links=[card,homework];
+  function showStatus(message='', canRetry=false, needsLogin=false, retrying=false){
+    // Update visibility and live text separately so a focused action stays in the DOM.
+    status.hidden=!message;
+    statusText.textContent=message;
+    retry.hidden=!canRetry && !retrying;
+    if(retrying)retry.setAttribute('aria-disabled','true');
+    else retry.removeAttribute('aria-disabled');
+    login.hidden=!needsLogin;
+  }
+  function disableLinks(){
+    for(const link of links){
+      link.removeAttribute('href');
+      link.setAttribute('role','link');
+      link.setAttribute('aria-disabled','true');
+    }
+  }
+  function loadLive(userId){
+    if(liveLoadedFor || window.GoStudyFinanceAuth?.userId()!==userId)return;
+    liveLoadedFor=userId;
     const script=document.createElement('script');
     script.src='assets/gostudy-finance-live.js?v=classroom-sweden-1';
     script.onerror=()=>{
-      liveLoaded=false;
-      status.textContent='Словарь и чат временно не синхронизируются. Проверьте интернет.';
+      liveLoadedFor=null;
+      if(!pending && verified?.userId===userId && retry.hidden)
+        showStatus('Словарь и чат временно не синхронизируются.',true);
     };
     document.head.append(script);
   }
-  function show(path){
+  function show(path,userId){
     const key=path==='sweden-a2-03.html' ? path : 'sweden-a2-02-michael.html';
     const selected=lessons[key];
-    if(document.body.dataset.classroomLesson!==key && liveLoaded){
-      // Existing room subscription is tied to the previous assignment.
-      // Refresh first; never silently connect to the wrong lesson's event stream.
+    if(liveLoadedFor && (liveLoadedFor!==userId || document.body.dataset.classroomLesson!==key)){
+      // The existing subscription is bound to the verified account and lesson.
+      disableLinks();
       location.reload();
-      return;
+      return false;
     }
     document.body.dataset.liveCourse='sweden-a2';
     document.body.dataset.classroomLesson=key;
     window.FluenviaAssignmentView.apply({lesson:key,title:selected.title,label:selected.label,
       ariaLabel:'Открыть '+selected.title,homework:selected.homework,
       homeworkTitle:'Домашнее задание · '+selected.title});
-    status.textContent='Текущий урок: '+selected.title;
+    for(const link of links){
+      link.removeAttribute('aria-disabled');
+      link.removeAttribute('role');
+    }
+    verified={userId,key};
+    return true;
   }
-  show('sweden-a2-02-michael.html');
-  async function refresh(){
+  function refresh(fromRetry=false){
     const auth=window.GoStudyFinanceAuth;
-    if(!auth?.userId()){
-      status.textContent='Для проверки назначения войдите в свой аккаунт GoStudy. Пока доступен урок 2 в новом дизайне.';
+    const userId=auth?.userId();
+    if(!userId){
+      pending=null;
+      verified=null;
+      disableLinks();
+      showStatus('Чтобы открыть назначенный урок, войдите в свой аккаунт.',false,true);
       return;
     }
-    try{
-      const row=await window.FluenviaAssignmentReader.read(async path=>auth.request(path,{},await auth.token()),auth.userId(),'sweden-a2');
-      if(!row){status.textContent='Пока назначен урок 2 в новом дизайне.';return;}
-      if(!Object.hasOwn(lessons,row.lesson_path))throw Error('Неизвестный урок в назначении.');
-      show(row.lesson_path);
-    }catch(error){
-      status.textContent='Нет связи с назначениями: пока доступен урок 2 в новом дизайне. Обновите страницу позже.';
-      console.warn('Sweden assignment read:',error.message);
-    }finally{
-      // A single course-scoped real-time subscription provides the same shared
-      // vocabulary/chat events as Michael, only after authenticated selection.
-      loadLive();
+    if(pending?.userId===userId)return pending.promise;
+    const hadVerified=verified?.userId===userId;
+    if(!hadVerified){
+      verified=null;
+      disableLinks();
     }
+    showStatus('Проверяем назначение урока…',false,false,fromRetry);
+    const current={userId};
+    pending=current;
+    current.promise=(async()=>{
+      try{
+        const row=await window.FluenviaAssignmentReader.read(async path=>auth.request(path,{},await auth.token()),userId,'sweden-a2');
+        if(pending!==current)return;
+        if(window.GoStudyFinanceAuth?.userId()!==userId){ pending=null; return refresh(); }
+        if(row && !Object.hasOwn(lessons,row.lesson_path))throw Error('Неизвестный урок в назначении.');
+        if(show(row?.lesson_path ?? 'sweden-a2-02-michael.html',userId)){
+          if(fromRetry && document.activeElement===retry)card.focus();
+          showStatus();
+          loadLive(userId);
+        }
+      }catch(error){
+        if(pending!==current)return;
+        if(window.GoStudyFinanceAuth?.userId()!==userId){ pending=null; return refresh(); }
+        if(!hadVerified)disableLinks();
+        showStatus(hadVerified
+          ? 'Не удалось обновить назначение. Показан последний подтверждённый урок.'
+          : 'Не удалось проверить назначение урока. Проверьте соединение и попробуйте снова.',true);
+        console.warn('Sweden assignment read:',error.message);
+      }finally{
+        if(pending===current)pending=null;
+      }
+    })();
+    return current.promise;
   }
+  disableLinks();
+  retry.addEventListener('click',()=>refresh(true));
   refresh();
-  window.addEventListener('pageshow',refresh);
+  window.addEventListener('pageshow',()=>refresh());
 })();
