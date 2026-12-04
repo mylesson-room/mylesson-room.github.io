@@ -588,7 +588,6 @@ dialog.fluenvia-vocab-choice{position:fixed}
 [data-fluenvia-speech-practice] .practice-dialog #practiceTypeForm button[data-typed-result=incorrect]{
   animation:practice-choice-wrong 360ms ease-in-out 3;
 }
-[data-fluenvia-speech-practice] .practice-dialog #practiceInput[aria-invalid=true]{border-color:#e5b2b8}
 @media(prefers-reduced-motion:reduce){
   [data-fluenvia-speech-practice] .practice-dialog #practiceTypeForm button[data-typed-result]{animation:none}
 }
