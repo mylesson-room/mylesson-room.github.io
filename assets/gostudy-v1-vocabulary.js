@@ -366,7 +366,54 @@ if (speechPracticeEnabled) {
   question.before(wordLine);
   wordLine.append(practiceEl('#speakWord'), question);
 }
+let choiceFeedbackTimer = null;
+function stopChoiceFeedback() {
+  if (choiceFeedbackTimer !== null) clearTimeout(choiceFeedbackTimer);
+  choiceFeedbackTimer = null;
+}
+function choiceShards(button) {
+  const effect = document.createElement('span');
+  effect.className = 'practice-choice-shards';
+  effect.setAttribute('aria-hidden','true');
+  for (const [shape,x,y,turn] of [
+    ['0 0, 38% 0, 29% 44%',-28,-19,-34],['0 0, 29% 44%, 0 53%',-35,-5,19],
+    ['38% 0, 73% 0, 55% 50%, 29% 44%',-6,-26,-19],
+    ['73% 0, 100% 0, 100% 39%, 55% 50%',32,-20,27],
+    ['0 53%, 29% 44%, 55% 50%, 23% 100%, 0 100%',-25,20,-22],
+    ['55% 50%, 71% 100%, 23% 100%',-5,24,30],
+    ['55% 50%, 100% 39%, 100% 100%, 71% 100%',33,19,24]
+  ]) {
+    const shard = document.createElement('i');
+    shard.style.clipPath = 'polygon('+shape+')';
+    shard.style.setProperty('--shard-x',x+'px');
+    shard.style.setProperty('--shard-y',y+'px');
+    shard.style.setProperty('--shard-turn',turn+'deg');
+    effect.append(shard);
+  }
+  button.append(effect);
+}
+function dismissWrongChoice(button,container) {
+  const preserveFocus = button.matches(':focus-visible');
+  button.disabled = true;
+  if (preserveFocus) container.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
+  const hide = () => {
+    button.dataset.choiceResult = 'removed';
+    button.setAttribute('aria-hidden','true');
+    button.querySelector('.practice-choice-shards')?.remove();
+  };
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { hide(); return; }
+  button.dataset.choiceResult = 'incorrect';
+  choiceFeedbackTimer = setTimeout(() => {
+    button.dataset.choiceResult = 'shattering';
+    choiceShards(button);
+    choiceFeedbackTimer = setTimeout(() => {
+      choiceFeedbackTimer = null;
+      hide();
+    }, 280);
+  }, 1080);
+}
 function stopChoiceAdvance() {
+  stopChoiceFeedback();
   if (choiceAdvanceTimer !== null) clearTimeout(choiceAdvanceTimer);
   choiceAdvanceTimer = null;
 }
@@ -574,32 +621,39 @@ function drawPractice() {
     for (const fallback of other)if(options.length<3&&!options.includes(fallback))options.push(fallback);
     options.splice(practiceIndex%(options.length+1),0,word.ru);
     if(options.length===1){const help=document.createElement('p');help.textContent='Для вариантов ответа добавьте ещё несколько слов. Пока можно открыть перевод.';container.append(help);}
-    const visualChoiceFeedback = speechPracticeEnabled && practiceMode==='choice';
+    const visualChoiceFeedback = speechPracticeEnabled;
     const correctValue = normalized(word.ru);
     for(const option of options){
       const btn=document.createElement('button');btn.type='button';btn.textContent=option;
       btn.addEventListener('click', () => {
         const correct = normalized(option)===correctValue;
         if (speechPracticeEnabled && (!practiceDialog.open || choiceAdvanceTimer !== null || btn.disabled)) return;
+        if (visualChoiceFeedback && !correct && choiceFeedbackTimer !== null) return;
         recordPracticeAnswer(correct);
         if (visualChoiceFeedback) {
           if (!correct) {
-            btn.dataset.choiceResult = 'incorrect';
-            choiceAnnouncement.textContent = 'Попробуйте ещё раз.';
+            dismissWrongChoice(btn,container);
+            choiceAnnouncement.textContent = 'Неверный вариант убран. Попробуйте ещё раз.';
             return;
           }
           choiceAnnouncement.textContent = 'Верно!';
           practiceEl('#practiceAnswer').hidden = true;
           practiceEl('#revealWord').hidden = true;
           practiceEl('#nextWord').hidden = true;
+          stopChoiceFeedback();
           for (const answer of container.querySelectorAll('button')) {
-            answer.dataset.choiceResult = answer === btn ? 'correct' : 'incorrect';
+            if (answer === btn) answer.dataset.choiceResult = 'correct';
+            else if (answer.dataset.choiceResult !== 'removed') {
+              answer.dataset.choiceResult = 'fading';
+              answer.setAttribute('aria-hidden','true');
+            }
+            answer.querySelector('.practice-choice-shards')?.remove();
             answer.disabled = true;
           }
-          const index = practiceIndex;
+          const index = practiceIndex, mode = practiceMode;
           choiceAdvanceTimer = setTimeout(() => {
             choiceAdvanceTimer = null;
-            if (!practiceDialog.open || practiceMode!=='choice' || practiceIndex!==index) return;
+            if (!practiceDialog.open || practiceMode!==mode || practiceIndex!==index) return;
             practiceIndex++;
             drawPractice();
           }, 1000);

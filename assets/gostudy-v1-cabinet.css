@@ -478,8 +478,39 @@ dialog.fluenvia-vocab-choice{position:fixed}
 [data-fluenvia-speech-practice] .practice-dialog .practice-options button[data-choice-result=correct]{
   border-color:#38855e;background:#d7eee0;color:#0b532f;
 }
+[data-fluenvia-speech-practice] .practice-dialog .practice-options button[data-choice-result]{
+  position:relative;transform-origin:center;
+}
+[data-fluenvia-speech-practice] .practice-dialog .practice-options button[data-choice-result=correct]{
+  animation:practice-choice-near 880ms cubic-bezier(.17,.73,.22,1) both;z-index:1;
+}
 [data-fluenvia-speech-practice] .practice-dialog .practice-options button[data-choice-result=incorrect]{
-  border-color:#e5b2b8;background:#f9e5e7;color:#762d3b;
+  animation:practice-choice-wrong 360ms ease-in-out 3;
+}
+[data-fluenvia-speech-practice] .practice-dialog .practice-options button[data-choice-result=shattering]{
+  border-color:transparent;background:transparent;color:transparent;pointer-events:none;
+}
+[data-fluenvia-speech-practice] .practice-dialog .practice-options button[data-choice-result=fading]{
+  animation:practice-choice-fade 150ms ease-out both;pointer-events:none;
+}
+[data-fluenvia-speech-practice] .practice-dialog .practice-options button[data-choice-result=removed]{visibility:hidden}
+.practice-choice-shards,.practice-choice-shards i{position:absolute;inset:0;pointer-events:none}
+.practice-choice-shards i{
+  border-radius:inherit;background:#edc2c7;animation:practice-choice-shard 280ms ease-out both;
+}
+.practice-choice-shards i:nth-child(even){background:#f3d9dc}
+@keyframes practice-choice-wrong{
+  0%,100%{background:#fff;border-color:#dedce3;color:#292833}
+  45%{background:#f9e5e7;border-color:#e5b2b8;color:#762d3b}
+}
+@keyframes practice-choice-shard{
+  to{transform:translate(var(--shard-x),var(--shard-y)) rotate(var(--shard-turn)) scale(.72);opacity:0}
+}
+@keyframes practice-choice-near{from{transform:scale(1)}to{transform:scale(1.08)}}
+@keyframes practice-choice-fade{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){
+  [data-fluenvia-speech-practice] .practice-dialog .practice-options button[data-choice-result]{animation:none}
+  [data-fluenvia-speech-practice] .practice-dialog .practice-options button[data-choice-result=fading]{visibility:hidden}
 }
 @media(max-width:420px){
   [data-fluenvia-speech-practice] .practice-dialog .dialog-actions{gap:6px}
@@ -503,12 +534,12 @@ dialog.fluenvia-vocab-choice{position:fixed}
 }
 [data-fluenvia-speech-practice] .practice-dialog .practice-fireworks i{
   position:absolute;top:50%;left:50%;width:5px;height:5px;border-radius:50%;
-  background:#6e799c;opacity:.6;
+  background:var(--words-accent,#2548bd);opacity:.6;
   transform:rotate(var(--angle)) translateX(68px);
   animation:fluenvia-perfect-spark .85s ease-out both;
 }
-[data-fluenvia-speech-practice] .practice-dialog .practice-fireworks i:nth-child(2n){background:#9b7647}
-[data-fluenvia-speech-practice] .practice-dialog .practice-fireworks i:nth-child(3n){background:#657d76}
+[data-fluenvia-speech-practice] .practice-dialog .practice-fireworks i:nth-child(2n){background:var(--words-muted,#5d6479)}
+[data-fluenvia-speech-practice] .practice-dialog .practice-fireworks i:nth-child(3n){background:#38855e}
 @keyframes fluenvia-perfect-spark{
   from{transform:rotate(var(--angle)) translateX(54px);opacity:.8}
   to{transform:rotate(var(--angle)) translateX(clamp(80px,20vw,175px));opacity:0}

@@ -103,8 +103,12 @@ const unpack = token => {
   assert.doesNotMatch(front, /JAAS_PRIVATE_KEY|service_role/);
   // Regression: formerly a delayed/missing chat handshake disabled the video
   // button forever. Test actual browser-adapter callbacks with synthetic DOM.
-  async function simulateVideo({ user, selected = null, rooms = [], includeAuth = true, mobile = false }) {
+  async function simulateVideo({ user, selected = null, rooms = [], includeAuth = true, mobile = false, failedScriptLoads = 0, stalledToken = false }) {
     const events = {};
+    const callEvents = {};
+    const timers = new Map();
+    let timerId = 0;
+    let scriptLoads = 0;
     const controls = [];
     const calls = [];
     let joined;
@@ -132,7 +136,13 @@ const unpack = token => {
     }[selector] || null);
     const documentStub = {
       body: { hasAttribute: name => name === 'data-jaas-video-pilot', classList: styleClasses() },
-      head: { append(script) { script.onload(); } },
+      head: { append(script) {
+        if (++scriptLoads <= failedScriptLoads) script.onerror();
+        else {
+          w.JitsiMeetExternalAPI = JitsiStub;
+          script.onload();
+        }
+      } },
       querySelector: selector => ({
         '#lessonVideo .video-workspace': workspace,
         '#lessonVideo .video-preview': placeholder,
@@ -151,29 +161,40 @@ const unpack = token => {
         return { ok: true, data: rooms };
       },
     } : undefined;
+    class JitsiStub {
+      constructor(domain, options) { starts++; joined = { domain, options }; }
+      addEventListener(name, listener) { callEvents[name] = listener; }
+      dispose() { disposed++; }
+    }
     const w = {
       GoStudyFinanceAuth: auth,
       addEventListener() {},
       matchMedia: () => ({ matches: mobile }),
-      JitsiMeetExternalAPI: class {
-        constructor(domain, options) { starts++; joined = { domain, options }; }
-        addEventListener() {}
-        dispose() { disposed++; }
-      },
+      JitsiMeetExternalAPI: failedScriptLoads ? undefined : JitsiStub,
     };
     const fetchMock = async (url, options) => {
       const body = JSON.parse(options.body);
       calls.push({ kind: 'token', url, body });
+      if (stalledToken) return new Promise(() => {});
       return Response.json({ appId, room: 'gostudy-finance-' + student.replace(/-/g, ''), jwt: 'synthetic-jwt' });
     };
     vm.runInNewContext(front, {
       document: documentStub, window: w, fetch: fetchMock, Response, AbortSignal,
       URLSearchParams, Error,
+      setTimeout(callback, delay) { timers.set(++timerId, { callback, delay }); return timerId; },
+      clearTimeout(id) { timers.delete(id); },
     }, { filename: 'gostudy-jaas-video.js' });
     const connect = controls.find(el => el.className === 'call-btn jaas-connect');
     assert.ok(connect, 'Connect button must be rendered');
     assert.equal(connect.disabled, false, 'Connect must be usable without FinanceLive');
-    await connect.listeners.click();
+    const attempt = connect.listeners.click();
+    if (stalledToken) {
+      await new Promise(resolve => setImmediate(resolve));
+      const timer = [...timers.values()].find(timer => timer.delay === 15000);
+      assert.ok(timer, 'Token timeout works even without AbortController');
+      timer.callback();
+    }
+    await attempt;
     if (joined) {
       assert.equal(joined.options.configOverwrite.toolbarButtons.length, 0,
         'Jitsi controls must stay off the video in both layouts');
@@ -192,7 +213,24 @@ const unpack = token => {
       assert.equal(starts, 1, 'One Jitsi iframe per call throughout lesson navigation');
       assert.equal(disposed, 0, 'Lesson navigation never disposes video');
     }
-    return { calls, joined, status: state.textContent };
+    if (joined) {
+      const timer = [...timers.values()].find(timer => timer.delay === 45000);
+      assert.ok(timer);
+      for (const [id, entry] of timers) { if (entry === timer) timers.delete(id); }
+      timer.callback();
+      assert.match(state.textContent, /V4/);
+      callEvents.videoConferenceJoined({ id: 'self' });
+      assert.match(state.textContent, /Ждём собеседника/);
+      callEvents.participantJoined({ id: 'remote' });
+      assert.match(state.textContent, /Собеседник в видеокомнате/);
+      callEvents.peerConnectionFailure();
+      assert.match(state.textContent, /V5/);
+      callEvents.readyToClose();
+      assert.match(state.textContent, /V5/);
+      assert.equal(connect.disabled, false);
+      assert.equal(timers.size, 0);
+    }
+    return { calls, joined, scriptLoads, status: state.textContent };
   }
   const teacherVideo = await simulateVideo({
     user: teacher, rooms: [{ teacher_id: teacher, student_id: student }],
@@ -208,6 +246,14 @@ const unpack = token => {
   const selectedTeacher = await simulateVideo({ user: teacher, selected: student, mobile: true });
   assert.equal(selectedTeacher.calls.length, 1);
   assert.equal(selectedTeacher.calls[0].body.studentId, student);
+  const transient = await simulateVideo({ user: teacher, selected: student, failedScriptLoads: 1 });
+  assert.equal(transient.scriptLoads, 2);
+  assert.ok(transient.joined);
+  const scriptUnavailable = await simulateVideo({ user: teacher, selected: student, failedScriptLoads: 2 });
+  assert.equal(scriptUnavailable.scriptLoads, 2);
+  assert.match(scriptUnavailable.status, /V3/);
+  const tokenTimeout = await simulateVideo({ user: teacher, selected: student, stalledToken: true });
+  assert.match(tokenTimeout.status, /V2/);
   const noSession = await simulateVideo({ includeAuth: false });
   assert.equal(noSession.calls.length, 0);
   assert.match(noSession.status, /Войдите в аккаунт/);

@@ -180,14 +180,27 @@ const server = http.createServer((req, res) => {
         assert.equal(await audio.locator('svg[aria-hidden="true"]').count(), 1);
         assert.equal(await audio.getAttribute('aria-label'), 'Прослушать слово');
         await wrongAnswer.click();
-        assert.equal(await wrongAnswer.getAttribute('data-choice-result'), 'incorrect');
+        const reduceMotion=await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
+        if (!reduceMotion) {
+          assert.equal(await wrongAnswer.getAttribute('data-choice-result'), 'incorrect');
+          assert.equal(await wrongAnswer.isDisabled(),true);
+          assert.equal(await wrongAnswer.evaluate(el=>getComputedStyle(el).animationIterationCount),'3');
+          await page.locator('#practiceOptions button[data-choice-result=shattering] .practice-choice-shards').waitFor();
+          assert.equal(await page.locator('.practice-choice-shards i').count(),7);
+        } else {
+          assert.equal(await page.locator('#practiceOptions button[data-choice-result=incorrect]').count(),0);
+        }
+        await page.locator('#practiceOptions button[data-choice-result=removed]').waitFor({state:'attached'});
+        assert.equal(await wrongAnswer.isVisible(),false);
         assert.equal(await correctAnswer.isEnabled(), true);
         assert.equal(await page.locator('#practiceAnswer').isVisible(), false);
         await correctAnswer.click();
         assert.equal(await correctAnswer.getAttribute('data-choice-result'), 'correct');
         assert.equal(await correctAnswer.isDisabled(), true);
         assert.equal(await correctAnswer.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(215, 238, 224)');
-        assert.equal(await wrongAnswer.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(249, 229, 231)');
+        assert.equal(await correctAnswer.evaluate(el=>getComputedStyle(el).animationName),reduceMotion?'none':'practice-choice-near');
+        assert.ok(await page.locator('#practiceOptions button[data-choice-result=fading]').count()>0);
+        assert.equal(await page.locator('#practiceOptions button[data-choice-result=incorrect]').count(),0);
         assert.equal(await page.locator('#practiceAnswer').isVisible(), false);
         assert.equal(await page.locator('#nextWord').isVisible(), false);
         await practice.getByRole('heading', { name: 'Keep going!' }).waitFor();
@@ -225,6 +238,11 @@ const server = http.createServer((req, res) => {
         await practice.getByRole('heading', { name: 'Keep going!' }).waitFor();
         assert.equal(await practice.locator('#practiceResultScore').innerText(), '0 из 1', 'revealing an objective answer is not scored correct');
         assert.equal(await practice.locator('#nextPracticeMode').isVisible(), false, 'no next mode after the last');
+        await practice.getByRole('button', {name:'На слух',exact:true}).click();
+        assert.equal(await practice.locator('#practiceQuestion').isVisible(),false);
+        await correctAnswer.click();
+        await practice.getByRole('heading',{name:'Great job!'}).waitFor();
+        assert.equal(await practice.locator('#practiceResultScore').innerText(),'1 из 1','listen correct answer advances on the existing delay');
         assert.equal(await practice.locator('#restartPractice').isVisible(), true);
       }
       if (testCase.mastery) {

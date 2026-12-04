@@ -55,7 +55,7 @@
   body.jaas-video-active #lessonVideo .jaas-on-call .video-actions>a,
   body.jaas-video-active #lessonVideo .jaas-on-call .video-actions>span,
   body.jaas-video-active #lessonVideo .jaas-on-call .jaas-expand,
-  body.jaas-video-active #lessonVideo .jaas-on-call .jaas-message{display:none!important}
+  body.jaas-video-active #lessonVideo .jaas-on-call:not(.jaas-status-alert):not(.jaas-in-room) .jaas-message{display:none!important}
   body.jaas-video-active #lessonVideo .jaas-on-call .jaas-size,
   body.jaas-video-active #lessonVideo .jaas-on-call .jaas-leave{
     display:inline-flex!important;align-items:center;justify-content:center;
@@ -499,7 +499,7 @@ body:is([data-premium-feed="michael-v1"],[data-dud-b1-premium]) #lessonVideo .ja
   clip-path:inset(50%);
 }
 body:is([data-premium-feed="michael-v1"],[data-dud-b1-premium]) #lessonVideo .jaas-status-alert .jaas-message,
-body:is([data-premium-feed="michael-v1"],[data-dud-b1-premium]) #lessonVideo .jaas-joining .jaas-message{
+body:is([data-premium-feed="michael-v1"],[data-dud-b1-premium]) #lessonVideo :is(.jaas-joining,.jaas-in-room) .jaas-message{
   position:static;
   width:auto;
   height:auto;
