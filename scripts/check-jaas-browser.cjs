@@ -260,10 +260,18 @@ async function exercise(browser, origin, opts) {
       }
       assert.equal(await microphone.isEnabled(),true);
       assert.equal(await camera.isEnabled(),true);
+      const strike = control => control.evaluate(el => getComputedStyle(el,'::after').content !== 'none' &&
+        getComputedStyle(el,'::after').backgroundColor === 'rgb(255, 111, 121)');
+      assert.equal(await strike(microphone),true,'Muted microphone shows the red strike');
+      assert.equal(await strike(camera),false,'Active camera has no strike');
       await microphone.click();
       assert.equal(await microphone.getAttribute('aria-pressed'),'true','Microphone UI must follow real mute event');
+      assert.equal(await strike(microphone),false,'Unmuted microphone has no strike');
       await camera.click();
       assert.equal(await camera.getAttribute('aria-pressed'),'false','Camera UI must follow real mute event');
+      assert.equal(await strike(camera),true,'Disabled camera shows the red strike');
+      await camera.click();
+      assert.equal(await strike(camera),false,'Re-enabled camera has no strike');
       const commands = await page.evaluate(() => window.__jitsiCommands);
       assert.ok(commands.includes('toggleAudio') && commands.includes('toggleVideo'),'UI controls must use real Jitsi commands');
       assert.equal(await endCall.isVisible(),true);
