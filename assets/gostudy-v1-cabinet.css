@@ -348,13 +348,28 @@ body[data-classroom-course] .lesson-card-link h2{max-width:100%}
 }
 .vocab-dialog .primary:hover{transform:none;filter:brightness(1.08)}
 .vocab-dialog .secondary,
-.vocab-dialog :is(.practice-options button,[data-word-tab],.practice-speak){
+.vocab-dialog :is(.practice-options button,.practice-speak){
   min-height:44px;border:1px solid var(--words-line);border-radius:12px;
   background:#fff;color:var(--words-ink);box-shadow:none;
 }
-.vocab-dialog [data-word-tab]{cursor:pointer;font:inherit;padding:9px 12px}
-.vocab-dialog .vocabulary-status-tabs{display:flex;gap:7px;margin:10px 0 14px;flex-wrap:wrap}
-.vocab-dialog [data-word-tab][aria-pressed=true],
+/* Lightweight list switches, following the lesson toolbar's underline. */
+.vocab-dialog .vocabulary-status-tabs:not([hidden]){
+  display:flex;gap:clamp(8px,3vw,20px);margin:10px 0 14px;
+  border-bottom:1px solid var(--words-line);
+}
+.vocab-dialog .vocabulary-status-tabs > button{
+  position:relative;min-height:44px;cursor:pointer;
+  font:inherit;font-weight:650;padding:7px 8px;background:transparent;
+  border:0;border-radius:0;box-shadow:none;color:#55535f;
+}
+.vocab-dialog .vocabulary-status-tabs > button:is(:hover,[aria-pressed=true]){color:#292833}
+.vocab-dialog .vocabulary-status-tabs > button[aria-pressed=true]::after{
+  content:"";position:absolute;left:50%;bottom:-1px;width:28px;height:2px;
+  border-radius:2px;background:currentColor;transform:translateX(-50%);pointer-events:none;
+}
+.vocab-dialog .vocabulary-status-tabs > button:focus-visible{
+  outline:2px solid #5b5667;outline-offset:-3px;border-radius:5px;
+}
 .vocab-dialog .practice-modes button[aria-pressed=true]{
   background:var(--words-soft);color:var(--words-accent);box-shadow:none;
 }

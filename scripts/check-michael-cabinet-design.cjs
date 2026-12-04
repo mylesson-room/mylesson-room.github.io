@@ -67,6 +67,14 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('header .nav').isVisible(),false,'No duplicate header navigation');
    await page.locator('#practiceCard').click();await page.locator('#words[open]').waitFor();
    const dictionary=page.locator('#words[open]');
+   const learning=dictionary.getByRole('button',{name:'На изучении',exact:true});
+   const learned=dictionary.getByRole('button',{name:'Изучено',exact:true});
+   await learned.click();
+   assert.equal(await learned.getAttribute('aria-pressed'),'true');
+   assert.equal(await learning.getAttribute('aria-pressed'),'false');
+   assert.deepEqual(await learned.evaluate(el=>[getComputedStyle(el).backgroundColor,getComputedStyle(el,'::after').height]),['rgba(0, 0, 0, 0)','2px'],'No fill; only the active vocabulary view has an underline');
+   await learning.click();
+   assert.equal(await learning.getAttribute('aria-pressed'),'true');
    assert.equal(await dictionary.getByText(/Слова, добавленные во время занятий/).count(),0,'No duplicated lesson source line');
    assert.equal(await dictionary.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(252, 251, 252)','Dictionary uses the cabinet paper color');
    assert.match(await dictionary.locator('#practiceFromWords').evaluate(el=>getComputedStyle(el).backgroundImage),/rgb\(46, 55, 73\).*rgb\(17, 24, 39\)/);
