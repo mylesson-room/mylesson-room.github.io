@@ -335,7 +335,7 @@
     // Keep the reference layout clean, but never hide an authentication,
     // camera or network error from the user.
     workspace.classList.toggle('jaas-status-alert',
-      /ошиб|не удалось|нет доступа|не назначена|войдите|истекла|неверн|недоступен|не поддерживается|проверьте|не пройдена/i.test(text));
+      /ошиб|не удалось|не ответил|нет доступа|не назначена|войдите|истекла|неверн|недоступ|не поддерживается|проверьте|не пройдена/i.test(text));
   };
   function clearMicWarning() {
     if (micWarning) status(callStatus);
@@ -362,9 +362,10 @@
     const previous = api;
     api = null;
     meeting = false;
+    participants.clear();
+    selfId = null;
     if (mobilePanel) {
-      participants.clear();
-      selfId = selectedId = panelTop = miniPosition = drag = null;
+      selectedId = panelTop = miniPosition = drag = null;
       suppressDragClick = false;
       tileTargets.replaceChildren();
       workspace.style.removeProperty('--jaas-panel-top');
@@ -385,35 +386,41 @@
     frame?.remove();
     frame = null;
     placeholder.hidden = false;
-    workspace.classList.remove('jaas-on-call', 'jaas-compact');
+    workspace.classList.remove('jaas-on-call', 'jaas-compact', 'jaas-in-room');
     document.body.classList.remove('jaas-video-active');
     status('Видео отключено');
     busy = false;
     sync();
   }
+  function requestLibrary(appId) {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      let finished = false;
+      const timer = setTimeout(() => finish(Error('Jitsi не ответил за 15 секунд. Попробуйте другой браузер или сеть. (V3)')), 15000);
+      function finish(error) {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        script.onload = null;
+        script.onerror = null;
+        if (error) {
+          script.remove();
+          reject(error);
+        } else resolve();
+      }
+      script.src = 'https://8x8.vc/' + appId + '/external_api.js';
+      script.async = true;
+      script.onload = () => finish(window.JitsiMeetExternalAPI ? null : Error('Видеоплеер Jitsi не загрузился.'));
+      script.onerror = () => finish(Error('Не удалось загрузить Jitsi с 8x8.vc. Попробуйте другой браузер или сеть. (V3)'));
+      document.head.append(script);
+    });
+  }
   function loadLibrary(appId) {
     if (window.JitsiMeetExternalAPI) return Promise.resolve();
     if (!scriptPromise) {
-      scriptPromise = new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        let finished = false;
-        const timer = setTimeout(() => finish(Error('Jitsi не ответил за 15 секунд. Проверьте доступ к 8x8.vc и попробуйте ещё раз.')), 15000);
-        function finish(error) {
-          if (finished) return;
-          finished = true;
-          clearTimeout(timer);
-          script.onload = null;
-          script.onerror = null;
-          if (error) {
-            script.remove();
-            reject(error);
-          } else resolve();
-        }
-        script.src = 'https://8x8.vc/' + appId + '/external_api.js';
-        script.async = true;
-        script.onload = () => finish(window.JitsiMeetExternalAPI ? null : Error('Видеоплеер Jitsi не загрузился.'));
-        script.onerror = () => finish(Error('Сервис Jitsi недоступен в этой сети. Проверьте доступ к 8x8.vc.'));
-        document.head.append(script);
+      scriptPromise = requestLibrary(appId).catch(() => {
+        status('Повторно загружаем видеоплеер Jitsi…');
+        return window.JitsiMeetExternalAPI ? undefined : requestLibrary(appId);
       }).catch(error => { scriptPromise = null; throw error; });
     }
     return scriptPromise;
@@ -477,10 +484,12 @@
       if (!hasSession() || !auth?.token || !auth?.request)
         throw Error('Войдите в аккаунт GoStudy для видеозвонка.');
       const token = await auth.token();
+      if (!token) throw Error('Сессия GoStudy истекла. Войдите заново. (V1)');
       const studentId = await resolveStudentId(auth, token);
+      status('Запрашиваем вход в видеокомнату…');
       const controller = typeof AbortController === 'function' ? new AbortController() : null;
-      const timeout = controller ? setTimeout(() => controller.abort(), 15000) : null;
-      const response = await fetch(endpoint, {
+      let timeout;
+      const request = fetch(endpoint, {
         method: 'POST',
         cache: 'no-store',
         headers: {
@@ -494,10 +503,25 @@
           lessonPath: window.GoStudyLesson?.privateRoom?.lesson || document.body.dataset.classroomLesson,
         } : { studentId }),
         ...(controller ? { signal: controller.signal } : {}),
-      }).finally(() => {
-        if (timeout !== null) clearTimeout(timeout);
+      }).then(async response => ({
+        response,
+        data: await response.json().catch(() => ({})),
+      })).catch(() => {
+        throw Error('Не удалось связаться с сервисом входа в видеокомнату. Попробуйте ещё раз. (V2)');
       });
-      const data = await response.json().catch(() => ({}));
+      const deadline = new Promise((resolve, reject) => {
+        timeout = setTimeout(() => {
+          reject(Error('Сервис входа в видеокомнату не ответил. Попробуйте ещё раз. (V2)'));
+          controller?.abort();
+        }, 15000);
+      });
+      let response, data;
+      try {
+        ({ response, data } = await Promise.race([request, deadline]));
+      } finally {
+        clearTimeout(timeout);
+      }
+      if (response.status === 401) throw Error('Сессия GoStudy истекла. Войдите заново. (V1)');
       if (!response.ok) throw Error(data.error || 'Нет доступа к видеокомнате.');
       if (!appIdFormat.test(data.appId) || !roomFormat.test(data.room) || typeof data.jwt !== 'string')
         throw Error('Неверный ответ сервиса видео.');
@@ -538,45 +562,47 @@
       workspace.classList.add('jaas-on-call');
       document.body.classList.add('jaas-video-active');
       setCompact(mobile() && !mobilePanel);
-      if (mobilePanel) {
-        frame.append(tileTargets);
-        api.addEventListener('participantJoined', ({id, displayName}) => {
-          if (!id || id === selfId) return;
-          participants.set(id, displayName || 'Собеседник');
-          if (meeting && mobile()) setCompact(compact);
-        });
-        api.addEventListener('participantLeft', ({id}) => {
-          participants.delete(id);
-          if (selectedId === id) selectedId = null;
-          if (meeting && mobile()) setCompact(compact);
-        });
-      }
-      if (oneClickPilot) {
-        joinTimer = setTimeout(() => {
-          if (meeting) return;
-          end();
-          status('Не удалось подключиться к звонку. Попробуйте ещё раз.');
-        }, 25000);
-      }
+      const instance = api;
+      const updateParticipants = () => {
+        if (!meeting) return;
+        const text = participants.size > (participants.has(selfId) ? 1 : 0)
+          ? 'Собеседник в видеокомнате'
+          : 'Вы в видеокомнате. Ждём собеседника';
+        if (callStatus.endsWith('(V5)')) return;
+        if (micWarning) callStatus = text;
+        else status(text);
+      };
+      if (mobilePanel) frame.append(tileTargets);
+      api.addEventListener('participantJoined', ({id, displayName}) => {
+        if (api !== instance || !id || id === selfId) return;
+        participants.set(id, displayName || 'Собеседник');
+        updateParticipants();
+        if (meeting && mobilePanel && mobile()) setCompact(compact);
+      });
+      api.addEventListener('participantLeft', ({id}) => {
+        if (api !== instance) return;
+        participants.delete(id);
+        if (selectedId === id) selectedId = null;
+        updateParticipants();
+        if (meeting && mobilePanel && mobile()) setCompact(compact);
+      });
       api.addEventListener('videoConferenceJoined', (event = {}) => {
-        if (joinTimer !== null) clearTimeout(joinTimer);
+        if (api !== instance) return;
+        clearTimeout(joinTimer);
         joinTimer = null;
         meeting = true;
+        workspace.classList.add('jaas-in-room');
+        selfId = event.id;
+        if (selfId) participants.set(selfId, 'Вы');
+        for (const entry of api.getParticipantsInfo?.() || []) {
+          const id = entry.participantId;
+          if (id && id !== selfId) participants.set(id, entry.displayName || 'Собеседник');
+        }
         status('Вы в видеозвонке');
+        updateParticipants();
         sync();
         void readActualAudio(api);
-        // Ask Jitsi to show local + remote participants as a single-column gallery.
-        // Jitsi owns the actual video rendering inside its secure iframe.
         if (mobilePanel) {
-          selfId = event.id;
-          const remote = [...participants];
-          participants.clear();
-          if (selfId) participants.set(selfId, 'Вы');
-          for (const [id,name] of remote) if (id !== selfId) participants.set(id,name);
-          for (const entry of api.getParticipantsInfo?.() || []) {
-            const id = entry.participantId;
-            if (id && id !== selfId) participants.set(id,entry.displayName || 'Собеседник');
-          }
           workspace.classList.add('jaas-mobile-ready');
           if (mobile()) setCompact(true);
           else api.executeCommand('setTileView', true);
@@ -611,10 +637,45 @@
         shareButton.setAttribute('aria-label', label);
         shareButton.title = label;
       });
-      api.addEventListener('errorOccurred', () => status('Jitsi сообщает об ошибке видеозвонка. Попробуйте переподключиться.'));
-      api.addEventListener('videoConferenceLeft', end);
-      api.addEventListener('readyToClose', end);
+      api.addEventListener('browserSupport', event => {
+        if (api !== instance || event?.supported !== false) return;
+        end();
+        status('Этот браузер не поддерживается Jitsi. Откройте урок в обновлённом браузере. (V7)');
+      });
+      api.addEventListener('cameraError', () => {
+        if (api === instance) status('Камера недоступна. Проверьте разрешение браузера и закройте другие приложения с камерой. (V6)');
+      });
+      api.addEventListener('peerConnectionFailure', () => {
+        if (api === instance && meeting) status('Не удалось передать звук и видео. Если связь не восстановится, попробуйте другую сеть. (V5)');
+      });
+      api.addEventListener('errorOccurred', event => {
+        if (api !== instance) return;
+        status(event?.type === 'CONNECTION'
+          ? 'Jitsi сообщает об ошибке сети. Если связь не восстановится, выйдите из звонка и подключитесь снова. (V5)'
+          : 'Jitsi сообщает об ошибке видеозвонка. Попробуйте переподключиться. (V4)');
+      });
+      const closeCall = () => {
+        if (api !== instance) return;
+        const failure = /\(V[45]\)$/.test(callStatus) ? callStatus : null;
+        end();
+        if (failure) status(failure);
+      };
+      api.addEventListener('videoConferenceLeft', closeCall);
+      api.addEventListener('readyToClose', closeCall);
       if (!oneClickPilot) status('Открываем видеокомнату…');
+      joinTimer = setTimeout(() => {
+        if (api !== instance || meeting) return;
+        joinTimer = null;
+        if (oneClickPilot) {
+          closeCall();
+          if (!/\(V[45]\)$/.test(callStatus))
+            status('Не удалось войти в видеокомнату. Попробуйте подключиться снова. (V4)');
+        } else {
+          sync();
+          if (!/\(V[45]\)$/.test(callStatus))
+            status('Вход в видеокомнату не завершён. Нажмите «Присоединиться». Если кнопки нет, выйдите из звонка и попробуйте снова. (V4)');
+        }
+      }, oneClickPilot ? 25000 : 45000);
     } catch (error) {
       end();
       status(error instanceof Error ? error.message : 'Не удалось подключить видео.');

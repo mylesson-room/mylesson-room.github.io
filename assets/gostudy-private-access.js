@@ -74,9 +74,15 @@ if(location.pathname.split('/').pop().startsWith('student-')){
 }
 async function raw(path,opts={},bearer){
  const headers={apikey:publishableKey,...(bearer?{Authorization:'Bearer '+bearer}:{}),...(opts.body!==undefined?{'Content-Type':'application/json'}:{}),...(opts.headers||{})};
- const response=await fetch(project+path,{method:opts.method||'GET',headers,body:opts.body!==undefined?JSON.stringify(opts.body):undefined,signal:AbortSignal.timeout(14000)});
- const data=response.status===204?null:await response.json().catch(()=>null);
- return {ok:response.ok,status:response.status,data};
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),14000);
+ try{
+  const response=await fetch(project+path,{method:opts.method||'GET',headers,body:opts.body!==undefined?JSON.stringify(opts.body):undefined,signal:controller.signal});
+  const data=response.status===204?null:await response.json().catch(()=>null);
+  return {ok:response.ok,status:response.status,data};
+ }finally{
+  clearTimeout(timeout);
+ }
 }
 async function token(){
  if(!session)throw Error('Войдите в GoStudy.');
