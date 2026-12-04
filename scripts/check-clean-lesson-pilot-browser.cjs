@@ -10,8 +10,59 @@ const fixture={title:'Payment review fixture',hero:'Payment review fixture',cabi
 ]};
 const homeFixture={...fixture,key:'finance3hw-fixture',answerNamespace:'finance3hw:'};
 let selected=OLD,seq=0,events=[];
+async function fixtureApi(req,res,url) {
+  // An actual same-origin HTTP response avoids Playwright/WebKit dispatch
+  // races when an authenticated page is replaced during polling.
+  let raw='';
+  if(req.method==='POST'||req.method==='PATCH'){for await(const chunk of req) raw+=chunk;}
+   url.pathname=url.pathname.slice('/__synthetic_api'.length);
+   const actor=(req.headers.authorization||'').replace('Bearer ','');
+   const json=(body,status=200)=>res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'}).end(JSON.stringify(body));
+   if(url.pathname.endsWith('/functions/v1/gostudy-jaas-token')){
+    assert.equal(actor,STUDENT);
+    return json({appId:'vpaas-magic-cookie-synthetic',room:'gostudy-finance-'+STUDENT.replaceAll('-',''),jwt:'synthetic-video-jwt'});
+   }
+   if(url.pathname==='/auth/v1/user')return json(actor?{id:actor,email:'fixture@example.test'}:{},actor?200:401);
+   if(url.pathname.endsWith('/gostudy_finance_room'))return json([TEACHER,STUDENT].includes(actor)?[{student_id:STUDENT,teacher_id:TEACHER}]:[]);
+   if(url.pathname.endsWith('/rpc/gostudy_my_destinations'))return json(actor===STUDENT?[{course:'business-ai-finance'}]:actor===TEACHER?[{course:'teacher'}]:[]);
+   if(url.pathname.endsWith('/rpc/gostudy_assignment_overrides')){
+    assert.equal(req.method,'GET');assert.equal(url.searchParams.get('p_student_id'),STUDENT);
+    return json([TEACHER,STUDENT].includes(actor)?[{student_id:STUDENT,course:'business-ai-finance',lesson_path:selected,source:'finance_selection'}]:[]);
+   }
+   if(url.pathname.endsWith('/rpc/gostudy_set_current_lesson')){
+    if(actor!==TEACHER)return json([],403);
+    assert.equal(req.method,'POST');
+    const body=JSON.parse(raw);assert.equal(body.p_student_id,STUDENT);assert.equal(body.p_course,'business-ai-finance');
+    assert.ok([OLD,NEXT,LIGHT].includes(body.p_lesson_path));selected=body.p_lesson_path;
+    return json([{student_id:STUDENT,lesson_path:selected}]);
+   }
+   if(url.pathname.endsWith('/gostudy_finance_lesson_selection')){
+    if(![TEACHER,STUDENT].includes(actor))return json([]);
+    if(req.method==='PATCH'){
+     if(actor!==TEACHER)return json([],403);
+     const body=JSON.parse(raw);assert.ok([OLD,NEXT,LIGHT].includes(body.lesson_path));selected=body.lesson_path;
+    }
+    return json([{student_id:STUDENT,teacher_id:TEACHER,lesson_path:selected}]);
+   }
+   if(url.pathname.endsWith('/gostudy_private_lessons')){
+    if(![TEACHER,STUDENT].includes(actor))return json([]);
+    return json([{student_id:STUDENT,teacher_id:TEACHER,lesson_payload:url.searchParams.get('slug')?.includes('homework')?homeFixture:fixture}]);
+   }
+   if(url.pathname.endsWith('/gostudy_finance_events')){
+    if(req.method==='POST'){const body=JSON.parse(raw);events.push({...body,actor,seq:++seq,created_at:new Date().toISOString()});return json(null,201);}
+    const cursor=Number((url.searchParams.get('seq')||'gt.0').slice(3));return json(events.filter(e=>e.seq>cursor).slice(0,500));
+   }
+   if(url.pathname.endsWith('/gostudy_teacher_student_emails'))return json([{id:STUDENT,email:'student@example.test'}]);
+   if(url.pathname.includes('/rpc/'))return json([]);
+   return json([]);
+}
 const server=http.createServer((req,res)=>{
- let rel=decodeURIComponent(new URL(req.url,'http://local').pathname).replace(/^\//,'')||'index.html';
+ const url=new URL(req.url,'http://local');
+ if(url.pathname.startsWith('/__synthetic_api/')) {
+  fixtureApi(req,res,url).catch(error=>{console.error(error);process.exitCode=1;res.writeHead(500).end();});
+  return;
+ }
+ let rel=decodeURIComponent(url.pathname).replace(/^\//,'')||'index.html';
  if(rel.endsWith('/')) rel+='index.html';
  const file=path.resolve(rel);
  if(!file.startsWith(process.cwd()+path.sep)){res.writeHead(403).end();return;}
@@ -51,46 +102,7 @@ const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while
     return route.fulfill({contentType:'application/javascript',body:`window.JitsiMeetExternalAPI=class{constructor(_host,opts){this.iframe=document.createElement('iframe');opts.parentNode.append(this.iframe);window.syntheticRoom=opts.roomName}addEventListener(){}executeCommand(){}dispose(){this.iframe.remove()}};`});
    }
    if(!mock)return route.abort();
-   url.pathname=url.pathname.slice('/__synthetic_api'.length);
-   const req=route.request(),actor=(req.headers().authorization||'').replace('Bearer ','');
-   const json=(body,status=200)=>route.fulfill({status,json:body});
-   if(url.pathname.endsWith('/functions/v1/gostudy-jaas-token')){
-    assert.equal(actor,STUDENT);
-    return json({appId:'vpaas-magic-cookie-synthetic',room:'gostudy-finance-'+STUDENT.replaceAll('-',''),jwt:'synthetic-video-jwt'});
-   }
-   if(url.pathname==='/auth/v1/user')return json(actor?{id:actor,email:'fixture@example.test'}:{},actor?200:401);
-   if(url.pathname.endsWith('/gostudy_finance_room'))return json([TEACHER,STUDENT].includes(actor)?[{student_id:STUDENT,teacher_id:TEACHER}]:[]);
-   if(url.pathname.endsWith('/rpc/gostudy_my_destinations'))return json(actor===STUDENT?[{course:'business-ai-finance'}]:actor===TEACHER?[{course:'teacher'}]:[]);
-   if(url.pathname.endsWith('/rpc/gostudy_assignment_overrides')){
-    assert.equal(req.method(),'GET');assert.equal(url.searchParams.get('p_student_id'),STUDENT);
-    return json([TEACHER,STUDENT].includes(actor)?[{student_id:STUDENT,course:'business-ai-finance',lesson_path:selected,source:'finance_selection'}]:[]);
-   }
-   if(url.pathname.endsWith('/rpc/gostudy_set_current_lesson')){
-    if(actor!==TEACHER)return json([],403);
-    assert.equal(req.method(),'POST');
-    const body=req.postDataJSON();assert.equal(body.p_student_id,STUDENT);assert.equal(body.p_course,'business-ai-finance');
-    assert.ok([OLD,NEXT,LIGHT].includes(body.p_lesson_path));selected=body.p_lesson_path;
-    return json([{student_id:STUDENT,lesson_path:selected}]);
-   }
-   if(url.pathname.endsWith('/gostudy_finance_lesson_selection')){
-    if(![TEACHER,STUDENT].includes(actor))return json([]);
-    if(req.method()==='PATCH'){
-     if(actor!==TEACHER)return json([],403);
-     const body=req.postDataJSON();assert.ok([OLD,NEXT,LIGHT].includes(body.lesson_path));selected=body.lesson_path;
-    }
-    return json([{student_id:STUDENT,teacher_id:TEACHER,lesson_path:selected}]);
-   }
-   if(url.pathname.endsWith('/gostudy_private_lessons')){
-    if(![TEACHER,STUDENT].includes(actor))return json([]);
-    return json([{student_id:STUDENT,teacher_id:TEACHER,lesson_payload:url.searchParams.get('slug')?.includes('homework')?homeFixture:fixture}]);
-   }
-   if(url.pathname.endsWith('/gostudy_finance_events')){
-    if(req.method()==='POST'){const body=req.postDataJSON();events.push({...body,actor,seq:++seq,created_at:new Date().toISOString()});return json(null,201);}
-    const cursor=Number((url.searchParams.get('seq')||'gt.0').slice(3));return json(events.filter(e=>e.seq>cursor).slice(0,500));
-   }
-   if(url.pathname.endsWith('/gostudy_teacher_student_emails'))return json([{id:STUDENT,email:'student@example.test'}]);
-   if(url.pathname.includes('/rpc/'))return json([]);
-   return json([]);
+   return route.continue();
   });
   const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));
   return {ctx,page};
