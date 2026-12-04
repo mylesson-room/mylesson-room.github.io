@@ -58,6 +58,10 @@ async function fixtureApi(req,res,url) {
 }
 const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://local');
+ if(url.pathname.startsWith('/__synthetic_jaas/') && url.pathname.endsWith('/external_api.js')) {
+  res.writeHead(200,{'content-type':'application/javascript','cache-control':'no-store'});
+  return res.end(`window.JitsiMeetExternalAPI=class{constructor(_host,opts){this.iframe=document.createElement('iframe');opts.parentNode.append(this.iframe);window.syntheticRoom=opts.roomName}addEventListener(){}executeCommand(){}dispose(){this.iframe.remove()}};`);
+ }
  if(url.pathname.startsWith('/__synthetic_api/')) {
   fixtureApi(req,res,url).catch(error=>{console.error(error);process.exitCode=1;res.writeHead(500).end();});
   return;
@@ -73,7 +77,8 @@ const server=http.createServer((req,res)=>{
   // polling on document replacement and report a CORS failure after teardown.
   // Other WebKit suites verify real cross-origin auth behavior separately.
   if(textual) data=data.toString().replaceAll('https://kawfqlohguwvmmplvrny.supabase.co',
-    'http://127.0.0.1:'+server.address().port+'/__synthetic_api');
+    'http://127.0.0.1:'+server.address().port+'/__synthetic_api').replaceAll('https://8x8.vc/',
+    'http://127.0.0.1:'+server.address().port+'/__synthetic_jaas/');
   res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.svg')?'image/svg+xml':'text/html');
   res.end(data);
  }catch{res.writeHead(404).end();}
@@ -94,23 +99,18 @@ const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while
     if(user===TEACHER){const other={...session,access_token:'e4f31916-6d4c-49c8-9b80-0e2a233fc6c6',user:{id:'e4f31916-6d4c-49c8-9b80-0e2a233fc6c6'}};localStorage.setItem('gostudy-student-session-v1',JSON.stringify(other));sessionStorage.setItem('gostudy-cloud-session-v1',JSON.stringify(other));}}
    localStorage.setItem('qa-preserve','keep existing data');
   },{user,TEACHER});
-  await ctx.route('**/*',async route=>{
-   const url=new URL(route.request().url());
-   const mock=url.origin===base && url.pathname.startsWith('/__synthetic_api/');
-   if(url.origin===base && !mock)return route.continue();
-   if(url.hostname==='8x8.vc' && url.pathname.endsWith('/external_api.js')){
-    return route.fulfill({contentType:'application/javascript',body:`window.JitsiMeetExternalAPI=class{constructor(_host,opts){this.iframe=document.createElement('iframe');opts.parentNode.append(this.iframe);window.syntheticRoom=opts.roomName}addEventListener(){}executeCommand(){}dispose(){this.iframe.remove()}};`});
-   }
-   if(!mock)return route.abort();
-   return route.continue();
-  });
+  // Block externally hosted resources only. Loopback documents and API
+  // replies must go straight to the fixture without browser interception.
+  await ctx.route('https://**/*', route=>route.abort());
   const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));
   return {ctx,page};
  }
 
  try {
   const clean='/cabinet/lesson/';
-  const atClean=page=>page.waitForURL(url=>url.pathname===clean);
+  // The clean entry may replace two documents before history is updated.
+  // Assert the eventual URL, not a load event on an intermediate document.
+  const atClean=page=>waitFor(()=>new URL(page.url()).pathname===clean,'permanent lesson URL');
   const assertLesson=async (page,key=null)=>{
     await atClean(page);
     await page.locator('#lessonPages .page.active').waitFor({state:'visible'});
@@ -128,14 +128,14 @@ const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while
   await desktop.page.getByRole('button',{name:'Connect',exact:true}).click();
   await desktop.page.waitForFunction(()=>window.syntheticRoom?.startsWith('vpaas-magic-cookie-synthetic/gostudy-finance-'));
   assert.equal(new URL(desktop.page.url()).pathname,clean);
-  await desktop.page.reload();
+  await desktop.page.reload({waitUntil:'commit'});
   await assertLesson(desktop.page,first);
   selected=NEXT;
-  await desktop.page.reload();
+  await desktop.page.reload({waitUntil:'commit'});
   await assertLesson(desktop.page,'finance3-fixture');
   assert.notEqual(first,'finance3-fixture','Reload resolves the newly assigned lesson');
   const mobile=await context(STUDENT,true);
-  await mobile.page.goto(base+clean);
+  await mobile.page.goto(base+clean,{waitUntil:'commit'});
   await assertLesson(mobile.page,'finance3-fixture');
   await mobile.page.locator('#next').click();
   await mobile.page.locator('#page-1').waitFor();
@@ -145,7 +145,7 @@ const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while
   await legacy.page.locator('#lessonPages .page.active').waitFor();
   assert.equal(new URL(legacy.page.url()).pathname,'/'+OLD,'Old links remain canonical without an entry intent');
   const loggedOut=await context(null);
-  await loggedOut.page.goto(base+clean);
+  await loggedOut.page.goto(base+clean,{waitUntil:'commit'});
   await loggedOut.page.waitForURL(url=>url.pathname==='/login.html');
   await loggedOut.page.locator('#unified-login').waitFor();
   assert.equal(await loggedOut.page.locator('#lessonPages').count(),0);
