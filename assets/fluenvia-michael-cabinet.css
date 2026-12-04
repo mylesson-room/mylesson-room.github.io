@@ -182,3 +182,19 @@ body.fluenvia-cabinet-v2:not([data-finance-live]) > .classroom-access{display:no
   .fluenvia-cabinet-v2 .top{min-height:48px;padding-block:1px}
   .fluenvia-cabinet-v2 .top .profile{line-height:1.15}
 }
+
+/* Student wordmark: match Fluenvia's lesson header at the same viewport. */
+body.fluenvia-cabinet-v2 > .top {
+  box-sizing:border-box;width:100%;max-width:none;min-height:54px;
+  padding:3px 32px;border-bottom:1px solid #e5e4ea;
+}
+body.fluenvia-cabinet-v2 > .top .brand{
+  font:800 23px/1 Manrope,Arial,sans-serif;letter-spacing:-.65px;
+}
+body.fluenvia-cabinet-v2 > .top .brand a{gap:7px}
+body.fluenvia-cabinet-v2 > .top .brand a > svg{width:25px;height:28px;flex:none}
+@media(max-width:800px){
+  body.fluenvia-cabinet-v2 > .top{padding-inline:12px}
+  body.fluenvia-cabinet-v2 > .top .brand{font-size:20px}
+  body.fluenvia-cabinet-v2 > .top .brand a > svg{width:22px;height:24px}
+}
