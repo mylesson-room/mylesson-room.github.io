@@ -7,7 +7,9 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: gostudy-pages-${{ github.ref == 'refs/heads/main' && 'production' || github.ref }}
+  # Keep queued events from merged PRs separate even when their ref is main.
+  # A new namespace also isolates this release from older queued definitions.
+  group: gostudy-pages-v2-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.ref }}
   cancel-in-progress: true
 jobs:
   verify:
