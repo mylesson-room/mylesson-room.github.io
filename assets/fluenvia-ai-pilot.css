@@ -1,0 +1,7 @@
+.fluenvia-ai-pilot-dialog{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 30px)}
+.fluenvia-ai-pilot-dialog ol{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px;max-height:35vh;overflow:auto}
+.fluenvia-ai-pilot-dialog li{padding:8px 12px;border-radius:14px;background:var(--words-soft,#eaf0ff);color:var(--words-ink,#0c1323);overflow-wrap:anywhere;white-space:pre-wrap;max-width:88%}
+.fluenvia-ai-pilot-dialog li[data-role=user]{justify-self:end;background:#efedf2}
+.fluenvia-ai-pilot-dialog form#fluenviaAiForm{display:grid;gap:6px}
+.fluenvia-ai-pilot-dialog textarea{width:100%;resize:vertical;font:inherit;padding:8px 12px;border:1px solid var(--words-line,#e5e4ea);border-radius:12px}
+.fluenvia-ai-pilot-dialog form#fluenviaAiForm .primary{justify-self:end;border-radius:999px}

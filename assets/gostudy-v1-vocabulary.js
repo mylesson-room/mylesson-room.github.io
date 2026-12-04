@@ -245,6 +245,18 @@ if(masteryEnabled && wordsDialog){
 const practiceModes = ['cards','choice','type','listen'];
 const speechPracticeEnabled = document.body.hasAttribute('data-fluenvia-speech-practice') && Boolean(document.querySelector('#practiceSpeechStart'));
 if (speechPracticeEnabled) practiceModes.push('speech');
+// Keep the tab discoverable without starting the unfinished speaking mode.
+const speechModeInDevelopment = speechPracticeEnabled && !document.body.hasAttribute('data-fluenvia-live-speaking');
+let practiceDevelopment;
+if (speechModeInDevelopment) {
+  practiceDevelopment = document.createElement('section');
+  practiceDevelopment.className = 'practice-flashcard practice-in-development';
+  practiceDevelopment.hidden = true;
+  const title = document.createElement('h3');
+  title.textContent = 'В разработке';
+  practiceDevelopment.append(title);
+  practiceDialog.querySelector('.practice-stage').prepend(practiceDevelopment);
+}
 let practiceMode = 'cards';
 const practiceEl = selector => document.querySelector(selector);
 let nextPractice = null, practiceCompletion = null, choiceAnnouncement = null, choiceAdvanceTimer = null;
@@ -277,7 +289,8 @@ function renderPracticeResult() {
   resultHeading.textContent = copy[tier][0];
   resultScore.textContent = correct + ' из ' + total;
   resultMessage.textContent = (cards ? 'Самооценка: сколько слов вы вспомнили.' : 'Верно с первой попытки, без подсказок.') + ' ' + copy[tier][1];
-  if (!cards && tier === 'perfect') {
+  // A perfect round celebrates both checked answers and explicitly self-rated recall.
+  if (tier === 'perfect') {
     const decoration = document.createElement('span');
     decoration.className = 'practice-fireworks';
     decoration.setAttribute('aria-hidden', 'true');
@@ -359,8 +372,60 @@ if (speechPracticeEnabled) {
     practiceEl('#speakWord').replaceWith(audio);
     usesDictionaryAudio = true;
   }
+  const question = practiceEl('#practiceQuestion');
+  const wordLine = document.createElement('div');
+  wordLine.className = 'practice-word-line';
+  question.before(wordLine);
+  wordLine.append(practiceEl('#speakWord'), question);
+}
+let choiceFeedbackTimer = null;
+function stopChoiceFeedback() {
+  if (choiceFeedbackTimer !== null) clearTimeout(choiceFeedbackTimer);
+  choiceFeedbackTimer = null;
+}
+function choiceShards(button) {
+  const effect = document.createElement('span');
+  effect.className = 'practice-choice-shards';
+  effect.setAttribute('aria-hidden','true');
+  for (const [shape,x,y,turn] of [
+    ['0 0, 38% 0, 29% 44%',-28,-19,-34],['0 0, 29% 44%, 0 53%',-35,-5,19],
+    ['38% 0, 73% 0, 55% 50%, 29% 44%',-6,-26,-19],
+    ['73% 0, 100% 0, 100% 39%, 55% 50%',32,-20,27],
+    ['0 53%, 29% 44%, 55% 50%, 23% 100%, 0 100%',-25,20,-22],
+    ['55% 50%, 71% 100%, 23% 100%',-5,24,30],
+    ['55% 50%, 100% 39%, 100% 100%, 71% 100%',33,19,24]
+  ]) {
+    const shard = document.createElement('i');
+    shard.style.clipPath = 'polygon('+shape+')';
+    shard.style.setProperty('--shard-x',x+'px');
+    shard.style.setProperty('--shard-y',y+'px');
+    shard.style.setProperty('--shard-turn',turn+'deg');
+    effect.append(shard);
+  }
+  button.append(effect);
+}
+function dismissWrongChoice(button,container) {
+  const preserveFocus = button.matches(':focus-visible');
+  button.disabled = true;
+  if (preserveFocus) container.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
+  const hide = () => {
+    button.dataset.choiceResult = 'removed';
+    button.setAttribute('aria-hidden','true');
+    button.querySelector('.practice-choice-shards')?.remove();
+  };
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { hide(); return; }
+  button.dataset.choiceResult = 'incorrect';
+  choiceFeedbackTimer = setTimeout(() => {
+    button.dataset.choiceResult = 'shattering';
+    choiceShards(button);
+    choiceFeedbackTimer = setTimeout(() => {
+      choiceFeedbackTimer = null;
+      hide();
+    }, 280);
+  }, 1080);
 }
 function stopChoiceAdvance() {
+  stopChoiceFeedback();
   if (choiceAdvanceTimer !== null) clearTimeout(choiceAdvanceTimer);
   choiceAdvanceTimer = null;
 }
@@ -393,6 +458,7 @@ function stopPracticeSpeech(abortRecognition = true) {
   if (label) label.textContent='Сказать в микрофон';
 }
 async function checkPracticeSpeech() {
+  if (speechModeInDevelopment) return;
   const version=++speechVersion, Ctor=localSpeechConstructor();
   speechStart().disabled=true;
   speechInstall().hidden=true;
@@ -411,13 +477,13 @@ async function checkPracticeSpeech() {
     !speechInstall().hidden ? 'Для распознавания нужен английский языковой пакет. Можно ответить текстом.' :
     'Локальное распознавание недоступно. Можно ответить текстом.');
 }
-function acceptPracticeAnswer(word,text) {
+function acceptPracticeAnswer(word,text,showResult=true) {
   const canonical = practiceMode==='speech' ? englishAnswer : normalized;
   if (!word || !canonical(text)) return false;
   const correct = canonical(text)===canonical(word.en);
   recordPracticeAnswer(correct);
   if (!correct) return false;
-  showFeedback('Верно! '+word.en+' — '+word.ru,true);
+  if (showResult) showFeedback('Верно! '+word.en+' — '+word.ru,true);
   if (!solvedThisPractice.has(practiceIndex)) {
     solvedThisPractice.add(practiceIndex);
     markLearned(word);
@@ -425,6 +491,7 @@ function acceptPracticeAnswer(word,text) {
   return true;
 }
 function startPracticeSpeech() {
+  if (speechModeInDevelopment) return;
   if (requestSpeechFinish) {
     requestSpeechFinish();
     return;
@@ -519,10 +586,23 @@ function showFeedback(text,correct=false) {
 }
 function drawPractice() {
   stopChoiceAdvance();
+  if (speechPracticeEnabled) {
+    const input = practiceEl('#practiceInput');
+    input.readOnly = false;
+    input.removeAttribute('aria-invalid');
+    const check = practiceEl('#practiceTypeForm button');
+    check.disabled = false;
+    delete check.dataset.typedResult;
+  }
   stopPracticeSpeech();
   speechSolved=false;
   practiceEl('.practice-stage').scrollTop=0;
   const isEmpty=practiceWords.length===0, finished=!isEmpty && practiceIndex>=practiceWords.length;
+  const paused = speechModeInDevelopment && practiceMode === 'speech';
+  if (practiceDevelopment) {
+    practiceDevelopment.hidden = !paused;
+    practiceEl('.practice-progress').hidden = paused;
+  }
   for (const control of practiceEl('#practiceModes').querySelectorAll('button'))control.setAttribute('aria-pressed',String(control.dataset.mode===practiceMode));
   practiceEl('#practiceFlashcard').hidden=isEmpty||finished;
   practiceEl('#practiceEmpty').hidden=!isEmpty;
@@ -532,7 +612,8 @@ function drawPractice() {
   practiceEl('#restartPractice').hidden=!finished;
   if (practiceCompletion) {
     practiceCompletion.hidden = !finished;
-    nextPractice.hidden = !finished || !practiceModes[practiceModes.indexOf(practiceMode) + 1];
+    const nextMode = practiceModes[practiceModes.indexOf(practiceMode) + 1];
+    nextPractice.hidden = !finished || !nextMode || (speechModeInDevelopment && nextMode === 'speech');
     cardAssessment.hidden = true;
     cardAssessmentPrompt.hidden = true;
     choiceAnnouncement.textContent = '';
@@ -551,6 +632,15 @@ function drawPractice() {
   const progress=finished?practiceWords.length:practiceIndex;
   practiceEl('#practiceMeter').style.width=(isEmpty?0:100*progress/practiceWords.length)+'%';
   practiceEl('#practiceProgress').textContent=isEmpty?'Сохранённых слов пока нет':finished?'Все слова повторены — '+practiceWords.length+' из '+practiceWords.length:(practiceIndex+1)+' из '+practiceWords.length;
+  if (paused) {
+    practiceEl('#practiceFlashcard').hidden = true;
+    practiceEl('#practiceEmpty').hidden = true;
+    practiceEl('#practiceSpeech').hidden = true;
+    practiceEl('#revealWord').hidden = true;
+    practiceEl('#restartPractice').hidden = true;
+    if (practiceCompletion) practiceCompletion.hidden = true;
+    return;
+  }
   if(isEmpty||finished)return;
   const word=practiceWords[practiceIndex];
   const labels={cards:'Вспомните русский перевод',choice:'Выберите правильный перевод',type:'Напишите слово по-английски',listen:'Прослушайте и выберите перевод',speech:'Скажите слово по-английски'};
@@ -568,35 +658,36 @@ function drawPractice() {
     for (const fallback of other)if(options.length<3&&!options.includes(fallback))options.push(fallback);
     options.splice(practiceIndex%(options.length+1),0,word.ru);
     if(options.length===1){const help=document.createElement('p');help.textContent='Для вариантов ответа добавьте ещё несколько слов. Пока можно открыть перевод.';container.append(help);}
-    const visualChoiceFeedback = speechPracticeEnabled && practiceMode==='choice';
+    const visualChoiceFeedback = speechPracticeEnabled;
     const correctValue = normalized(word.ru);
     for(const option of options){
       const btn=document.createElement('button');btn.type='button';btn.textContent=option;
       btn.addEventListener('click', () => {
         const correct = normalized(option)===correctValue;
         if (speechPracticeEnabled && (!practiceDialog.open || choiceAdvanceTimer !== null || btn.disabled)) return;
+        if (visualChoiceFeedback && !correct && choiceFeedbackTimer !== null) return;
         recordPracticeAnswer(correct);
         if (visualChoiceFeedback) {
           if (!correct) {
-            btn.dataset.choiceResult = 'incorrect';
-            choiceAnnouncement.textContent = 'Попробуйте ещё раз.';
+            dismissWrongChoice(btn,container);
+            choiceAnnouncement.textContent = 'Неверный вариант убран. Попробуйте ещё раз.';
             return;
           }
           choiceAnnouncement.textContent = 'Верно!';
           practiceEl('#practiceAnswer').hidden = true;
           practiceEl('#revealWord').hidden = true;
           practiceEl('#nextWord').hidden = true;
+          stopChoiceFeedback();
           for (const answer of container.querySelectorAll('button')) {
-            answer.dataset.choiceResult = answer === btn ? 'correct' : 'incorrect';
+            if (answer === btn) answer.dataset.choiceResult = 'correct';
+            else if (answer.dataset.choiceResult !== 'removed') {
+              answer.dataset.choiceResult = 'fading';
+              answer.setAttribute('aria-hidden','true');
+            }
+            answer.querySelector('.practice-choice-shards')?.remove();
             answer.disabled = true;
           }
-          const index = practiceIndex;
-          choiceAdvanceTimer = setTimeout(() => {
-            choiceAdvanceTimer = null;
-            if (!practiceDialog.open || practiceMode!=='choice' || practiceIndex!==index) return;
-            practiceIndex++;
-            drawPractice();
-          }, 1000);
+          advancePracticeAfterFeedback();
         } else if (correct) {
           showFeedback('Верно! '+word.en+' — '+word.ru,true);
           container.querySelectorAll('button').forEach(b=>b.disabled=true);
@@ -612,6 +703,16 @@ function drawPractice() {
       container.append(btn);
     }
   }
+}
+function advancePracticeAfterFeedback(after) {
+  const index = practiceIndex, mode = practiceMode;
+  choiceAdvanceTimer = setTimeout(() => {
+    choiceAdvanceTimer = null;
+    if (!practiceDialog.open || practiceMode!==mode || practiceIndex!==index) return;
+    practiceIndex++;
+    drawPractice();
+    after?.();
+  }, 1000);
 }
 function setPracticeMode(mode) {
   if(!practiceModes.includes(mode)||(mode==='speech'&&mode===practiceMode))return;
@@ -671,8 +772,39 @@ wordsDialog.addEventListener('close', () => {
 });
 practiceEl('#practiceModes').addEventListener('click',event=>{const mode=event.target.closest('button')?.dataset.mode;if(mode)setPracticeMode(mode);});
 if (!usesDictionaryAudio) practiceEl('#speakWord').addEventListener('click',speakPracticeWord);
+practiceEl('#practiceInput').addEventListener('input',event=>event.target.removeAttribute('aria-invalid'));
 practiceEl('#practiceTypeForm').addEventListener('submit',event=>{
   event.preventDefault();
+  if (speechPracticeEnabled && practiceMode==='type') {
+    if (!practiceDialog.open || choiceAdvanceTimer !== null || practiceEl('#practiceTypeForm').hidden) return;
+    const input = practiceEl('#practiceInput');
+    if (!input.value.trim()) return;
+    const check = event.currentTarget.querySelector('button');
+    practiceEl('#practiceAnswer').hidden = true;
+    if (acceptPracticeAnswer(practiceWords[practiceIndex],input.value,false)) {
+      stopChoiceFeedback();
+      input.removeAttribute('aria-invalid');
+      input.readOnly = true;
+      check.disabled = true;
+      check.dataset.typedResult = 'correct';
+      choiceAnnouncement.textContent = 'Верно!';
+      practiceEl('#revealWord').hidden = true;
+      practiceEl('#nextWord').hidden = true;
+      advancePracticeAfterFeedback(() => { if (!practiceEl('#practiceTypeForm').hidden) input.focus({preventScroll:true}); });
+    } else {
+      input.setAttribute('aria-invalid','true');
+      input.focus({preventScroll:true});
+      choiceAnnouncement.textContent = 'Неверно. Исправьте ответ и попробуйте ещё раз.';
+      if (choiceFeedbackTimer === null && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        check.dataset.typedResult = 'incorrect';
+        choiceFeedbackTimer = setTimeout(() => {
+          delete check.dataset.typedResult;
+          choiceFeedbackTimer = null;
+        }, 1080);
+      }
+    }
+    return;
+  }
   if (acceptPracticeAnswer(practiceWords[practiceIndex],practiceEl('#practiceInput').value)) {
     if (practiceMode==='speech') {
       speechSolved=true;
@@ -687,6 +819,7 @@ practiceEl('#practiceTypeForm').addEventListener('submit',event=>{
 if (speechPracticeEnabled) {
   speechStart().addEventListener('click',startPracticeSpeech);
   speechInstall().addEventListener('click',async()=>{
+    if (speechModeInDevelopment) return;
     const Ctor=localSpeechConstructor(), version=speechVersion;
     if (!Ctor || typeof Ctor.install!=='function' || practiceMode!=='speech') return;
     speechInstall().disabled=true;

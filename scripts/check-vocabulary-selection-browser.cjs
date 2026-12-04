@@ -22,7 +22,10 @@ const server = http.createServer((req, res) => {
   try {
     const data = fs.readFileSync(file);
     res.setHeader('Content-Type', { '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' }[path.extname(file)] || 'text/html; charset=utf-8');
-    res.end(data);
+    // Only this fixture can reopen the old recognizer. Production has no opt-in.
+    if (file.endsWith('.html') && new URL(req.url,'http://fixture').searchParams.get('qa-live-speaking')==='1') {
+      res.end(data.toString().replace(/<body(?=\s|>)/,'<body data-fluenvia-live-speaking'));
+    } else res.end(data);
   } catch { res.writeHead(404).end(); }
 });
 
@@ -32,6 +35,8 @@ const server = http.createServer((req, res) => {
   const browser = await chromium.launch({ executablePath: process.env.GOSTUDY_CHROME || undefined, args: ['--no-sandbox'] });
   try {
     for (const testCase of [
+      { entry: '/student-business-ai-finance.html', key: 'gostudy-business-ai-shared-v1', mastery: true, supportedSpeech: true, paused: true },
+      { entry: '/student-travel-a2.html', key: 'gostudy-travel-a2plus-04-v1', mastery: false, paused: true, mobile: true },
       { entry: '/student-business-ai-finance.html', key: 'gostudy-business-ai-shared-v1', mastery: true, supportedSpeech: true },
       { entry: '/student-business-ai-finance.html', key: 'gostudy-business-ai-shared-v1', mastery: true, mobile: true },
       { entry: '/student-travel-a2.html', key: 'gostudy-travel-a2plus-04-v1', mastery: false },
@@ -97,7 +102,7 @@ const server = http.createServer((req, res) => {
       const page = await context.newPage();
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
-      await page.goto(base + testCase.entry);
+      await page.goto(base + testCase.entry + (testCase.paused ? '' : '?qa-live-speaking=1'));
       await page.locator('#practiceCard').click();
       assert.equal(await page.locator('.top .nav').isVisible(),false);
       if (testCase.mastery) await page.waitForFunction(() => document.querySelector('#wordsTotal').textContent.endsWith('Изучено: 1'));
@@ -105,6 +110,22 @@ const server = http.createServer((req, res) => {
       const prompt = page.locator('#fluenvia-vocab-choice');
       const practice = page.locator('#practiceDialog');
       const saved = await page.evaluate(key => localStorage.getItem(key), testCase.key);
+      if (testCase.paused) {
+        await start.click();
+        await prompt.getByRole('button',{name:'Да',exact:true}).click();
+        await practice.getByRole('button',{name:'Сказать слово',exact:true}).click();
+        await practice.getByRole('heading',{name:'В разработке',exact:true}).waitFor();
+        for (const selector of ['#practiceFlashcard','#practiceSpeechStart','#practiceSpeechInstall','#practiceSpeechType','#revealWord','.practice-progress'])
+          assert.equal(await practice.locator(selector).isVisible(),false,selector+' is not shown in the paused exercise');
+        assert.equal(await page.evaluate(()=>window.__speechStarts),0);
+        await practice.getByRole('button',{name:'Карточки',exact:true}).click();
+        assert.equal(await practice.getByRole('heading',{name:'В разработке',exact:true}).isVisible(),false);
+        assert.equal(await practice.locator('#practiceQuestion').isVisible(),true);
+        assert.deepEqual(errors,[]);
+        await context.close();
+        console.log('Speaking placeholder PASS:',testCase.entry);
+        continue;
+      }
       await start.click();
       await prompt.getByRole('heading', { name: 'Тренировать все слова?' }).waitFor();
       await prompt.getByRole('button', { name: 'Выбрать', exact: true }).click();
@@ -129,6 +150,23 @@ const server = http.createServer((req, res) => {
       assert.deepEqual(masteryWrites, [], 'selection does not write progress');
       await start.click();
       await practice.waitFor();
+      if (await practice.locator('[data-mode=speech]').count()) {
+        const audio = practice.locator('#speakWord');
+        const word = practice.locator('#practiceQuestion');
+        const currentMode = practice.locator('#practiceModes [aria-pressed=true]');
+        const a = await audio.boundingBox(), w = await word.boundingBox();
+        assert.ok(a && w && a.x+a.width<=w.x && Math.abs(a.y+a.height/2-w.y-w.height/2)<3,
+          'Speaker is on the left of the prompt, vertically centered');
+        assert.deepEqual(await currentMode.evaluate(el=>[getComputedStyle(el).backgroundColor,getComputedStyle(el,'::after').height]),['rgba(0, 0, 0, 0)','2px']);
+        assert.ok((await currentMode.boundingBox()).height>=44,'Mode entry preserves a touch target');
+        assert.deepEqual(await practice.locator('.practice-card-assessment button').evaluateAll(list=>list.map(el=>getComputedStyle(el).borderRadius)),['999px','999px']);
+        for (const selector of ['#practiceFromWords','#revealWord','#nextPracticeMode','#restartPractice','#practiceSpeechStart','[data-practice-select]'])
+          assert.equal(await page.locator(selector).evaluate(el=>getComputedStyle(el).borderRadius),'999px',selector+' capsule');
+        await practice.locator('[data-mode=listen]').click();
+        assert.equal(await word.isVisible(),false,'Listening does not disclose its answer');
+        assert.equal(await audio.isVisible(),true,'Listening keeps its playback control');
+        await practice.locator('[data-mode=cards]').click();
+      }
       assert.equal(await page.locator('#practiceProgress').innerText(), '1 из 1');
       assert.equal(await page.locator('#practiceQuestion').innerText(), 'pursue');
       assert.equal(await practice.locator('.dialog-top .dialog-description').count(), 0);
@@ -163,14 +201,27 @@ const server = http.createServer((req, res) => {
         assert.equal(await audio.locator('svg[aria-hidden="true"]').count(), 1);
         assert.equal(await audio.getAttribute('aria-label'), 'Прослушать слово');
         await wrongAnswer.click();
-        assert.equal(await wrongAnswer.getAttribute('data-choice-result'), 'incorrect');
+        const reduceMotion=await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
+        if (!reduceMotion) {
+          assert.equal(await wrongAnswer.getAttribute('data-choice-result'), 'incorrect');
+          assert.equal(await wrongAnswer.isDisabled(),true);
+          assert.equal(await wrongAnswer.evaluate(el=>getComputedStyle(el).animationIterationCount),'3');
+          await page.locator('#practiceOptions button[data-choice-result=shattering] .practice-choice-shards').waitFor();
+          assert.equal(await page.locator('.practice-choice-shards i').count(),7);
+        } else {
+          assert.equal(await page.locator('#practiceOptions button[data-choice-result=incorrect]').count(),0);
+        }
+        await page.locator('#practiceOptions button[data-choice-result=removed]').waitFor({state:'attached'});
+        assert.equal(await wrongAnswer.isVisible(),false);
         assert.equal(await correctAnswer.isEnabled(), true);
         assert.equal(await page.locator('#practiceAnswer').isVisible(), false);
         await correctAnswer.click();
         assert.equal(await correctAnswer.getAttribute('data-choice-result'), 'correct');
         assert.equal(await correctAnswer.isDisabled(), true);
         assert.equal(await correctAnswer.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(215, 238, 224)');
-        assert.equal(await wrongAnswer.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(249, 229, 231)');
+        assert.equal(await correctAnswer.evaluate(el=>getComputedStyle(el).animationName),reduceMotion?'none':'practice-choice-near');
+        assert.ok(await page.locator('#practiceOptions button[data-choice-result=fading]').count()>0);
+        assert.equal(await page.locator('#practiceOptions button[data-choice-result=incorrect]').count(),0);
         assert.equal(await page.locator('#practiceAnswer').isVisible(), false);
         assert.equal(await page.locator('#nextWord').isVisible(), false);
         await practice.getByRole('heading', { name: 'Keep going!' }).waitFor();
@@ -193,19 +244,26 @@ const server = http.createServer((req, res) => {
         await practice.getByRole('heading', { name: 'Great job!' }).waitFor();
         assert.equal(await practice.locator('#practiceResultScore').innerText(), '1 из 1');
         assert.match(await practice.locator('#practiceResultMessage').innerText(), /Самооценка/);
-        assert.equal(await practice.locator('.practice-fireworks').count(), 0, 'self-assessment is not objectively perfect');
+        assert.equal(await practice.locator('.practice-fireworks').count(), 1, 'perfect self-assessment celebrates');
         await practice.locator('#restartPractice').click();
         assert.equal(await practice.locator('#practiceQuestion').innerText(), 'pursue', 'restart remains available');
+        assert.equal(await practice.locator('.practice-fireworks').count(),0,'restart removes celebration');
         await practice.locator('#revealWord').click();
         await practice.getByRole('button',{name:'Не вспомнил',exact:true}).click();
         await practice.getByRole('heading', { name: 'Keep going!' }).waitFor();
         assert.equal(await practice.locator('#practiceResultScore').innerText(), '0 из 1');
+        assert.equal(await practice.locator('.practice-fireworks').count(),0,'not remembered gets support without fireworks');
         await practice.getByRole('button', { name: 'Сказать слово', exact: true }).click();
         await practice.locator('#revealWord').click();
         await practice.locator('#nextWord').click();
         await practice.getByRole('heading', { name: 'Keep going!' }).waitFor();
         assert.equal(await practice.locator('#practiceResultScore').innerText(), '0 из 1', 'revealing an objective answer is not scored correct');
         assert.equal(await practice.locator('#nextPracticeMode').isVisible(), false, 'no next mode after the last');
+        await practice.getByRole('button', {name:'На слух',exact:true}).click();
+        assert.equal(await practice.locator('#practiceQuestion').isVisible(),false);
+        await correctAnswer.click();
+        await practice.getByRole('heading',{name:'Great job!'}).waitFor();
+        assert.equal(await practice.locator('#practiceResultScore').innerText(),'1 из 1','listen correct answer advances on the existing delay');
         assert.equal(await practice.locator('#restartPractice').isVisible(), true);
       }
       if (testCase.mastery) {
@@ -244,14 +302,29 @@ const server = http.createServer((req, res) => {
               if (i===correctCount) {
                 await practice.locator('#practiceInput').fill('not the correct word');
                 await practice.getByRole('button',{name:'Проверить',exact:true}).click();
-                assert.match(await practice.locator('#practiceAnswer').innerText(), /Попробуйте/);
+                const input = practice.locator('#practiceInput');
+                assert.equal(await input.inputValue(), 'not the correct word');
+                assert.equal(await input.getAttribute('aria-invalid'), 'true');
+                assert.equal(await input.isEditable(),true);
+                assert.equal(await question.innerText(),q,'wrong answer leaves the same prompt');
+                const motion = await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
+                const check = practice.getByRole('button',{name:'Проверить',exact:true});
+                assert.equal(await check.evaluate(el=>getComputedStyle(el).animationName),motion?'none':'practice-choice-wrong');
+                if (!motion) assert.equal(await check.evaluate(el=>getComputedStyle(el).animationIterationCount),'3');
               }
               await practice.locator('#practiceInput').fill(vocabulary.find(word=>word.ru===q).en);
-              await practice.getByRole('button',{name:'Проверить',exact:true}).click();
+              const check = practice.getByRole('button',{name:'Проверить',exact:true});
+              await check.click();
+              assert.equal(await check.getAttribute('data-typed-result'),'correct');
+              assert.equal(await practice.locator('#practiceAnswer').isVisible(),false);
+              assert.equal(await practice.locator('#nextWord').isVisible(),false);
+              await page.waitForFunction(({q,last})=>last
+                ? !document.querySelector('.practice-completion').hidden
+                : document.querySelector('#practiceQuestion').textContent!==q,{q,last:i===3});
             } else {
               await practice.locator('#revealWord').click();
+              await practice.locator('#nextWord').click();
             }
-            await practice.locator('#nextWord').click();
           }
           await scoreHeading(heading).waitFor();
           assert.equal(await practice.locator('#practiceResultScore').innerText(), correctCount+' из 4');

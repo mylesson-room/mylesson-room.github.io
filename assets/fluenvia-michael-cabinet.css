@@ -198,3 +198,6 @@ body.fluenvia-cabinet-v2 > .top .brand a > svg{width:25px;height:28px;flex:none}
   body.fluenvia-cabinet-v2 > .top .brand{font-size:20px}
   body.fluenvia-cabinet-v2 > .top .brand a > svg{width:22px;height:24px}
 }
+
+body.fluenvia-cabinet-v2 > .top .profile{line-height:1.15}
+body.fluenvia-cabinet-v2 > .top .avatar{width:40px;height:40px;min-width:40px;min-height:40px;font-size:20px}
