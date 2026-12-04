@@ -97,6 +97,21 @@ const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while
     localStorage.setItem(user===TEACHER?'gostudy-teacher-session-v1':'gostudy-student-session-v1',JSON.stringify(session));
     sessionStorage.setItem('gostudy-cloud-session-v1',JSON.stringify(session));
     if(user===TEACHER){const other={...session,access_token:'e4f31916-6d4c-49c8-9b80-0e2a233fc6c6',user:{id:'e4f31916-6d4c-49c8-9b80-0e2a233fc6c6'}};localStorage.setItem('gostudy-student-session-v1',JSON.stringify(other));sessionStorage.setItem('gostudy-cloud-session-v1',JSON.stringify(other));}}
+   // This case tests navigation, not the event stream or vocabulary server.
+   // Resolve the empty initial room replay and read-only practice progress
+   // in the fixture document so replacing an intermediate cabinet does not
+   // cancel those synthetic fetches in WebKit. Auth, membership, assignment,
+   // lesson payload, video token and any writes still use real loopback HTTP.
+   const nativeFetch=window.fetch.bind(window);
+   window.fetch=(input,init)=>{
+    const url=new URL(input instanceof Request?input.url:input,location.href);
+    const method=(init?.method||(input instanceof Request?input.method:'GET')).toUpperCase();
+    if(url.origin===location.origin && method==='GET' &&
+     ['/__synthetic_api/rest/v1/gostudy_finance_events','/__synthetic_api/rest/v1/gostudy_finance_word_progress'].includes(url.pathname)){
+     return Promise.resolve(new Response('[]',{headers:{'content-type':'application/json'}}));
+    }
+    return nativeFetch(input,init);
+   };
    localStorage.setItem('qa-preserve','keep existing data');
   },{user,TEACHER});
   // Block externally hosted resources only. Loopback documents and API
@@ -124,6 +139,9 @@ const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while
   };
   const desktop=await context(STUDENT);
   await desktop.page.goto(base+'/student-business-ai-finance.html');
+  // Avoid tearing down authorized fixture reads while WebKit is still loading the cabinet.
+  await desktop.page.waitForFunction(()=>window.FinanceLive?.connected());
+  await desktop.page.waitForLoadState('networkidle');
   await desktop.page.locator('.lesson-card-link').click();
   const first=await assertLesson(desktop.page);
   await desktop.page.getByRole('button',{name:'Connect',exact:true}).click();
