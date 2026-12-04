@@ -434,3 +434,75 @@ dialog.fluenvia-vocab-choice{position:fixed}
 [data-fluenvia-speech-practice] .practice-dialog .practice-speech p{flex:0 0 100%;margin:3px 0 0;font-size:13px;color:var(--words-muted,#52617a)}
 @media(max-width:650px){[data-fluenvia-speech-practice] .practice-dialog .practice-modes{grid-template-columns:repeat(3,minmax(0,1fr))}}
 [data-fluenvia-speech-practice] #practiceSpeechStart{display:inline-flex;align-items:center;gap:8px}
+
+/* Vocabulary refresh follows the opt-in speaking practice pilot. */
+[data-fluenvia-speech-practice] .practice-dialog .practice-audio-icon{
+  width:44px;height:44px;border-radius:10px;color:var(--words-ink,#152135);
+}
+[data-fluenvia-speech-practice] .practice-dialog .practice-audio-icon:hover{background:#eeecf1}
+[data-fluenvia-speech-practice] .practice-dialog .practice-audio-icon:focus-visible{
+  outline:2px solid var(--words-accent,#354bb0);outline-offset:2px;
+}
+[data-fluenvia-speech-practice] .practice-dialog .practice-completion{
+  min-height:100%;display:grid;place-items:center;text-align:center;
+}
+[data-fluenvia-speech-practice] .practice-dialog .practice-completion[hidden]{display:none}
+[data-fluenvia-speech-practice] .practice-dialog .practice-completion h3{
+  margin:0;font-size:clamp(32px,5vw,52px);line-height:1.12;letter-spacing:-.035em;
+}
+[data-fluenvia-speech-practice] .practice-dialog #nextPracticeMode{
+  min-height:44px;padding:8px 12px;line-height:1.15;
+}
+[data-fluenvia-speech-practice] .practice-dialog .practice-choice-announcement{
+  position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;
+  overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
+[data-fluenvia-speech-practice] .practice-dialog .practice-options button[data-choice-result]{
+  opacity:1;
+}
+[data-fluenvia-speech-practice] .practice-dialog .practice-options button[data-choice-result=correct]{
+  border-color:#38855e;background:#d7eee0;color:#0b532f;
+}
+[data-fluenvia-speech-practice] .practice-dialog .practice-options button[data-choice-result=incorrect]{
+  border-color:#e5b2b8;background:#f9e5e7;color:#762d3b;
+}
+@media(max-width:420px){
+  [data-fluenvia-speech-practice] .practice-dialog .dialog-actions{gap:6px}
+  [data-fluenvia-speech-practice] .practice-dialog .dialog-actions :is(#nextPracticeMode,#restartPractice){
+    padding-inline:8px;font-size:12px;min-height:44px;
+  }
+}
+
+[data-fluenvia-speech-practice] .practice-dialog .practice-completion{position:relative;isolation:isolate;padding:12px}
+[data-fluenvia-speech-practice] .practice-dialog #practiceResultScore{
+  margin:10px 0 6px;font-size:clamp(24px,4vw,38px);font-weight:800;font-variant-numeric:tabular-nums;
+}
+[data-fluenvia-speech-practice] .practice-dialog #practiceResultMessage{
+  max-width:36ch;margin:0 auto;color:var(--words-muted,#52617a);font-size:14px;line-height:1.5;
+}
+[data-fluenvia-speech-practice] .practice-dialog .practice-card-assessment{display:flex;gap:8px}
+[data-fluenvia-speech-practice] .practice-dialog .practice-card-assessment[hidden]{display:none}
+[data-fluenvia-speech-practice] .practice-dialog .practice-card-assessment button{min-height:44px;padding:8px 12px}
+[data-fluenvia-speech-practice] .practice-dialog .practice-fireworks{
+  position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
+}
+[data-fluenvia-speech-practice] .practice-dialog .practice-fireworks i{
+  position:absolute;top:50%;left:50%;width:5px;height:5px;border-radius:50%;
+  background:#6e799c;opacity:.6;
+  transform:rotate(var(--angle)) translateX(68px);
+  animation:fluenvia-perfect-spark .85s ease-out both;
+}
+[data-fluenvia-speech-practice] .practice-dialog .practice-fireworks i:nth-child(2n){background:#9b7647}
+[data-fluenvia-speech-practice] .practice-dialog .practice-fireworks i:nth-child(3n){background:#657d76}
+@keyframes fluenvia-perfect-spark{
+  from{transform:rotate(var(--angle)) translateX(54px);opacity:.8}
+  to{transform:rotate(var(--angle)) translateX(clamp(80px,20vw,175px));opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+  [data-fluenvia-speech-practice] .practice-dialog .practice-fireworks i{
+    animation:none;transform:rotate(var(--angle)) translateX(clamp(74px,20vw,145px));
+  }
+}
+[data-fluenvia-speech-practice] .practice-dialog #practice-card-assessment-prompt{
+  margin:0;color:var(--words-muted,#52617a);font-size:13px;line-height:1.4;
+}
