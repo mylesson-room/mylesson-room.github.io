@@ -45,9 +45,12 @@ async function run(browser,base,file,mobile){
   assert.equal(await page.locator('#lessonPages .page').count(),isHomework?4:8,tag+' steps');
   await page.locator('#openLessonDictionary').click();
   await page.locator('#lessonDictionary[open]').waitFor({state:'visible'});
-  await page.locator('#lessonDictionary form[method=dialog] button').click();
+  if(isHomework)await page.locator('#lessonDictionary form[method=dialog] button').click();
+  else await page.getByRole('button',{name:'Свернуть панель'}).click();
   if(!isHomework){
-   assert.equal(await page.locator('#lessonVideo .jaas-connect').count(),1,'Exact Michael JaaS join button');
+   assert.equal(await page.locator('.fluenvia-class-slot').isVisible(),false,'Shared panel can return to collapsed');
+   assert.equal(await page.locator('#lessonVideo .jaas-connect').getAttribute('aria-label'),'Connect','Exact Michael JaaS join button');
+   assert.equal(await page.locator('#lessonVideo .jaas-frame').count(),0,'No automatic video join');
    assert.equal(await page.locator('#lessonVideo .jaas-person-tile').count(),2,'Michael 2 tiles');
    await page.locator('#lessonVideo .jaas-connect').click();
    await page.waitForFunction(()=>document.querySelector('#lessonVideo .jaas-message')?.textContent.includes('Synthetic token denied'),null,{timeout:10000});
@@ -58,7 +61,15 @@ async function run(browser,base,file,mobile){
     await page.locator('#page-'+step+'.active').waitFor({state:'visible'});
    }
    await page.locator('#page-4 .sweden-listening details summary').waitFor({state:'visible'});
-  }else assert.equal(await page.locator('#lessonVideo .video-workspace').isVisible(),false);
+  }else {
+   assert.equal(await page.locator('#lessonVideo .video-workspace').isVisible(),false);
+   const header=page.locator('header.fluenvia-homework-top');
+   assert.equal(await header.locator('.lesson-brand').innerText(),'Fluenvia');
+   assert.equal(await header.getByRole('link',{name:'Домой'}).getAttribute('href'),'student-sweden.html');
+   await header.getByRole('button',{name:'Разделы'}).click();
+   await header.getByRole('navigation',{name:'Разделы домашнего задания'}).waitFor();
+   await header.getByRole('button',{name:'Разделы'}).click();
+  }
   const viewport=await page.evaluate(()=>({width:document.documentElement.scrollWidth,limit:innerWidth}));
   assert.ok(viewport.width<=viewport.limit+2,tag+' horizontal overflow '+JSON.stringify(viewport));
   const serious=errors.filter(e=>/gostudy-v1-|gostudy-sweden/.test(e));

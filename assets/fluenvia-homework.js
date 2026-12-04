@@ -18,32 +18,58 @@
     control.setAttribute('aria-label', text);
     control.removeAttribute('title');
   }
+  function mountHeader(header, home, tools) {
+    header.classList.add('fluenvia-homework-top');
+    if (!tools.isConnected) header.append(tools);
+    let brand = header.querySelector('.lesson-brand,.brand,.gostudy-lesson-logo');
+    if (!brand) {
+      brand = make('span', 'lesson-brand');
+      header.prepend(brand);
+    }
+    const left = make('div', 'fluenvia-homework-brand-group');
+    brand.before(left);
+    const mark = make('img', '');
+    mark.src = 'assets/fluenvia-brand-mark.svg';
+    mark.alt = '';
+    mark.width = 22;
+    mark.height = 24;
+    brand.replaceChildren(mark, make('span', '', 'Fluenvia'));
+    if (brand.matches('a')) brand.setAttribute('aria-label', 'Fluenvia');
+    const originalTitle = header.querySelector('[data-homework-course]');
+    const course = originalTitle?.textContent.trim() || window.GoStudyLesson?.title ||
+      document.title.split('·').map(part => part.trim()).filter(part =>
+        part && !/^(?:homework|домашнее задание|fluenvia|gostudy(?: [a-z0-9]+)?)$/i.test(part)).join(' · ');
+    originalTitle?.remove();
+    left.append(brand);
+    if (course) left.append(make('span', 'fluenvia-homework-course', course));
+    home.classList.add('fluenvia-homework-control');
+    if (!home.querySelector('svg')) {
+      const template = document.createElement('template');
+      template.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v11h14V9m-9 11v-6h4v6"/></svg>';
+      home.prepend(template.content);
+    }
+    label(home, 'Домой');
+  }
   function mount() {
     const bank = find('#lessonSections,.room .sections');
     const legacyMenu = find('#menuBtn');
     const legacyDialog = find('#lessonMenu');
     const dictionary = find('#openLessonDictionary,#dictBtn,.glass-lesson-tools button[aria-label="Открыть словарь"],.glass-lesson-tools button.glass-primary');
-    const home = find('header .lesson-home-link,header .cabinet-link,header .gostudy-cabinet-back');
+    const home = find('header .lesson-home-link,header .cabinet-link,header .gostudy-cabinet-back,header #homework-back');
     const header = home?.closest('header');
-    if (!header || !dictionary || !(bank || (legacyMenu && legacyDialog))) return false;
-    const tools = dictionary.parentElement === home.parentElement && home.parentElement !== header
+    const assignmentHomework = home?.id === 'homework-back';
+    if (!header || (!assignmentHomework && (!dictionary || !(bank || (legacyMenu && legacyDialog))))) return false;
+    const tools = dictionary?.parentElement === home.parentElement && home.parentElement !== header
       ? home.parentElement : make('div', 'fluenvia-homework-tools');
     tools.classList.add('fluenvia-homework-tools');
-    header.classList.add('fluenvia-homework-top');
-    if (!tools.isConnected) header.append(tools);
-    const brand = header.querySelector('.lesson-brand,.brand,.gostudy-lesson-logo');
-    if (brand) {
-      const mark = make('img', '');
-      mark.src = 'assets/fluenvia-wordmark.svg';
-      mark.alt = '';
-      mark.width = mark.height = 26;
-      brand.replaceChildren(mark, make('span', '', 'Fluenvia'));
-      brand.setAttribute('aria-label', 'Fluenvia');
+    mountHeader(header, home, tools);
+    if (assignmentHomework) {
+      tools.append(home);
+      body.dataset.fluenviaHomeworkReady = '';
+      return true;
     }
     dictionary.classList.add('fluenvia-homework-control');
-    home.classList.add('fluenvia-homework-control');
     label(dictionary, 'Словарь');
-    label(home, 'Домой');
     if (bank) {
       const group = make('div', 'fluenvia-homework-sections');
       const button = make('button', 'fluenvia-homework-control', 'Разделы');

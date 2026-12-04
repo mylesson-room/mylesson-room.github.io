@@ -45,5 +45,34 @@
     "my-trip-to-vietnam-a2.html": "1abb1e4f643213eb558d0435719f9ed55868d07c",
     "my-trip-to-vietnam-a2-homework.html": "55ce698513448dba4a9e8cfe56e2429b2757525c",
     "sweden-a2-03-homework.html": "86fb951bf40c58e0f03f4729acadc7da80873b5c"
+  },
+  "videoPanelRollout": {
+    "baseline": {
+      "art-b1-06.html": "f2c2594adbee9ab86eda7920e79167b470a3b849",
+      "business-ai-b2c1-03.html": "d6d0fafdfcb1400098dff7dae0fd6ad5fff1e9a9",
+      "irina-hotel-a2-06.html": "570e3dcac9f6843ecf733ff46090647aed8b0e4c",
+      "engineering-c1-01.html": "29a7048aaef934e3b7cc0d43875e63ce2cd0378e",
+      "alla-apartment-a2-02.html": "2bc1661032560c630067dfa76360587bc8a4da31",
+      "feed-b2-beyond-tourist-trail.html": "2c7f48c8e5c07ff1a6a9d415de976ad083f43554",
+      "finance-b1-exchange-rate.html": "74f1c3066f4f0865b4c8f2e1b2faf39a70d27128",
+      "first-sales-c1-03.html": "da9b20071a5130bf619c23bc8b7be3a11548e078",
+      "general-english-b1-01.html": "348f767220b739a98b83b61d9563c070ebd948d9",
+      "general-english-b1-stories-01.html": "bcba150090f4cd777cecbcd168a848e8afdae1f2",
+      "general-english-b2-02.html": "c5bf143f7e2e94edea98322a64421da2197f3656",
+      "ielts-reading-04.html": "1909909200cf974ac5af6d1fd8bcc065b2159677",
+      "pharma-ai-evidence-c1-20261118.html": "2c7af6cfaa527d475d10199168547102ea1d0229",
+      "barcelona-appeal-b2-04.html": "0c19a5315ee1cc620b47fe4cabb79f550b635726",
+      "sweden-a2-03.html": "6ed232fc2daaa079ba7ee1f3ced0b9a34056bed7",
+      "tiktok-a2.html": "43177fccf5b28978f6951aa1375eda848356cdd2",
+      "travel-a2-change-of-plan.html": "adfd0197f9689d60f4f2b3ad19a0467727483e16",
+      "my-trip-to-vietnam-a2.html": "1abb1e4f643213eb558d0435719f9ed55868d07c",
+      "positive-thinking-a2.html": "ae7521df0462592e8b2782e13c0d820d8a9f6fc7",
+      "sweden-a2-02-michael.html": "c5a971ca7b15bcc962175013b727c8163eb81e98"
+    },
+    "legacyCurrent": [
+      "my-trip-to-vietnam-a2.html",
+      "positive-thinking-a2.html",
+      "sweden-a2-02-michael.html"
+    ]
   }
 }

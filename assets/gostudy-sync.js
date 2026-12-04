@@ -816,7 +816,7 @@
           script.src=src;script.onload=resolve;script.onerror=()=>reject(Error('Не удалось загрузить кабинет. Обновите страницу.'));
           document.body.append(script);
         });
-        await loadScript('assets/gostudy-v1-cabinet.js?v=profile-names-20261202');
+        await loadScript('assets/gostudy-v1-cabinet.js?v=shared-quiet-header');
         if (document.body.classList.contains('fluenvia-cabinet-v2')) {
           const covers = document.createElement('script');
           covers.src = 'assets/fluenvia-lesson-covers.js?v=alla-cover-1';
@@ -831,7 +831,7 @@
         status.hidden = true;
         content.hidden = true;
         mountLesson();
-        await loadScript('assets/gostudy-v1-vocabulary.js?v=word-choice-v1');
+        await loadScript('assets/gostudy-v1-vocabulary.js?v=all-training-modes');
         if (window.GoStudyWordActions) {
           const lesson = classroomCatalog[catalogCourse]?.lessons.at(-1)?.lesson?.split(/[?#]/)[0];
           if (lesson) {

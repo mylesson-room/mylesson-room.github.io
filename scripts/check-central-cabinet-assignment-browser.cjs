@@ -85,6 +85,17 @@ const server=http.createServer((req,res)=>{
     assert.equal(shown.homework,initialRow.homework_path,course);
     assert.equal(shown.homeworkTitle,initialRow.homework_title||'',course);
     assert.equal(await page.evaluate(()=>localStorage.getItem('central-assignment-preserved')),'unchanged');
+    await page.locator('#practiceModes [data-mode="speech"]').waitFor({state:'attached'});
+    assert.equal(await page.locator('#practiceModes button').count(),5,course+': five practice modes');
+    assert.equal(await page.locator('header .nav').isVisible(),false,course+': duplicate navigation hidden');
+    assert.equal(await page.locator('#practiceCard').getAttribute('aria-controls'),'words');
+    await page.locator('.student-account-menu__trigger').click();
+    const wallet=page.locator('#student-account-panel').getByRole('img',{name:'Кошелёк',exact:true});
+    assert.equal(await wallet.locator('svg').count(),1);
+    assert.equal(await wallet.innerText(),'');
+    await page.keyboard.press('Escape');
+    assert.equal(await wallet.isVisible(),false);
+
     if (['general-english-b1','feed-b2','first-sales','pharma','ielts-reading'].includes(file)) {
       const layout=await page.evaluate(()=>{
         const homework=document.querySelector('#assignment');

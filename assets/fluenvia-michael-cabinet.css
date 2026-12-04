@@ -157,18 +157,18 @@ body.fluenvia-cabinet-v2 .gostudy-cloud-bar,
 body.fluenvia-cabinet-v2:not([data-finance-live]) > .classroom-access{display:none!important}
 
 /* Keep the profile menu readable without a heavy blue ring/fill. */
-.michael-approved .student-account-menu .student-account-menu__trigger:is(:hover,[aria-expanded="true"]){
+.fluenvia-cabinet-v2 .student-account-menu .student-account-menu__trigger:is(:hover,[aria-expanded="true"]){
   background:#f2f0f4;border-color:#e5e4ea;
 }
-.michael-approved .student-account-menu .student-account-menu__trigger:focus-visible{
+.fluenvia-cabinet-v2 .student-account-menu .student-account-menu__trigger:focus-visible{
   outline:2px solid #566178;outline-offset:2px;
 }
-.michael-approved .student-account-menu .student-account-menu__trigger:focus:not(:focus-visible){outline:none}
+.fluenvia-cabinet-v2 .student-account-menu .student-account-menu__trigger:focus:not(:focus-visible){outline:none}
 
-/* Michael: the dashboard cards already expose vocabulary and homework.
+/* The dashboard cards already expose vocabulary and homework.
    Keep the profile disclosure available for signing out. */
-.michael-approved .top .nav{display:none}
-.michael-approved .top .account{margin-inline-start:auto}
-.michael-approved #practiceCard:focus-visible{outline:2px solid #566178;outline-offset:2px}
-.michael-approved[data-cabinet-pointer] #practiceCard:focus{outline:none}
-.michael-approved #practiceCard{-webkit-tap-highlight-color:transparent}
+.fluenvia-cabinet-v2 .top .nav{display:none}
+.fluenvia-cabinet-v2 .top .account{margin-inline-start:auto}
+.fluenvia-cabinet-v2 #practiceCard:focus-visible{outline:2px solid #566178;outline-offset:2px}
+.fluenvia-cabinet-v2[data-cabinet-pointer] #practiceCard:focus{outline:none}
+.fluenvia-cabinet-v2 #practiceCard{-webkit-tap-highlight-color:transparent}

@@ -140,6 +140,15 @@ const server=http.createServer((req,res)=>{
   await page.locator('main').waitFor();
   assert.equal(await page.locator('body.fluenvia-cabinet-v2').count(),1);
   assert.equal(await page.locator('body.michael-approved').count(),0);
+  assert.equal(await page.locator('header .nav').isVisible(),false);
+  await page.locator('.student-account-menu__trigger').click();
+  const otherMenu=page.locator('#student-account-panel');
+  const otherWallet=otherMenu.getByRole('img',{name:'Кошелёк',exact:true});
+  assert.equal(await otherWallet.locator('svg').count(),1);
+  assert.equal(await otherWallet.innerText(),'','Counterless wallet shows no number, dash or placeholder');
+  assert.equal(await otherMenu.getByRole('button',{name:'Выйти',exact:true}).count(),1);
+  await page.keyboard.press('Escape');
+  assert.equal(await otherMenu.isVisible(),false);
   assert.equal(await page.locator('link[href*="fluenvia-michael-cabinet"]').count(),1);
   assert.equal(await page.locator('.lesson-card-link .michael-enter').textContent(),'Войти в класс');
   // Lesson and homework updates must still work in the shared design.
@@ -165,12 +174,18 @@ const server=http.createServer((req,res)=>{
   });
   assert.deepEqual(contract,{unchangedHomework:true,cleared:null,disabled:true,added:'test-homework.html',addedTitle:'Independent homework',invalidRejected:true,invalidAtomic:true,events:4,restored:true});
   await page.reload();await page.locator('main').waitFor();
-  const current=await page.locator('main').innerHTML();
+  const mainWithoutPracticeTarget=()=>page.locator('main').evaluate(el=>{
+   const copy=el.cloneNode(true);
+   copy.querySelector('#practiceCard').removeAttribute('aria-controls');
+   return copy.innerHTML;
+  });
+  assert.equal(await page.locator('#practiceCard').getAttribute('aria-controls'),'words');
+  const current=await mainWithoutPracticeTarget();
   if(!process.env.DESIGN_BASE){
    const before=cp.execFileSync('git',['show','HEAD:assets/gostudy-v1-cabinet.js'],{encoding:'utf8'});
    await page.route('**/assets/gostudy-v1-cabinet.js*',route=>route.fulfill({contentType:'text/javascript',body:before}));
    await page.reload();await page.locator('main').waitFor();
-   assert.equal(await page.locator('main').innerHTML(),current,'Other student DOM unchanged');
+   assert.equal(await mainWithoutPracticeTarget(),current,'Other student dashboard content unchanged except corrected vocabulary dialog target');
   }
   assert.deepEqual(errors,[]);
   console.log('PASS: 14 viewport sizes including compact laptops, copy/CTA geometry, real assignment links, word dialogs, training shortcut, profile, disabled AI, no data writes, other student unchanged. Screenshots in system temporary directory');

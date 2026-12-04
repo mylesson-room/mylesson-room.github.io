@@ -32,7 +32,7 @@ async function context(browser,base,id,mobile=false){
   throw Error('Unexpected external request: '+u.pathname);
  });return ctx;
 }
-const nav=async(p,n)=>{if(!await p.locator('.lesson-section-menu').evaluate(e=>e.open))await p.locator('.lesson-section-menu summary').click();await p.locator('#lessonSections button').nth(n).click();await p.locator('#page-'+n+'.active').waitFor();};
+const nav=async(p,n)=>{await openSections(p);await p.locator('#lessonSections button').nth(n).click();await p.locator('#page-'+n+'.active').waitFor();};
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({executablePath:process.env.GOSTUDY_CHROME||undefined,headless:true});
@@ -52,6 +52,11 @@ const nav=async(p,n)=>{if(!await p.locator('.lesson-section-menu').evaluate(e=>e
    for(const page of [sp,tp]){
     assert.equal(await page.locator('.classroom-access').isVisible(),false,'No legacy opening/retry strip on successful entry');
     assert.equal(await page.locator('#gostudyLessonLoad').count(),0);
+   }
+   for(const p of [sp,tp]){
+    assert.equal(await p.locator('.fluenvia-class-slot').isVisible(),false,'No tool open until the learner or teacher chooses it');
+    assert.equal(await p.locator('.jaas-connect').getAttribute('aria-label'),'Connect');
+    assert.equal(await p.locator('.jaas-frame').count(),0,'No automatic video join');
    }
    await nav(sp,1);await nav(tp,1);
    const first=payload.steps[1],field=first.id+':0',correct=first.items[0][2],wrong=(correct+1)%first.items[0][1].length;
