@@ -123,6 +123,12 @@ jobs:
           export GOSTUDY_CHROME
           node scripts/check-michael-assignment-browser.cjs
           node scripts/check-michael-cabinet-design.cjs
+      - name: Test clean lesson entry and legacy compatibility
+        run: |
+          GOSTUDY_CHROME="$(command -v google-chrome)"
+          export GOSTUDY_CHROME
+          node scripts/check-clean-lesson-pilot-browser.cjs
+          GOSTUDY_BROWSER=webkit node scripts/check-clean-lesson-pilot-browser.cjs
       - name: Anastasia lesson assignment, private content and shared classroom
         run: |
           GOSTUDY_CHROME="$(command -v google-chrome)"
