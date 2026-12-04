@@ -41,6 +41,9 @@ const server=http.createServer((req,res)=>{
    await page.goto(base+'/student-business-ai-finance.html');
    await page.locator('.lesson-card-link h2').getByText('Can AI predict a financial crisis before it happens?',{exact:true}).waitFor();
    await page.evaluate(()=>document.fonts.ready);
+   const header=await page.locator('header.top').boundingBox();
+   assert.ok(header.height<=(width>=901?50:68),'Compact student header at '+width);
+   assert.ok((await page.locator('.student-account-menu__trigger').boundingBox()).height>=44,'Profile stays easy to tap');
    assert.equal(await page.locator('.hello .michael-welcome').count(),0,'Redundant welcome eyebrow is removed');
    assert.equal(await page.locator('.hello .michael-subtitle').innerText(),'Ready for your next English lesson?');
    assert.ok(await page.locator('body').evaluate(el=>el.classList.contains('fluenvia-cabinet-v2')&&el.classList.contains('michael-approved')));
@@ -193,12 +196,12 @@ const server=http.createServer((req,res)=>{
    return copy.innerHTML;
   });
   assert.equal(await page.locator('#practiceCard').getAttribute('aria-controls'),'words');
-  const current=await mainWithoutPracticeTarget();
+  const current=await mainWithoutReviewedUi();
   if(!process.env.DESIGN_BASE){
    const before=cp.execFileSync('git',['show','HEAD:assets/gostudy-v1-cabinet.js'],{encoding:'utf8'});
    await page.route('**/assets/gostudy-v1-cabinet.js*',route=>route.fulfill({contentType:'text/javascript',body:before}));
    await page.reload();await page.locator('main').waitFor();
-   assert.equal(await mainWithoutPracticeTarget(),current,'Other student dashboard unchanged outside the approved welcome and vocabulary changes');
+   assert.equal(await mainWithoutReviewedUi(),current,'Other student dashboard unchanged outside the approved welcome and vocabulary changes');
   }
   assert.deepEqual(errors,[]);
   console.log('PASS: 14 viewport sizes including compact laptops, copy/CTA geometry, real assignment links, word dialogs, training shortcut, profile, disabled AI, no data writes, other student unchanged. Screenshots in system temporary directory');
