@@ -521,3 +521,6 @@ dialog.fluenvia-vocab-choice{position:fixed}
 [data-fluenvia-speech-practice] .practice-dialog #practice-card-assessment-prompt{
   margin:0;color:var(--words-muted,#52617a);font-size:13px;line-height:1.4;
 }
+
+/* A student needs the lesson title, not the assignment source or sequence. */
+body.fluenvia-cabinet-v2 .lesson-card-link > .lesson-date{display:none}
