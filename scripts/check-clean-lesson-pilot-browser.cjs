@@ -15,7 +15,17 @@ const server=http.createServer((req,res)=>{
  if(rel.endsWith('/')) rel+='index.html';
  const file=path.resolve(rel);
  if(!file.startsWith(process.cwd()+path.sep)){res.writeHead(403).end();return;}
- try{const data=fs.readFileSync(file);res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.svg')?'image/svg+xml':'text/html');res.end(data);}catch{res.writeHead(404).end();}
+ try {
+  const textual=file.endsWith('.js') || file.endsWith('.html');
+  let data=fs.readFileSync(file);
+  // Serve only the synthetic API on loopback. WebKit may cancel cross-origin
+  // polling on document replacement and report a CORS failure after teardown.
+  // Other WebKit suites verify real cross-origin auth behavior separately.
+  if(textual) data=data.toString().replaceAll('https://kawfqlohguwvmmplvrny.supabase.co',
+    'http://127.0.0.1:'+server.address().port+'/__synthetic_api');
+  res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.svg')?'image/svg+xml':'text/html');
+  res.end(data);
+ }catch{res.writeHead(404).end();}
 });
 const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while(Date.now()<end){if(await fn())return;await new Promise(r=>setTimeout(r,100));}throw Error('Timed out: '+label);};
 (async()=>{
@@ -35,21 +45,15 @@ const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while
   },{user,TEACHER});
   await ctx.route('**/*',async route=>{
    const url=new URL(route.request().url());
-   if(url.origin===base)return route.continue();
+   const mock=url.origin===base && url.pathname.startsWith('/__synthetic_api/');
+   if(url.origin===base && !mock)return route.continue();
    if(url.hostname==='8x8.vc' && url.pathname.endsWith('/external_api.js')){
     return route.fulfill({contentType:'application/javascript',body:`window.JitsiMeetExternalAPI=class{constructor(_host,opts){this.iframe=document.createElement('iframe');opts.parentNode.append(this.iframe);window.syntheticRoom=opts.roomName}addEventListener(){}executeCommand(){}dispose(){this.iframe.remove()}};`});
    }
-   if(!url.hostname.endsWith('.supabase.co'))return route.abort();
+   if(!mock)return route.abort();
+   url.pathname=url.pathname.slice('/__synthetic_api'.length);
    const req=route.request(),actor=(req.headers().authorization||'').replace('Bearer ','');
-   // WebKit preflights Authorization explicitly; mirror the exact mock origin/headers.
-   const headers={
-    'access-control-allow-origin':base,
-    'access-control-allow-credentials':'true',
-    'access-control-allow-headers':req.headers()['access-control-request-headers'] || 'authorization, apikey, content-type, prefer, x-client-info',
-    'access-control-allow-methods':'GET,POST,PATCH,OPTIONS'
-   };
-   if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
-   const json=(body,status=200)=>route.fulfill({status,headers,json:body});
+   const json=(body,status=200)=>route.fulfill({status,json:body});
    if(url.pathname.endsWith('/functions/v1/gostudy-jaas-token')){
     assert.equal(actor,STUDENT);
     return json({appId:'vpaas-magic-cookie-synthetic',room:'gostudy-finance-'+STUDENT.replaceAll('-',''),jwt:'synthetic-video-jwt'});
