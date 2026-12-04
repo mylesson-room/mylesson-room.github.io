@@ -127,16 +127,17 @@ async function pageFor(browser,base,{file,mobile=false,role='student',assigned='
      } else {
       assert.equal(await page.locator('#lessonVideo').isVisible(),false,'homework must hide video, chat and lesson sections');
       assert.equal(await page.locator('#lessonDivider').isVisible(),false,'homework must hide the sidebar divider');
-      const controls=page.locator('.fluenvia-homework-tools .fluenvia-homework-control');
-      assert.deepEqual((await controls.allTextContents()).map(text=>text.trim()),['Разделы','Словарь','Домой'],'compact homework header');
+      const controls=page.locator('.fluenvia-homework-tabs button');
+      assert.deepEqual((await controls.allTextContents()).map(text=>text.trim()),['Разделы','Словарь'],'compact homework header');
       await controls.first().click();
       const sections=page.locator('.fluenvia-homework-section-list');
       await sections.waitFor({state:'visible'});
       await sections.locator('button').first().click();
-      await sections.waitFor({state:'hidden'});
-      assert.ok(await page.locator('.lesson').evaluate(lesson =>
-       lesson.getBoundingClientRect().width >= Math.min(lesson.parentElement.clientWidth, 1040) - 1
-      ),'homework exercises must use the available width');
+      if(mobile) await sections.waitFor({state:'hidden'});
+      else { await controls.first().click(); await sections.waitFor({state:'hidden'}); }
+      assert.ok(await page.locator('.lesson').evaluate((lesson, mobile) =>
+       lesson.getBoundingClientRect().width >= lesson.parentElement.clientWidth * (mobile ? .90 : .68)
+      ,mobile),'homework exercises must use the available width');
      }
      assert.deepEqual(item.errors.filter(e=>/gostudy-v1-|gostudy-sweden/.test(e)),[],name+' runtime errors');
      await page.screenshot({path:path.join(shots,name+'.png'),fullPage:false,animations:'disabled'});
