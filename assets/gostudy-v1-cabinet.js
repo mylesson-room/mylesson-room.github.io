@@ -26,7 +26,7 @@
 <div class="hello"><h1 lang="en">Hi!</h1></div>
 <div class="cards">
 %%HOMEWORK_CARD%%
-<a class="card lesson-card lesson-card-link" href="%%LESSON%%" aria-label="%%LESSON_LABEL%%"><small>Текущий урок · %%COURSE%%</small><h2>%%TITLE%%</h2><span class="lesson-date">%%LESSON_NOTE%%</span><span class="tile-arrow" aria-hidden="true">›</span></a>
+<a class="card lesson-card lesson-card-link" %%LESSON_ATTR%% aria-label="%%LESSON_LABEL%%"><small>Текущий урок · %%COURSE%%</small><h2>%%TITLE%%</h2><span class="lesson-date">%%LESSON_NOTE%%</span><span class="tile-arrow" aria-hidden="true">›</span></a>
 </div>
 
 <section class="vocabulary-home" aria-label="Тренировки и искусственный интеллект">
@@ -83,13 +83,15 @@
   // Student home deliberately displays only the currently assigned lesson.
   // Legacy lessons remain intact in storage for historical progress/rollback.
   const homeworkAvailable = typeof settings.homework === 'string' && settings.homework.trim() !== '';
+  const waitForAssignment = settings.deferAssignmentLinks === true;
+  const pendingLink = 'role="link" aria-disabled="true"';
   const homeworkCard = homeworkAvailable
-    ? '<a id="assignment" class="card homework homework-link" href="'+escape(settings.homework)+'" aria-label="Открыть домашнее задание"><h2>Домашнее задание</h2><p class="homework-subject">'+escape(settings.homeworkTitle || settings.title)+'</p>'+(settings.duration?'<small>'+escape(settings.duration)+'</small>':'')+'<span class="tile-arrow" aria-hidden="true">›</span></a>'
+    ? '<a id="assignment" class="card homework homework-link" '+(waitForAssignment ? pendingLink : 'href="'+escape(settings.homework)+'"')+' aria-label="Открыть домашнее задание"><h2>Домашнее задание</h2><p class="homework-subject">'+escape(waitForAssignment ? 'Проверяем назначение…' : settings.homeworkTitle || settings.title)+'</p>'+(settings.duration?'<small>'+escape(settings.duration)+'</small>':'')+'<span class="tile-arrow" aria-hidden="true">›</span></a>'
     : '<div id="assignment" class="card homework homework--unavailable" aria-disabled="true" role="group" aria-label="Домашнее задание пока не назначено"><h2>Домашнее задание</h2><p class="homework-subject">Пока не назначено</p><span class="homework-hint">Преподаватель ещё не опубликовал задание</span></div>';
   const values = {
-    LESSON_LABEL:escape(settings.lessonLabel || "Открыть урок "+settings.course), CABINET:escape(settings.cabinet), COURSE:escape(settings.course), TITLE:escape(settings.title),
-    HOMEWORK_CARD:homeworkCard, LESSON:escape(settings.lesson), STUDENT:escape(settings.student || 'Ученик'),
-    LESSON_NOTE:escape(settings.schedule || 'Открыть урок'),
+    LESSON_LABEL:escape(settings.lessonLabel || "Открыть урок "+settings.course), CABINET:escape(settings.cabinet), COURSE:escape(settings.course), TITLE:escape(waitForAssignment ? 'Проверяем назначение…' : settings.title),
+    HOMEWORK_CARD:homeworkCard, LESSON_ATTR:waitForAssignment ? pendingLink : 'href="'+escape(settings.lesson)+'"', STUDENT:escape(settings.student || 'Ученик'),
+    LESSON_NOTE:escape(waitForAssignment ? '' : settings.schedule || 'Открыть урок'),
     IMPORT_WORDS:settings.importWords ? '<button type="button" id="importFinanceWords" class="secondary" hidden>Перенести старые слова из этого браузера</button><p id="financeImportStatus" role="status"></p>' : '',
     HOMEWORK_DURATION:settings.duration ? '<small>'+escape(settings.duration)+'</small>' : '',
   };
