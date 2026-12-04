@@ -102,7 +102,7 @@ const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while
   // Block externally hosted resources only. Loopback documents and API
   // replies must go straight to the fixture without browser interception.
   await ctx.route('https://**/*', route=>route.abort());
-  const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));
+  const page=await ctx.newPage();page.on('pageerror',e=>errors.push(`${page.url()}: ${e.message}`));
   return {ctx,page};
  }
 
@@ -128,8 +128,12 @@ const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while
   await desktop.page.getByRole('button',{name:'Connect',exact:true}).click();
   await desktop.page.waitForFunction(()=>window.syntheticRoom?.startsWith('vpaas-magic-cookie-synthetic/gostudy-finance-'));
   assert.equal(new URL(desktop.page.url()).pathname,clean);
+  await desktop.page.waitForLoadState('networkidle');
   await desktop.page.reload({waitUntil:'commit'});
   await assertLesson(desktop.page,first);
+  // Let startup room replay and vocabulary requests finish before replacing
+  // the freshly loaded document. The real HTTP fixture stays enabled.
+  await desktop.page.waitForLoadState('networkidle');
   selected=NEXT;
   await desktop.page.reload({waitUntil:'commit'});
   await assertLesson(desktop.page,'finance3-fixture');
