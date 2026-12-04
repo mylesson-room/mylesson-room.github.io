@@ -41,6 +41,8 @@ const server=http.createServer((req,res)=>{
    await page.goto(base+'/student-business-ai-finance.html');
    await page.locator('.lesson-card-link h2').getByText('Can AI predict a financial crisis before it happens?',{exact:true}).waitFor();
    await page.evaluate(()=>document.fonts.ready);
+   assert.equal(await page.locator('.hello .michael-welcome').count(),0,'Redundant welcome eyebrow is removed');
+   assert.equal(await page.locator('.hello .michael-subtitle').innerText(),'Ready for your next English lesson?');
    assert.ok(await page.locator('body').evaluate(el=>el.classList.contains('fluenvia-cabinet-v2')&&el.classList.contains('michael-approved')));
    await page.waitForFunction(()=>document.querySelector('.lesson-card-link').dataset.coverLesson==='business-ai-finance-b2-02.html');
    assert.ok((await page.locator('.lesson-card-link').evaluate(el=>getComputedStyle(el).backgroundImage)).includes('fluenvia-michael-finance.jpg'));
@@ -184,9 +186,10 @@ const server=http.createServer((req,res)=>{
   });
   assert.deepEqual(contract,{unchangedHomework:true,cleared:null,disabled:true,added:'test-homework.html',addedTitle:'Independent homework',invalidRejected:true,invalidAtomic:true,events:4,restored:true});
   await page.reload();await page.locator('main').waitFor();
-  const mainWithoutPracticeTarget=()=>page.locator('main').evaluate(el=>{
+  const mainWithoutReviewedUi=()=>page.locator('main').evaluate(el=>{
    const copy=el.cloneNode(true);
    copy.querySelector('#practiceCard').removeAttribute('aria-controls');
+   copy.querySelector('.michael-welcome')?.remove();
    return copy.innerHTML;
   });
   assert.equal(await page.locator('#practiceCard').getAttribute('aria-controls'),'words');
@@ -195,7 +198,7 @@ const server=http.createServer((req,res)=>{
    const before=cp.execFileSync('git',['show','HEAD:assets/gostudy-v1-cabinet.js'],{encoding:'utf8'});
    await page.route('**/assets/gostudy-v1-cabinet.js*',route=>route.fulfill({contentType:'text/javascript',body:before}));
    await page.reload();await page.locator('main').waitFor();
-   assert.equal(await mainWithoutPracticeTarget(),current,'Other student dashboard content unchanged except corrected vocabulary dialog target');
+   assert.equal(await mainWithoutPracticeTarget(),current,'Other student dashboard unchanged outside the approved welcome and vocabulary changes');
   }
   assert.deepEqual(errors,[]);
   console.log('PASS: 14 viewport sizes including compact laptops, copy/CTA geometry, real assignment links, word dialogs, training shortcut, profile, disabled AI, no data writes, other student unchanged. Screenshots in system temporary directory');

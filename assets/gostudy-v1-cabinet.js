@@ -213,7 +213,6 @@
     practiceNav.setAttribute('aria-controls','words');
     practiceNav.addEventListener('click',() => document.querySelector('#practiceCard').click());
     words.after(practiceNav);
-    document.querySelector('.hello').insertAdjacentHTML('afterbegin','<p class="michael-welcome">Добро пожаловать</p>');
     document.querySelector('.hello').insertAdjacentHTML('beforeend','<p class="michael-subtitle" lang="en">Ready for your next English lesson?</p>');
     const main = document.querySelector('main');
     const layout = document.createElement('div');
