@@ -22,7 +22,7 @@ window.login = id => { user = id; document.dispatchEvent(new Event('gostudy-priv
 setTimeout(() => {
   const tile = document.createElement('button');
   tile.disabled = true; tile.className = 'vocab-feature--ai';
-  tile.innerHTML = '<span class="vocab-feature__copy"><strong>Пилот</strong><span>В разработке</span></span>';
+  tile.innerHTML = '<span class="vocab-feature__copy"><strong>Поговорить с ИИ</strong><span>Старое описание</span></span><span class="ai-development-status">В разработке</span>';
   document.body.append(tile);
 }, 200);`;
 const html = '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><style>' + asset('css') +
@@ -50,6 +50,8 @@ const initial = 'https://fluenvia-test.invalid/cabinet/';
     await page.goto(initial);
     await tile().waitFor();
     assert.equal(await tile().isDisabled(), true);
+    assert.equal(await tile().getByText('Чат с ИИ',{exact:true}).count(),1,'current copy mounts before authorization');
+    assert.doesNotMatch(await tile().innerText(),/В разработке|Поговорить с ИИ/);
     assert.equal(await page.evaluate(() => gets), 0);
     await login('student-one'); await open();
     assert.equal(await drawer().getByRole('heading').count(), 1);

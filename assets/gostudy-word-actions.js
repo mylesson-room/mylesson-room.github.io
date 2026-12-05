@@ -74,7 +74,8 @@
     if (body.hasAttribute('data-word-actions-room')) return;
     if (window.GoStudyFinanceAuth) {
       body.dataset.liveCourse = course;
-      body.dataset.classroomLesson = lesson;
+      if (lesson) body.dataset.classroomLesson = lesson;
+      else body.setAttribute('data-word-actions-course-room','');
     } else {
       const room = window.GoStudyPrivateAccess?.room();
       const student = room?.student || body.dataset.vocabularyOwner;
@@ -84,7 +85,12 @@
     body.setAttribute('data-word-actions-room','');
     const transport = document.createElement('script');
     transport.src = liveScript;
+    const loaded = new Promise(resolve => {
+      transport.addEventListener('load',()=>resolve(true),{once:true});
+      transport.addEventListener('error',()=>resolve(false),{once:true});
+    });
     document.head.append(transport);
+    return loaded;
   }
   document.addEventListener('gostudy-private-authorized', () => {
     const body = document.body;

@@ -76,3 +76,14 @@ body[data-fluenvia-ai-pilot] .vocab-feature--ai[data-fluenvia-ai-ready="true"][d
   content:"";flex:0 0 5px;height:5px;border-radius:50%;background:#81768b
 }
 .vocab-feature--ai[data-fluenvia-ai-ready="true"] .fluenvia-ai-robot-art{border-bottom-right-radius:inherit}
+
+/* Keep the legacy disabled placeholder out of the first paint while the shared
+   cabinet mounts. Eligibility still controls whether the prepared tile opens. */
+body[data-fluenvia-ai-pilot] .vocab-feature--ai:not([data-fluenvia-ai-art]){visibility:hidden}
+body[data-fluenvia-ai-pilot] #practiceCard #vocabCount{display:none}
+body[data-fluenvia-ai-pilot] #practiceCard .tile-arrow{width:52px;height:52px}
+body[data-fluenvia-ai-pilot] #practiceCard .tile-arrow svg{width:28px;height:28px}
+@media(max-width:1100px){
+  body[data-fluenvia-ai-pilot] #practiceCard .tile-arrow{width:42px;height:42px}
+  body[data-fluenvia-ai-pilot] #practiceCard .tile-arrow svg{width:25px;height:25px}
+}

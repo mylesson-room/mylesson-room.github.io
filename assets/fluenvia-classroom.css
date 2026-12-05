@@ -366,11 +366,22 @@ body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premi
 body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) #lessonVideo .fluenvia-call-layout:not(.jaas-on-call) .jaas-person-teacher .jaas-person-icon svg{width:30px;height:30px}
 body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) #lessonVideo .fluenvia-call-layout .fluenvia-join-label{color:inherit;font-size:inherit}
 @media (max-width:800px) {
-  body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) #lessonVideo .fluenvia-call-layout.jaas-mobile-ready .jaas-frame .jaas-mobile-targets{bottom:59px}
+  /* A touch screen has no hover to reveal the face again. Place the controls
+     below the live image, in flow, while preserving full-size touch targets. */
+  body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) #lessonVideo .video-workspace.fluenvia-call-layout.jaas-on-call{
+    grid-template-rows:auto auto auto;
+  }
+  body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]).jaas-video-active #lessonVideo .video-workspace.fluenvia-call-layout.jaas-on-call > .video-actions.jaas-control-bar{
+    grid-area:2/1;min-height:0;padding:0;margin:2px 0 0;align-self:start;
+  }
+  body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) #lessonVideo .fluenvia-call-layout.jaas-on-call > .jaas-message{grid-area:3/1}
+  body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) #lessonVideo .fluenvia-call-layout.jaas-on-call .fluenvia-call-dock{
+    padding:0 2px;gap:3px;
+  }
   body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) #lessonVideo .video-workspace.fluenvia-call-layout.jaas-on-call.jaas-compact .jaas-frame{min-width:min(100%,204px)}
 }
 @supports selector(:has(*)) {
-  @media (hover:hover) and (pointer:fine) {
+  @media (min-width:801px) and (hover:hover) and (pointer:fine) {
     body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) #lessonVideo .fluenvia-call-layout.jaas-on-call .fluenvia-call-dock{opacity:0}
     body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) #lessonVideo .fluenvia-call-layout.jaas-on-call .video-actions:is(:hover,:has(:focus-visible),:has(.fluenvia-call-more[aria-expanded="true"])) .fluenvia-call-dock{opacity:1}
     body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) #lessonVideo .fluenvia-call-layout.jaas-on-call:has(> .jaas-frame:hover) .fluenvia-call-dock{opacity:1}

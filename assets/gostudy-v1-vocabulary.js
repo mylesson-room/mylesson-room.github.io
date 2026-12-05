@@ -733,20 +733,35 @@ function openPractice(selection = null) {
   if(wordsDialog.open)wordsDialog.close();
   if(!practiceDialog.open)practiceDialog.showModal();
 }
-document.querySelector('#openWords').addEventListener('click',openVocabulary);
+function afterCabinetWordRefresh(action, control) {
+  const refresh = window.FluenviaRefreshCabinetWords;
+  if (!refresh) return action();
+  if (control.getAttribute('aria-busy') === 'true') return;
+  control.setAttribute('aria-busy','true');
+  Promise.resolve().then(refresh).catch(() => {}).finally(() => {
+    control.removeAttribute('aria-busy');
+    // Do not reopen a practice flow if the learner closed its parent dialog.
+    if (control.closest('dialog:not([open])')) return;
+    action();
+  });
+}
+document.querySelector('#openWords').addEventListener('click',event =>
+  afterCabinetWordRefresh(openVocabulary,event.currentTarget));
 
-document.querySelector('#practiceCard').addEventListener('click', (masteryEnabled || speechPracticeEnabled) ? () => {
-  wordTab = 'learning';
-  openVocabulary();
-} : () => openPractice());
+document.querySelector('#practiceCard').addEventListener('click',event =>
+  afterCabinetWordRefresh((masteryEnabled || speechPracticeEnabled) ? () => {
+    wordTab = 'learning';
+    openVocabulary();
+  } : () => openPractice(),event.currentTarget));
 practiceFromWords.addEventListener('click', () => {
   if (choosingPracticeWords) openPractice(selectedPracticeKeys);
   else choiceDialog.showModal();
 });
-choiceDialog.querySelector('[data-practice-all]').addEventListener('click', () => {
-  choiceDialog.close();
-  openPractice();
-});
+choiceDialog.querySelector('[data-practice-all]').addEventListener('click',event =>
+  afterCabinetWordRefresh(() => {
+    choiceDialog.close();
+    openPractice();
+  },event.currentTarget));
 choiceDialog.querySelector('[data-practice-select]').addEventListener('click', () => {
   choiceDialog.close();
   if (!practiceCandidates().length) return;

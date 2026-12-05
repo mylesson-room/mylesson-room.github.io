@@ -861,24 +861,23 @@
         status.hidden = true;
         content.hidden = true;
         mountLesson();
-        await loadScript('assets/gostudy-v1-vocabulary.js?v=416f1d8b699e');
-        if (window.GoStudyWordActions) {
-          const lesson = classroomCatalog[catalogCourse]?.lessons.at(-1)?.lesson?.split(/[?#]/)[0];
-          if (lesson) {
-            window.GoStudyFinanceAuth = {token, request, userId:() => session?.user?.id, classroomStudent};
-            GoStudyWordActions.connectCabinet(catalogCourse.replaceAll('_','-'),lesson);
-          }
+        // Shared words are keyed by the authorized student's course room, not
+        // by the current lesson link (which may change independently).
+        let classroomWordTransport;
+        if (window.GoStudyWordActions && studentId) {
+          window.GoStudyFinanceAuth = {token, request, userId:() => session?.user?.id, classroomStudent:null};
+          classroomWordTransport = GoStudyWordActions.connectCabinet(course);
         }
         // Keep Michael's training UI, but read teacher-assigned words from
         // the B1 course's existing protected RPC — never finance-room tables.
-        const refreshWords = async () => {
-          if (document.hidden) return;
+        const refreshAssignedWords = async () => {
+          if (document.hidden || session?.user?.id !== studentId) return;
           try {
             const words=tiktokA2
               ? (await request('/rest/v1/rpc/gostudy_tiktok_a2_my_words',
                   {method:'POST',body:{}},await token())).data
               : await window.GoStudyWorkbookWords?.read();
-            if (!Array.isArray(words)) return;
+            if (session?.user?.id !== studentId || !Array.isArray(words)) return;
             const signature=JSON.stringify(words);
             if (signature !== window.GoStudyB1AssignedSignature) {
               window.GoStudyB1AssignedSignature=signature;
@@ -887,9 +886,20 @@
             }
           }catch{}
         };
-        refreshWords();
-        window.addEventListener('focus',refreshWords);
-        const timer=setInterval(refreshWords,20000);
+        let pendingWords;
+        window.FluenviaRefreshCabinetWords = () => {
+          if (session?.user?.id !== studentId) return;
+          pendingWords ??= Promise.allSettled([
+            refreshAssignedWords(),
+            Promise.resolve(classroomWordTransport).then(() => window.FinanceLive?.refreshSharedWords?.())
+          ]).finally(() => { pendingWords = null; });
+          return pendingWords;
+        };
+        await loadScript('assets/gostudy-v1-vocabulary.js?v=1c99f65ddb6a');
+        refreshAssignedWords();
+        window.addEventListener('focus',window.FluenviaRefreshCabinetWords);
+        window.addEventListener('pageshow',event=>{if(event.persisted)window.FluenviaRefreshCabinetWords();});
+        const timer=setInterval(refreshAssignedWords,20000);
         window.addEventListener('pagehide',()=>clearInterval(timer),{once:true});
         // Progress sync may finish after the initial cabinet render.
         setTimeout(()=>window.dispatchEvent(new Event('pageshow')),1200);
