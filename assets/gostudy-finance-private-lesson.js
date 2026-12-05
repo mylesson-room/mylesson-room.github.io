@@ -55,7 +55,10 @@ async function boot(){
    const aside=document.querySelector('#lessonVideo'),divider=document.querySelector('#lessonDivider');
    // Keep the shared workbook's controls mounted while hiding the entire video area.
    if(aside)aside.style.display='none';if(divider)divider.style.display='none';
-   document.querySelector('.layout').style.display='block';
+   // Legacy homework still needs a single block; the Fluenvia homework
+   // grid owns its left column and keeps the exercise pane on the same row.
+   const layout=document.querySelector('.layout');
+   if(layout && !document.body.hasAttribute('data-fluenvia-homework')) layout.style.display='block';
   }else{
    await loadScript('assets/gostudy-jaas-video.js?v=call-controls-20261126');
    await loadScript('assets/gostudy-michael-chat.js?v=1');

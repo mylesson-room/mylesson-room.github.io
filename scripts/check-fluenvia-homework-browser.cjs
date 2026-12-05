@@ -222,5 +222,84 @@ const server = http.createServer((req, res) => {
       await page.close();
     }
     console.log('PASS private Engineering homework: student/teacher, native controls, anonymous and unrelated deny');
+
+    // Exercise the actual deployed private wrappers with synthetic backend
+    // responses. A visible Playwright locator alone misses clipped content.
+    const privateHomeworks = fs.readdirSync(root).filter(name => {
+      if (!name.endsWith('.html') || !name.includes('homework')) return false;
+      const html = fs.readFileSync(path.join(root,name),'utf8');
+      return html.includes('data-fluenvia-homework') && html.includes('data-lesson-slug=');
+    });
+    assert.ok(privateHomeworks.includes('art-b1-06-homework.html'));
+    assert.ok(privateHomeworks.includes('general-english-b1-01-homework.html'));
+    for (const file of privateHomeworks) {
+      const html = fs.readFileSync(path.join(root,file),'utf8');
+      const config = JSON.parse(html.match(/id="private-access-config">([^<]+)/)[1]);
+      // No real credentials: the exact statically accepted IDs are used only
+      // inside this fixture; all backend traffic is intercepted and synthetic.
+      const uid = config.allowedUserIds?.[0] || student;
+      const owner = config.allowedUserIds?.[1] || teacher;
+      const cabinet = file.startsWith('art-') ? 'student-art-b1.html' : 'student-general-english-b1.html';
+      const slug = html.match(/data-lesson-slug="([^"]+)"/)[1];
+      for(const width of [1280,390]) {
+        const page=await browser.newPage({viewport:{width,height:810},hasTouch:width<500});
+        await page.addInitScript(id=>sessionStorage.setItem('gostudy-cloud-session-v1',JSON.stringify({
+          user:{id},access_token:'fixture-only',expires_at:Date.now()+3600000
+        })),uid);
+        await page.route('**/*',r=>{
+          const req=r.request(),url=new URL(req.url());
+          if(url.origin===base||url.protocol==='data:') return r.continue();
+          assert.ok(!url.hostname.endsWith('8x8.vc'),'homework must not load video');
+          if(!url.hostname.endsWith('.supabase.co')) return r.abort();
+          const headers={'access-control-allow-origin':base,'access-control-allow-methods':'GET, POST, OPTIONS',
+            'access-control-allow-headers':req.headers()['access-control-request-headers']||'authorization, apikey, content-type'};
+          if(req.method()==='OPTIONS') return r.fulfill({status:204,headers});
+          let json=[];
+          if(url.pathname==='/auth/v1/user') json={id:uid};
+          if(url.pathname.endsWith('/gostudy_classroom_rooms')||url.pathname.endsWith('/gostudy_finance_room'))
+            json=[{id:'20000000-0000-4000-8000-000000000001',student_id:uid,teacher_id:owner}];
+          if(url.pathname.endsWith('/gostudy_private_lessons')){
+            assert.equal(url.searchParams.get('slug'),'eq.'+slug);
+            assert.equal(url.searchParams.get('published'),'eq.true');
+            json=[{student_id:uid,teacher_id:owner,lesson_payload:{...payload,cabinet,
+              title:'Homework layout fixture',key:'layout-fixture',steps:[
+                {id:'layout-one',type:'write',title:'First exercise',instruction:'Write one sentence.'},
+                {id:'layout-two',type:'write',title:'Second exercise',instruction:'Write another sentence.'}
+              ]}}];
+          }
+          return r.fulfill({status:200,headers,json});
+        });
+        try {
+          await page.goto(base+'/'+file);
+          const tabs=page.locator('.fluenvia-homework-tabs');
+          const first=page.locator('#page-0.active textarea').first();
+          await first.waitFor({timeout:8000});
+          await tabs.waitFor();
+          const [tabBox,wordBox,lessonBox,exerciseBox]=await Promise.all([
+            tabs.boundingBox(),tabs.getByRole('button',{name:'Словарь'}).boundingBox(),
+            page.locator('.layout>.lesson').boundingBox(),first.boundingBox()
+          ]);
+          assert.ok(exerciseBox.y>=0 && exerciseBox.y+exerciseBox.height<=810,
+            file+' first exercise must actually be onscreen when opening: '+JSON.stringify(exerciseBox));
+          assert.ok(wordBox.x+wordBox.width-tabBox.x<245,file+' controls are grouped at the left');
+          if(width>800) {
+            assert.ok(tabBox.x+tabBox.width<lessonBox.x,file+' tabs and tasks occupy separate columns');
+            assert.ok(lessonBox.y<=tabBox.y+24,file+' homework aligns with the top of the sidebar');
+          } else assert.ok(tabBox.y+tabBox.height<=lessonBox.y,file+' mobile uses compact left-aligned tabs before tasks');
+          await first.fill('My answer survives switching.');
+          const sections=tabs.getByRole('button',{name:'Разделы'});
+          await sections.click();
+          await page.locator('#lessonSections').getByRole('button',{name:'Second exercise'}).click();
+          await page.locator('#page-1.active textarea').first().waitFor();
+          if(await sections.getAttribute('aria-expanded')==='false')await sections.click();
+          await page.locator('#lessonSections').getByRole('button',{name:'First exercise'}).click();
+          assert.equal(await first.inputValue(),'My answer survives switching.');
+          assert.equal(await page.locator('#lessonVideo,.finance-chat').filter({visible:true}).count(),0);
+          assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+        } finally {await page.close();}
+      }
+      console.log('PASS actual private homework wrapper with first exercise onscreen at desktop and mobile: '+file);
+    }
+
   } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1}).finally(()=>server.close());
