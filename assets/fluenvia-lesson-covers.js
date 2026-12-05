@@ -11,6 +11,7 @@
     // NEW is a visual variant of the same lesson, not a different topic.
     'business-ai-finance-b2-02-new.html': 'assets/fluenvia-michael-finance.jpg',
     'business-ai-finance-b2-03.html': 'assets/finance-b1-02-cover.jpg',
+    'business-ai-finance-b2-04.html': 'assets/fluenvia-train-refund-cover.webp',
     'business-ai-b2c1-03.html': 'assets/business-ai-bad-decision-cover.svg',
     // Verified existing lesson artwork. Reuse assets only for matching topics.
     'art-b1-06.html': 'assets/art-b1-06-mural-proposals.jpg',
