@@ -147,12 +147,8 @@ const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while
   await desktop.page.getByRole('button',{name:'Connect',exact:true}).click();
   await desktop.page.waitForFunction(()=>window.syntheticRoom?.startsWith('vpaas-magic-cookie-synthetic/gostudy-finance-'));
   assert.equal(new URL(desktop.page.url()).pathname,clean);
-  await desktop.page.waitForLoadState('networkidle');
   await desktop.page.reload({waitUntil:'commit'});
   await assertLesson(desktop.page,first);
-  // Let startup room replay and vocabulary requests finish before replacing
-  // the freshly loaded document. The real HTTP fixture stays enabled.
-  await desktop.page.waitForLoadState('networkidle');
   selected=NEXT;
   await desktop.page.reload({waitUntil:'commit'});
   await assertLesson(desktop.page,'finance3-fixture');
