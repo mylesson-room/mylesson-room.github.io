@@ -75,6 +75,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('#fluenviaAiForm').count(),0);
    await preview.getByRole('button',{name:'Закрыть'}).click();
    assert.equal(await page.locator('.account .round,.account .balance').count(),0);
+   assert.equal(await page.locator('.lesson-card-link > small').innerText(),'Текущий урок','Only the current-lesson badge, without an outdated course suffix');
    assert.equal(await page.locator('.michael-enter').innerText(),'Войти в класс');
    assert.equal(await page.locator('.michael-enter').evaluate(el=>getComputedStyle(el).borderRadius),'999px','Capsule shape for class entry');
    assert.equal(await page.locator('.homework-link').evaluate(el=>getComputedStyle(el).borderRadius),'999px','Homework action matches the class-entry silhouette');
@@ -214,6 +215,6 @@ const server=http.createServer((req,res)=>{
    assert.equal(await mainWithoutReviewedUi(),current,'Other student dashboard unchanged outside the approved welcome and vocabulary changes');
   }
   assert.deepEqual(errors,[]);
-  console.log('PASS: 14 viewport sizes including compact laptops, copy/CTA geometry, real assignment links, word dialogs, training shortcut, profile, disabled AI, no data writes, other student unchanged. Screenshots in system temporary directory');
+  console.log('PASS: 14 viewport sizes including compact laptops, copy/CTA geometry, real assignment links, word dialogs, training shortcut, profile, AI information card, no data writes, other student unchanged. Screenshots in system temporary directory');
  }finally{await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});
