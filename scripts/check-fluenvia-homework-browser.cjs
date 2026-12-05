@@ -27,7 +27,7 @@ const server = http.createServer((req, res) => {
   const base = 'http://127.0.0.1:' + server.address().port;
   const browser = await chromium.launch({executablePath:process.env.GOSTUDY_CHROME || undefined, args:['--no-sandbox']});
   try {
-    for (const width of [1280, 320]) {
+    for (const width of [1280, 320, 390]) {
       const page = await browser.newPage({ viewport:{width,height:800}, hasTouch:width<500 });
       await page.route('**/*', r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
       await page.goto(base+'/tiktok-a2-homework.html?fixture');
@@ -78,6 +78,29 @@ const server = http.createServer((req, res) => {
       if(await sections.getAttribute('aria-expanded')==='false') await sections.click();
       await rows.nth(1).click();
       assert.equal(await exercise.inputValue(), 'is going to rain', 'answer survives section switching');
+      if(width<500){
+        const back=page.locator('.pager #back'), next=page.locator('.pager #next');
+        const reset=page.locator('#page-1 .finance-reset');
+        for(const target of [back,next,reset]){
+          const box=await target.boundingBox();
+          assert.ok(box.width>=44 && box.height>=44, width+'px homework tap target: '+JSON.stringify(box));
+          assert.ok(box.x>=0 && box.x+box.width<=width,'target stays in the viewport horizontally');
+        }
+        const pager=await back.locator('..').boundingBox();
+        const backBox=await back.boundingBox();
+        assert.ok(backBox.y>=pager.y && backBox.y+backBox.height<=pager.y+pager.height,
+          'mobile Back is not clipped by the fixed toolbar');
+        assert.ok((await page.locator('.footer').boundingBox()).height>=pager.height,
+          'the bottom scroll reserve is at least as tall as the toolbar');
+        await back.tap({position:{x:12,y:3}});
+        await page.locator('#page-0.active').waitFor();
+        await next.tap({position:{x:14,y:3}});
+        await exercise.waitFor();
+        assert.equal(await exercise.inputValue(),'is going to rain','navigation taps preserve the answer');
+        await reset.tap({position:{x:4,y:22}});
+        assert.equal(await exercise.inputValue(),'','reset still clears only through the existing control');
+      }
+
       await page.getByRole('button',{name:'Словарь',exact:true}).click();
       await page.locator('#lessonDictionary[open]').waitFor();
       assert.equal(await navigation.isVisible(),false,'one panel open at a time');
@@ -241,7 +264,8 @@ const server = http.createServer((req, res) => {
       const owner = config.allowedUserIds?.[1] || teacher;
       const cabinet = file.startsWith('art-') ? 'student-art-b1.html' : 'student-general-english-b1.html';
       const slug = html.match(/data-lesson-slug="([^"]+)"/)[1];
-      for(const width of [1280,390]) {
+      const widths=file==='general-english-b1-01-homework.html'?[1280,320,390]:[1280,390];
+      for(const width of widths) {
         const page=await browser.newPage({viewport:{width,height:810},hasTouch:width<500});
         await page.addInitScript(id=>sessionStorage.setItem('gostudy-cloud-session-v1',JSON.stringify({
           user:{id},access_token:'fixture-only',expires_at:Date.now()+3600000
@@ -282,6 +306,14 @@ const server = http.createServer((req, res) => {
           assert.ok(exerciseBox.y>=0 && exerciseBox.y+exerciseBox.height<=810,
             file+' first exercise must actually be onscreen when opening: '+JSON.stringify(exerciseBox));
           assert.ok(wordBox.x+wordBox.width-tabBox.x<245,file+' controls are grouped at the left');
+          if(width<500){
+            for(const selector of ['.pager #next','#page-0 .finance-reset']){
+              const target=await page.locator(selector).boundingBox();
+              assert.ok(target?.width>=44 && target?.height>=44,
+                file+' '+width+'px '+selector+' touch area: '+JSON.stringify(target));
+            }
+          }
+
           if(width>800) {
             assert.ok(tabBox.x+tabBox.width<lessonBox.x,file+' tabs and tasks occupy separate columns');
             assert.ok(lessonBox.y<=tabBox.y+24,file+' homework aligns with the top of the sidebar');

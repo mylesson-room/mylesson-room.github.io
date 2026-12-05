@@ -1,7 +1,7 @@
 // Shared signed JaaS, including non-overlapping controls on Regina and Alla's mobile lessons.
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises'),path=require('node:path');
-const {createServer}=require('node:http'),{chromium}=require('playwright');
+const {createServer}=require('node:http'),{chromium,webkit}=require('playwright');
 const root=process.cwd();
 const studentId='11111111-1111-4111-8111-111111111111';
 const teacherId='22222222-2222-4222-8222-222222222222';
@@ -112,13 +112,20 @@ async function exercise(browser,origin,mobile,fail,{course,lesson,roomLesson=les
 }
 (async()=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
- const browser=await chromium.launch(process.env.GOSTUDY_CHROME?{executablePath:process.env.GOSTUDY_CHROME}:{});
+ const engine=process.env.GOSTUDY_BROWSER==='webkit'?webkit:chromium;
+ const browser=await engine.launch(engine===chromium&&process.env.GOSTUDY_CHROME?{executablePath:process.env.GOSTUDY_CHROME}:{});
+ const scenario=process.env.GOSTUDY_VIDEO_SCENARIO;
  try{
   const origin='http://127.0.0.1:'+server.address().port;
-  await exercise(browser,origin,false,false);await exercise(browser,origin,true,false);await exercise(browser,origin,false,true);
-  await exercise(browser,origin,true,false,regina,320);
-  await exercise(browser,origin,true,false,regina);
-  await exercise(browser,origin,true,false,alla);
+  if(scenario==='regina'||scenario==='alla') {
+    await exercise(browser,origin,true,false,scenario==='regina'?regina:alla,390);
+  } else {
+    assert.equal(scenario,undefined,'Unknown focused video scenario');
+    await exercise(browser,origin,false,false);await exercise(browser,origin,true,false);await exercise(browser,origin,false,true);
+    await exercise(browser,origin,true,false,regina,320);
+    await exercise(browser,origin,true,false,regina);
+    await exercise(browser,origin,true,false,alla);
+  }
   console.log('Shared classroom video: room authorization, two tiles, click/touch, persistent iframe, denied token PASS');
  }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1});

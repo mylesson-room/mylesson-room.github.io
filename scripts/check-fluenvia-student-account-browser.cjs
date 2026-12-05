@@ -95,10 +95,11 @@ const server = http.createServer((req,res)=>{
      await trigger.click();
      const wallet=panel.locator('.student-account-menu__lessons');
      if(cabinet===paths[0]){
-      assert.equal(await wallet.innerText(),'2 урока');
+      assert.equal((await wallet.innerText()).trim(),'3 урока');
       assert.equal(await wallet.locator('svg').count(),1);
      }else{
-      assert.equal(await wallet.count(),0,'Wallet is not shown to other students');
+      assert.equal(await wallet.locator('svg').count(),1,'Other students retain the wallet icon');
+      assert.equal((await wallet.innerText()).trim(),'','Other students do not show a numeric balance');
       assert.equal(await panel.innerText(),'Выйти');
      }
      const box = await panel.boundingBox();
