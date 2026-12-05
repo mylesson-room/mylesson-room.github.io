@@ -202,6 +202,16 @@
     tile.querySelector('.vocab-feature__meta')?.remove();
     const subtitle = tile.querySelector('.vocab-feature__copy > span');
     if (subtitle) subtitle.textContent = 'Попрактикуй английский';
+    // The existing card is the only interactive element; this is its visible CTA.
+    const copy = tile.querySelector('.vocab-feature__copy');
+    if (copy && !copy.querySelector('.fluenvia-ai-cta')) {
+      const cta = document.createElement('span');
+      cta.className = 'fluenvia-ai-cta';
+      cta.setAttribute('aria-hidden', 'true');
+      cta.innerHTML = '<span>Начать чат</span><svg viewBox="0 0 24 24" fill="none" focusable="false" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      copy.append(cta);
+    }
+
     tile.setAttribute('aria-label', 'Чат с ИИ');
     if (!tile.querySelector('.fluenvia-ai-robot-art')) {
       const art = document.createElement('img');
