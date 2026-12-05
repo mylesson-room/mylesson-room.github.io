@@ -180,7 +180,7 @@ console.log('General B1 and TikTok shared cabinet / Google dictionary guards pas
 /* Migrate-only current A2 and B1 classroom content guard.
    Never delete/rename historical answer keys or lose existing media. */
 for (const [path,expected,items] of [
- ['general-english-b1-01.html','gostudy-general-english-b1-01-v1',4],
+ ['general-english-b1-01.html','gostudy-general-english-b1-01-v1',5],
  ['positive-thinking-a2.html','gostudy-positive-thinking-a2-v1',7],
  ['tiktok-a2.html','gostudy-tiktok-a2-v1',7]
 ]){
@@ -195,6 +195,12 @@ for (const [path,expected,items] of [
  assert.equal(json.steps?.length,items,path+' must preserve lesson sections');
  assert.equal(json.preserve,'cloud',path+' must preserve cloud progress');
 }
+const reginaReading=JSON.parse(read('general-english-b1-01.html').split('id="lesson-data">')[1].split('</script>')[0]);
+assert.equal(require('node:crypto').createHash('sha256').update(JSON.stringify(reginaReading.steps.slice(0,4))).digest('hex'),'0ebf99407a9c6a5fe021d12b1e776179a7d9bb0542f3125972b4c26acb1567b3','General B1 original four sections must remain identical');
+const clocks=reginaReading.steps[4];
+assert.equal(clocks.id,'reading-two-blue-clocks');
+assert.equal(clocks.items.length,8,'Reading and vocabulary checks');
+assert.ok(clocks.source.join(' ').trim().split(/\s+/).length>=600,'Reading length');
 const positive=JSON.parse(read('positive-thinking-a2.html').split('id="lesson-data">')[1].split('</script>')[0]);
 assert.equal(positive.steps.filter(step=>Boolean(step.video?.youtubeId)).length,1,'Travel A2 video removed');
 must(read('assets/gostudy-v1-exercises.js'),'youtube-nocookie.com/embed/','Shared exercises must render existing video');
