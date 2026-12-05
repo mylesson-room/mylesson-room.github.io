@@ -67,6 +67,7 @@ const server=http.createServer((req,res)=>{
    }
    assert.equal(await page.locator('.vocab-feature--ai').isDisabled(),true);
    assert.equal(await page.locator('.account .round,.account .balance').count(),0);
+   assert.equal(await page.locator('.lesson-card-link > small').innerText(),'Текущий урок');
    assert.equal(await page.locator('.michael-enter').innerText(),'Войти в класс');
    assert.equal(await page.locator('.michael-enter').evaluate(el=>getComputedStyle(el).borderRadius),'999px','Capsule shape for class entry');
    assert.equal(await page.locator('.homework-link').evaluate(el=>getComputedStyle(el).borderRadius),'999px','Homework action matches the class-entry silhouette');
