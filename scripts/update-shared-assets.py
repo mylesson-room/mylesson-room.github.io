@@ -36,6 +36,29 @@ def lesson_entry_loading(path, html):
         html = shared_ui.sub(lambda match: f'{match[1]}?v={digest(match[1])}', html)
     return html
 
+def startup_screen(path, html):
+    protected = 'id="gostudyAccessGate"' in html and 'assets/gostudy-private-access.js' in html
+    if (not protected and path.name != 'gostudy-account.html') or 'data-fluenvia-entry-pending' in html or 'id="fluenviaEntryLoading"' in html:
+        return html
+    homework_loader = protected and ('data-homework-only' in html or 'data-vietnam-homework' in html)
+    style = 'assets/gostudy-entry-loading.css'
+    font = ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">\n'
+            if 'family=Manrope:' not in html else '')
+    html = re.sub(r'</head>', lambda m: font + f'<link rel="stylesheet" href="{style}?v={digest(style)}">\n'
+                  + '<noscript><style>#fluenviaEntryLoading{display:none!important}body[data-fluenvia-starting]>*{visibility:visible}</style></noscript>\n' + m[0],
+                  html, count=1, flags=re.I)
+    screen = ('<div id="fluenviaEntryLoading" role="status"><span class="lesson-loading-brand" aria-hidden="true">Fluenvia</span>'
+              '<span class="lesson-loading-title" lang="en">Getting ready…</span>'
+              '<span class="lesson-loading-track" aria-hidden="true"></span><span class="fluenvia-entry-retry"></span></div>')
+    watchdog = ('<script>setTimeout(()=>{const screen=document.getElementById("fluenviaEntryLoading");'
+                'if(!screen||screen.hidden)return;const retry=screen.querySelector(".fluenvia-entry-retry");'
+                'const link=document.createElement("a");link.href=location.href;link.textContent="Попробовать снова";'
+                'screen.querySelector(".lesson-loading-title").textContent="Не удалось завершить загрузку.";' 
+                'screen.querySelector(".lesson-loading-track").hidden=true;retry.replaceChildren(link)},45000)</script>')
+    pending = ' data-fluenvia-starting' + (' data-fluenvia-starting-workbook' if homework_loader else '')
+    return re.sub(r'<body(?=\s|>)[^>]*>', lambda m: m[0][:-1]+pending+'>'+screen+watchdog, html, count=1, flags=re.I)
+
+
 def classroom_controls(html):
     dictionary = any(name in html for name in (
         'gostudy-v1-lesson.js', 'gostudy-v1-workbook.js', 'gostudy-v1-vocabulary.js',
@@ -133,7 +156,7 @@ def enable_clean_route(path, html):
 
 for path in sorted(ROOT.glob('*.html')):
     original = path.read_text()
-    html = enable_clean_route(path, input_styles(lesson_entry_loading(path, classroom_controls(original))))
+    html = enable_clean_route(path, input_styles(startup_screen(path, lesson_entry_loading(path, classroom_controls(original)))))
     if path.name in {'student-business-ai-finance.html','business-ai-finance-b2-02.html',
                      'business-ai-finance-b2-02-new.html','business-ai-finance-b2-03.html'}:
         clean_entry = 'assets/gostudy-clean-lesson-entry.js'

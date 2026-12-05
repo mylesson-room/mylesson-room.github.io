@@ -685,6 +685,12 @@
       location.assign(cabinetPage);
     };
     render();
+    if (session && intro) intro.hidden = true;
+    const entry = document.getElementById('fluenviaEntryLoading');
+    if (entry) {
+      entry.hidden = true;
+      document.body.removeAttribute('data-fluenvia-starting');
+    }
     if (session) synchronize().catch(report);
   }
 

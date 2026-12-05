@@ -1,0 +1,24 @@
+/* Pre-auth and homework loading use the same view as the lesson entry. */
+#fluenviaEntryLoading[hidden]{display:none!important}
+body[data-fluenvia-starting] > :not(#fluenviaEntryLoading){visibility:hidden}
+body[data-fluenvia-starting] #fluenviaEntryLoading:not([hidden]){
+  position:fixed;inset:0;z-index:1010;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:22px;box-sizing:border-box;padding:0 20px 5vh;
+  background:#f8f7f9;color:#0c1323;text-align:center
+}
+#fluenviaEntryLoading .lesson-loading-brand{
+  position:absolute;top:18px;left:clamp(18px,3vw,32px);font:24px/1 Manrope,Arial,sans-serif
+}
+#fluenviaEntryLoading .lesson-loading-title{font:40px/1.15 Manrope,Arial,sans-serif}
+#fluenviaEntryLoading .lesson-loading-track{
+  width:90px;height:3px;overflow:hidden;border-radius:999px;background:#e5e4ea
+}
+#fluenviaEntryLoading .lesson-loading-track::before{
+  content:'';display:block;width:30%;height:100%;border-radius:inherit;
+  background:#2548bd;animation:fluenvia-entry-sweep 1.25s ease-in-out infinite alternate
+}
+@keyframes fluenvia-entry-sweep{to{transform:translateX(233%)}}
+#fluenviaEntryLoading .fluenvia-entry-retry:empty{display:none}
+#fluenviaEntryLoading .fluenvia-entry-retry a{color:#2548bd}
+@media(max-width:600px){#fluenviaEntryLoading .lesson-loading-title{font-size:32px}}
+@media(prefers-reduced-motion:reduce){#fluenviaEntryLoading .lesson-loading-track::before{animation:none}}

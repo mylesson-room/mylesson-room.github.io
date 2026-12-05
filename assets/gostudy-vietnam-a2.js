@@ -84,6 +84,7 @@
       document.addEventListener('finance-ready',()=>{
         if(pages){pages.inert=false;pages.hidden=false;pages.removeAttribute('aria-busy');}
         if(message)message.hidden=true;
+        auth.finishEntry?.();
         if(!isTeacher && auth.userId()===room.student) window.FluenviaCleanLessonRoute?.confirmLesson(room.student);
       },{once:true});
       if (body.dataset.classroomPresentationScript) await loadScript(body.dataset.classroomPresentationScript).catch(() => {});
@@ -92,6 +93,7 @@
     }catch(error){
       console.error('Vietnam A2 lesson loading failed',error);
       if(message)message.textContent='Не удалось открыть урок. Обновите страницу или войдите через GoStudy.';
+      auth.finishEntry?.();
     }
   }
   document.addEventListener('gostudy-private-authorized',boot,{once:true});

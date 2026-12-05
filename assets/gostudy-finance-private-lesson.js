@@ -18,7 +18,7 @@ async function boot(){
  if(booted||!auth.userId())return;
  booted=true;
  const loading = document.querySelector('#gostudyLessonLoad');
- if (singleEntry && loading) loading.hidden = false;
+ if ((singleEntry || document.body.hasAttribute('data-fluenvia-starting-workbook')) && loading) loading.hidden = false;
  window.FluenviaLessonLoading?.show(loading);
  try{
   const slug=document.body.dataset.lessonSlug;
@@ -73,13 +73,14 @@ async function boot(){
   }
   const finish = () => {
    document.querySelector('#gostudyLessonLoad')?.remove();
+   auth.finishEntry?.();
    if(!selected && auth.userId()===row.student_id) window.FluenviaCleanLessonRoute?.confirmLesson(row.student_id);
   };
- if (singleEntry && document.body.hasAttribute('data-classroom-course') &&
+ if ((singleEntry || document.body.hasAttribute('data-fluenvia-starting-workbook')) && document.body.hasAttribute('data-classroom-course') &&
      !document.body.classList.contains('classroom-authorized')) {
   document.addEventListener('finance-ready', finish, {once:true});
  } else finish();
- }catch(error){booted=false;report(error.message);}
+ }catch(error){booted=false;report(error.message);auth.finishEntry?.();}
 }
 document.addEventListener('gostudy-private-authorized',boot);
 auth.ready.then(boot);

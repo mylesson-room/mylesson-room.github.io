@@ -142,6 +142,8 @@ jobs:
         run: |
           GOSTUDY_CHROME="$(command -v google-chrome)"
           export GOSTUDY_CHROME
+          node scripts/check-fluenvia-entry-browser.cjs
+          GOSTUDY_BROWSER=webkit node scripts/check-fluenvia-entry-browser.cjs
           node scripts/check-fluenvia-homework-browser.cjs
           node scripts/check-pages.cjs
       - name: Prepare static site
