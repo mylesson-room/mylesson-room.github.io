@@ -200,18 +200,35 @@ const server = http.createServer((req, res) => {
         assert.equal(await audio.innerText(), '');
         assert.equal(await audio.locator('svg[aria-hidden="true"]').count(), 1);
         assert.equal(await audio.getAttribute('aria-label'), 'Прослушать слово');
+        // Store the real transient effect before clicking so slow CI
+        // cannot miss its short lifetime between browser commands.
+        await page.evaluate(()=>{
+          const options=document.querySelector('#practiceOptions');
+          window.qaVocabularyShards=0;
+          const observer=new MutationObserver(records=>{
+            for(const record of records) for(const node of record.addedNodes){
+              if(node.nodeType===1 && node.matches('.practice-choice-shards')){
+                window.qaVocabularyShards=node.querySelectorAll('i').length;
+                observer.disconnect();
+              }
+            }
+          });
+          observer.observe(options,{childList:true,subtree:true});
+          window.qaStopVocabularyObserver=()=>observer.disconnect();
+        });
         await wrongAnswer.click();
         const reduceMotion=await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
         if (!reduceMotion) {
           assert.equal(await wrongAnswer.getAttribute('data-choice-result'), 'incorrect');
           assert.equal(await wrongAnswer.isDisabled(),true);
           assert.equal(await wrongAnswer.evaluate(el=>getComputedStyle(el).animationIterationCount),'3');
-          await page.locator('#practiceOptions button[data-choice-result=shattering] .practice-choice-shards').waitFor();
-          assert.equal(await page.locator('.practice-choice-shards i').count(),7);
+          await page.waitForFunction(()=>window.qaVocabularyShards>0);
+          assert.equal(await page.evaluate(()=>window.qaVocabularyShards),7);
         } else {
           assert.equal(await page.locator('#practiceOptions button[data-choice-result=incorrect]').count(),0);
         }
         await page.locator('#practiceOptions button[data-choice-result=removed]').waitFor({state:'attached'});
+        await page.evaluate(()=>window.qaStopVocabularyObserver());
         assert.equal(await wrongAnswer.isVisible(),false);
         assert.equal(await correctAnswer.isEnabled(), true);
         assert.equal(await page.locator('#practiceAnswer').isVisible(), false);
