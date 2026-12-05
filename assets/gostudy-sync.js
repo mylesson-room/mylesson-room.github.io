@@ -537,6 +537,13 @@
   // cannot be newly provisioned or selected from the active unified sign-in.
   const activeCabinetCourses = new Set([...destinations].filter(([course,entry])=>course!=='teacher'&&!entry.archived).map(([course])=>course));
 
+  function finishEntryScreen() {
+    const entry = document.getElementById('fluenviaEntryLoading');
+    if (!entry) return;
+    entry.hidden = true;
+    document.body.removeAttribute('data-fluenvia-starting');
+  }
+
   function mountUnifiedAccount() {
     const form = document.getElementById('unified-login');
     const dashboard = document.getElementById('unified-dashboard');
@@ -547,7 +554,7 @@
     const signout = document.getElementById('unified-signout');
     const submit = form.querySelector('button');
     let importLocal = false;
-    let busy = false;
+    let busy = false, navigating = false;
 
     function renderSession() {
       form.hidden = !!session;
@@ -564,6 +571,7 @@
       }
       rememberedKey = destination.path === 'gostudy-teacher.html' ? teacherSessionKey : studentSessionKey;
       localStorage.setItem(rememberedKey, JSON.stringify(session));
+      navigating = true;
       location.assign(destination.path);
     }
 
@@ -586,6 +594,7 @@
         status.textContent = error instanceof TypeError ? 'Не удалось подключиться. Попробуйте ещё раз.' : error.message;
         retry.hidden = !session;
       } finally {
+        if (!navigating) finishEntryScreen();
         busy = false;
         submit.disabled = retry.disabled = signout.disabled = false;
         list.querySelectorAll('button').forEach(button => { button.disabled = false; });
@@ -642,6 +651,7 @@
     });
     renderSession();
     if (session) run(loadDestinations);
+    else finishEntryScreen();
   }
 
   function mountAccount() {
@@ -685,6 +695,8 @@
       location.assign(cabinetPage);
     };
     render();
+    if (session && intro) intro.hidden = true;
+    finishEntryScreen();
     if (session) synchronize().catch(report);
   }
 
@@ -875,6 +887,7 @@
         window.addEventListener('pagehide',()=>clearInterval(timer),{once:true});
         // Progress sync may finish after the initial cabinet render.
         setTimeout(()=>window.dispatchEvent(new Event('pageshow')),1200);
+        finishEntryScreen();
         return;
       }
       status.hidden = true;
@@ -894,9 +907,12 @@
       }
       mountLesson();
       mountTeacherWords();
+      finishEntryScreen();
     } catch (error) {
       if (error.message === 'Срок входа истёк. Войдите снова.') storeTabSession(null);
       (status.querySelector('span') || status).textContent = error.message;
+      status.hidden = false;
+      finishEntryScreen();
     }
   }
 
