@@ -60,7 +60,7 @@ async function boot(){
    const layout=document.querySelector('.layout');
    if(layout && !document.body.hasAttribute('data-fluenvia-homework')) layout.style.display='block';
   }else{
-   await loadScript('assets/gostudy-jaas-video.js?v=call-controls-20261126');
+   await loadScript((document.body.dataset.jaasVideoScript || 'assets/gostudy-jaas-video.js'));
    await loadScript('assets/gostudy-michael-chat.js?v=1');
    if(document.body.dataset.extraLessonScript)await loadScript(document.body.dataset.extraLessonScript);
   }

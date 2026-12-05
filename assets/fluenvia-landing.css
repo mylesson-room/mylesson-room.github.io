@@ -82,7 +82,7 @@ body.fluenvia-landing{
 .fluenvia-landing footer .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:15px}
 .fluenvia-landing footer nav{display:flex;flex-wrap:wrap;gap:16px}
 .fluenvia-landing :focus-visible{outline:2px solid #566178;outline-offset:3px}
-@media(max-width:850px){.fluenvia-landing .top nav{display:none}.product-final{align-items:flex-start;flex-direction:column}}
+@media(max-width:850px){.fluenvia-landing .top nav{display:none}.fluenvia-landing .top-login{display:inline-flex;align-items:center;justify-content:center;min-inline-size:44px;min-block-size:44px;box-sizing:border-box}.product-final{align-items:flex-start;flex-direction:column}}
 @media(max-width:560px){
   .fluenvia-landing .wrap{width:calc(100% - 26px)}.fluenvia-landing .entry-top .top{gap:5px;padding:6px 9px}
   .fluenvia-landing .entry-top .entry-brand{font-size:18px;gap:5px}.fluenvia-landing .entry-top .entry-mark{width:26px;height:26px}

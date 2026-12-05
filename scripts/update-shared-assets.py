@@ -80,6 +80,17 @@ def classroom_controls(html):
         attributes.append('data-stable-writing')
     if 'data-jaas-video-pilot' in html and 'data-homework-only' not in html:
         attributes.append('data-jaas-mobile-panel')
+    # Dynamic video loaders must use the same content-versioned adapter as
+    # direct script tags; a static ?v= alias can outlive a release.
+    dynamic_video = any(asset in html for asset in (
+        'assets/gostudy-finance-private-lesson.js',
+        'assets/fluenvia-michael-light-loader.js',
+        'assets/gostudy-b1-stories-video.js',
+    ))
+    if dynamic_video and 'data-homework-only' not in html:
+        html = re.sub(r' data-jaas-video-script="[^"]*"', '', html, count=1)
+        video = 'assets/gostudy-jaas-video.js'
+        attributes.append(f'data-jaas-video-script="{video}?v={digest(video)}"')
     return re.sub(r'<body(?=\s|>)[^>]*>', lambda match:
                   match[0][:-1] + ''.join(' ' + attribute for attribute in attributes
                                          if attribute not in match[0]) + '>', html, count=1)

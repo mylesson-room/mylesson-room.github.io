@@ -160,6 +160,21 @@ body[data-fluenvia-homework] .fluenvia-homework-word button{grid-row:span 2;bord
 body[data-fluenvia-homework] .fluenvia-homework-word span,body[data-fluenvia-homework] .fluenvia-homework-word-status{color:var(--hw-muted)}
 body[data-fluenvia-homework] .fluenvia-homework-word-status:empty{display:none}
 @media(max-width:800px){
+  body[data-fluenvia-homework]{
+    --hw-pager-height:calc(52px + env(safe-area-inset-bottom, 0px))
+  }
+  body[data-fluenvia-homework] .pager{
+    height:var(--hw-pager-height);padding-bottom:env(safe-area-inset-bottom, 0px)
+  }
+  body[data-fluenvia-homework] .footer{padding-bottom:var(--hw-pager-height)}
+  body[data-fluenvia-homework] .pager :is(#back,#next){
+    min-width:44px;min-height:44px;height:44px
+  }
+  /* Give reset a larger real hit area without making the destructive control visually louder. */
+  body[data-fluenvia-homework] .activity-head .finance-reset{
+    display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;
+    border:7px solid transparent;border-radius:15px;background-clip:padding-box
+  }
   body[data-fluenvia-homework] .fluenvia-homework-layout{
     grid-template-columns:minmax(0,1fr);gap:10px;padding:7px 10px 14px;overflow:visible
   }

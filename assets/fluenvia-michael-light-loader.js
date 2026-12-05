@@ -18,7 +18,7 @@
   finishLoading?.();
   loading.remove();
   window.FluenviaLessonLoading?.show(document.querySelector('.classroom-access'));
-  for(const src of ['assets/gostudy-michael-chat.js?v=1','assets/gostudy-sync.js','assets/gostudy-jaas-video.js?v=call-controls-20261126','assets/gostudy-v1-workbook.js?v=michael-controls-1','assets/gostudy-homework.js?v=finance-hw-hide-menu-20261120','assets/fluenvia-michael-light.js?v=1'])await load(src);
+  for(const src of ['assets/gostudy-michael-chat.js?v=1','assets/gostudy-sync.js',(document.body.dataset.jaasVideoScript || 'assets/gostudy-jaas-video.js'),'assets/gostudy-v1-workbook.js?v=michael-controls-1','assets/gostudy-homework.js?v=finance-hw-hide-menu-20261120','assets/fluenvia-michael-light.js?v=1'])await load(src);
   window.GoStudyHomework.renderLesson(window.GoStudyLesson);
  }catch(error){
   const status=document.querySelector('.classroom-access')||loading;

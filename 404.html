@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f8f7f9">
+<meta name="robots" content="noindex">
+<title>Страница не найдена · Fluenvia</title>
+<link rel="icon" href="/assets/fluenvia-wordmark.svg">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f8f7f9;color:#242133;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{display:grid;place-content:center;grid-template-columns:minmax(0,36rem);min-height:100vh;min-height:100svh;padding:24px}
+  .recovery{background:#fff;border:1px solid #e7e2ee;border-radius:26px;padding:clamp(22px,5vw,44px);box-shadow:0 14px 42px #2a203010}
+  .brand{display:inline-flex;align-items:center;gap:10px;font-weight:750}
+  .brand img{display:block;width:32px;height:32px}
+  .code{margin:26px 0 8px;color:#6c5e7d;font-size:.875rem;font-weight:700}
+  h1{margin:0;font-size:clamp(1.6rem,5vw,2.4rem);line-height:1.15}
+  .hint{margin:14px 0 26px;color:#514a60;line-height:1.55}
+  nav{display:flex;flex-wrap:wrap;gap:10px}
+  nav a{min-height:46px;display:inline-flex;align-items:center;justify-content:center;padding:9px 16px;border:1px solid #ddd7e8;border-radius:13px;color:#332b41;text-align:center;font-weight:650;text-decoration:none}
+  nav a:first-child{background:#35303e;color:#fff;border-color:#35303e}
+  nav a:hover{border-color:#7a708a}
+  nav a:focus-visible{outline:3px solid #6b4c92;outline-offset:3px}
+  @media(max-width:350px){main{padding:14px}nav{flex-direction:column}}
+</style>
+</head>
+<body>
+<main>
+  <section class="recovery" aria-labelledby="not-found-title">
+    <div class="brand"><img src="/assets/fluenvia-wordmark.svg" alt="" width="32" height="32">Fluenvia</div>
+    <p class="code">Ошибка 404</p>
+    <h1 id="not-found-title">Страница не найдена</h1>
+    <p class="hint">Возможно, ссылка устарела или в адресе опечатка. Войдите в кабинет, чтобы открыть свой текущий урок.</p>
+    <nav aria-label="Куда перейти">
+      <a href="/login.html">Войти в кабинет</a>
+      <a href="/gostudy.html">На главную</a>
+    </nav>
+  </section>
+</main>
+</body>
+</html>

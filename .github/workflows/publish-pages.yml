@@ -23,6 +23,8 @@ jobs:
         if: github.head_ref == 'design/fluenvia-active-lessons-rollout'
         run: node scripts/check-fluenvia-rollout.cjs --check-original
       - run: python3 scripts/update-shared-assets.py
+      - name: Verify shared bundle versions for live cabinets and lessons
+        run: node scripts/check-fluenvia-shared-bundles.cjs
       - name: Verify local lesson cover registry
         run: node scripts/check-fluenvia-lesson-covers.cjs
       - name: Check shared JavaScript syntax
@@ -64,6 +66,16 @@ jobs:
           GOSTUDY_CHROME="$(command -v google-chrome)"
           export GOSTUDY_CHROME
           node scripts/check-b1-jaas-browser.cjs
+      - name: Test touch video controls in WebKit on two lesson layouts
+        run: |
+          GOSTUDY_BROWSER=webkit GOSTUDY_VIDEO_SCENARIO=regina node scripts/check-b1-jaas-browser.cjs
+          GOSTUDY_BROWSER=webkit GOSTUDY_VIDEO_SCENARIO=alla node scripts/check-b1-jaas-browser.cjs
+      - name: Verify student wallet and local sign out
+        run: |
+          GOSTUDY_CHROME="$(command -v google-chrome)"
+          export GOSTUDY_CHROME
+          node scripts/check-fluenvia-student-account-browser.cjs
+          node scripts/check-fluenvia-404-browser.cjs
       - name: Daria teacher vocabulary, Google selection and two-role page control
         run: |
           GOSTUDY_CHROME="$(command -v google-chrome)"
