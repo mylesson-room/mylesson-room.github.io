@@ -137,8 +137,13 @@ async function verify(){
   return true;
  }catch(error){user=null;show(false);text('Войдите по email и паролю.');return false;}
 }
+function finishEntry() {
+ const screen=document.getElementById('fluenviaEntryLoading');
+ if(screen)screen.hidden=true;
+ document.body.removeAttribute('data-fluenvia-starting');
+}
 const api=window.GoStudyPrivateAccess={
- ready,room:()=>room,userId:()=>user?.id||null,token,request,getUser:()=>user,signOutStudent
+ ready,finishEntry,room:()=>room,userId:()=>user?.id||null,token,request,getUser:()=>user,signOutStudent
 };
 form?.addEventListener('submit',async event=>{
  event.preventDefault();
@@ -159,12 +164,18 @@ logout?.addEventListener('click',async()=>{
  finally{clearSession();show(false);text('Вы вышли из кабинета.');logout.disabled=false;document.dispatchEvent(new Event('gostudy-private-signed-out'));}
 });
 show(false);
-session=getStored();
+try { session=getStored(); } catch { session=null; }
 const completeInitialCheck = ok => {
  if(document.body.hasAttribute('data-fluenvia-entry-pending')){
   document.body.removeAttribute('data-fluenvia-entry-pending');
   const loading=document.querySelector('#gostudyLessonLoad,#vietnam-loading');
   if(!ok && loading)loading.hidden=true;
+ }
+ if(document.body.hasAttribute('data-fluenvia-starting') &&
+    (!ok || !document.body.hasAttribute('data-fluenvia-starting-workbook'))) {
+  const loading=document.querySelector('#gostudyLessonLoad,#vietnam-loading');
+  if(!ok && loading)loading.hidden=true;
+  finishEntry();
  }
  readyResolve(ok);
 };

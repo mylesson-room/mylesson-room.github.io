@@ -27,7 +27,7 @@ def lesson_entry_loading(path, html):
     if path.name == 'business-ai-finance-b2-02-new.html' and 'data-lesson-script=' not in html:
         html = html.replace('<body ', '<body data-lesson-script="assets/gostudy-v1-lesson.js" ', 1)
     # These two pilot assets use the Fluenvia prefix, not the generic GoStudy hash filter.
-    if path.name in {'business-ai-finance-b2-02.html', 'business-ai-finance-b2-02-new.html'}:
+    if path.name in {'business-ai-finance-b2-02.html', 'business-ai-finance-b2-02-new.html', 'business-ai-finance-b2-04.html'}:
         pilot = re.compile(r"(assets/fluenvia-(?:classroom|michael-light-loader)\.(?:css|js))(?:\?v=[\w-]+)?(?=[\"'])")
         html = pilot.sub(lambda match: f'{match[1]}?v={digest(match[1])}', html)
     # All compact-call pages need cache busting on presentation changes.
@@ -35,6 +35,31 @@ def lesson_entry_loading(path, html):
         shared_ui = re.compile(r'(assets/fluenvia-classroom\.(?:css|js))(?:\?v=[\w-]+)?(?=")')
         html = shared_ui.sub(lambda match: f'{match[1]}?v={digest(match[1])}', html)
     return html
+
+def startup_screen(path, html):
+    protected = 'id="gostudyAccessGate"' in html and 'assets/gostudy-private-access.js' in html
+    shared_entry = (path.name in {'login.html', 'gostudy-account.html'} or
+                    (path.name.startswith('student-') and 'id="cabinet-status"' in html and 'assets/gostudy-sync.js' in html))
+    if not (protected or shared_entry) or 'data-fluenvia-entry-pending' in html or 'id="fluenviaEntryLoading"' in html:
+        return html
+    homework_loader = protected and ('data-homework-only' in html or 'data-vietnam-homework' in html)
+    style = 'assets/gostudy-entry-loading.css'
+    font = ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">\n'
+            if 'family=Manrope:' not in html else '')
+    html = re.sub(r'</head>', lambda m: font + f'<link rel="stylesheet" href="{style}?v={digest(style)}">\n'
+                  + '<noscript><style>#fluenviaEntryLoading{display:none!important}body[data-fluenvia-starting]>*{visibility:visible}</style></noscript>\n' + m[0],
+                  html, count=1, flags=re.I)
+    screen = ('<div id="fluenviaEntryLoading" role="status"><span class="lesson-loading-brand" aria-hidden="true">Fluenvia</span>'
+              '<span class="lesson-loading-title" lang="en">Getting ready…</span>'
+              '<span class="lesson-loading-track" aria-hidden="true"></span><span class="fluenvia-entry-retry"></span></div>')
+    watchdog = ('<script>setTimeout(()=>{const screen=document.getElementById("fluenviaEntryLoading");'
+                'if(!screen||screen.hidden)return;const retry=screen.querySelector(".fluenvia-entry-retry");'
+                'const link=document.createElement("a");link.href=location.href;link.textContent="Попробовать снова";'
+                'screen.querySelector(".lesson-loading-title").textContent="Не удалось завершить загрузку.";' 
+                'screen.querySelector(".lesson-loading-track").hidden=true;retry.replaceChildren(link)},45000)</script>')
+    pending = ' data-fluenvia-starting' + (' data-fluenvia-starting-workbook' if homework_loader else '')
+    return re.sub(r'<body(?=\s|>)[^>]*>', lambda m: m[0][:-1]+pending+'>'+screen+watchdog, html, count=1, flags=re.I)
+
 
 def classroom_controls(html):
     dictionary = any(name in html for name in (
@@ -133,9 +158,9 @@ def enable_clean_route(path, html):
 
 for path in sorted(ROOT.glob('*.html')):
     original = path.read_text()
-    html = enable_clean_route(path, input_styles(lesson_entry_loading(path, classroom_controls(original))))
+    html = enable_clean_route(path, input_styles(startup_screen(path, lesson_entry_loading(path, classroom_controls(original)))))
     if path.name in {'student-business-ai-finance.html','business-ai-finance-b2-02.html',
-                     'business-ai-finance-b2-02-new.html','business-ai-finance-b2-03.html'}:
+                     'business-ai-finance-b2-02-new.html','business-ai-finance-b2-03.html','business-ai-finance-b2-04.html'}:
         clean_entry = 'assets/gostudy-clean-lesson-entry.js'
         if clean_entry not in html:
             html = html.replace('</head>', f'<script src="{clean_entry}"></script>\n</head>', 1)

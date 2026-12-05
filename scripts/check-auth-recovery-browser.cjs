@@ -45,6 +45,23 @@ const server=http.createServer((req,res)=>{
    }
    if(options.blockTab)Object.defineProperty(window,'sessionStorage',{get(){throw new DOMException('Test blocked tab store','SecurityError');}});
    if(options.noTimeout)Object.defineProperty(AbortSignal,'timeout',{value:undefined});
+   // This auth/navigation fixture expects an empty classroom replay. Resolve
+   // only that read in-document for this homework; a cross-origin mock GET
+   // can be canceled by WebKit when this test reloads/closes its document.
+   // Auth, room, assignments, persistence and writes use the normal fixture.
+   if(location.pathname==='/business-ai-b2c1-03-homework.html'){
+    const fetchBackend=window.fetch.bind(window);
+    window.fetch=(input,init)=>{
+     const url=new URL(typeof input==='string'||input instanceof URL?input:input.url,location.href);
+     const method=init?.method||(input instanceof Request?input.method:'GET');
+     if(method.toUpperCase()==='GET'&&url.hostname==='kawfqlohguwvmmplvrny.supabase.co'&&url.pathname==='/rest/v1/gostudy_classroom_events'){
+      const headers=new Headers(init?.headers||(input instanceof Request?input.headers:undefined));
+      if(headers.get('authorization')==='Bearer '+token)
+       return Promise.resolve(new Response('[]',{status:200,headers:{'Content-Type':'application/json'}}));
+     }
+     return fetchBackend(input,init);
+    };
+   }
   },{student,token,sessionKey,savedKey,options});
   await ctx.route('**/*',async route=>{
    const req=route.request(),url=new URL(req.url());
