@@ -368,6 +368,12 @@
     return refreshInFlight;
   }
 
+  // This transport facade is not a permission check: the chat function
+  // authenticates the token and enrollment independently on every request.
+  if (currentPage.startsWith('student-') && !teacherPage && !classroomStudent) {
+    window.FluenviaStudentChatAuth = {token, request, userId: () => session?.user?.id || null};
+    document.dispatchEvent(new Event('fluenvia-chat-auth-ready'));
+  }
   // Static cabinet assignment data is independent of the live room path.
   async function refreshCentralCabinet(course,studentId) {
     if(!course||!studentId||!session||!window.FluenviaAssignmentReader)return;

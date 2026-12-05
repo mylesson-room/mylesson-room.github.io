@@ -142,6 +142,21 @@ CLEAN_ROUTE_LESSONS = {
     'travel-a2-change-of-plan.html',
 }
 
+def enable_student_ai(path, html):
+    if path.name not in CLEAN_ROUTE_CABINETS | {'student-business-ai-finance.html'}:
+        return html
+    css = 'assets/fluenvia-ai-pilot.css'
+    js = 'assets/fluenvia-ai-pilot.js'
+    # Olga already had explicit includes. Replace rather than attaching twice.
+    html = re.sub(r'<link\s+rel="stylesheet"\s+href="assets/fluenvia-ai-pilot\.css(?:\?v=[\w-]+)?"\s*>\s*', '', html)
+    html = re.sub(r'<script\s+(?:defer\s+)?src="assets/fluenvia-ai-pilot\.js(?:\?v=[\w-]+)?"\s*>\s*</script>\s*', '', html)
+    assets = (f'<link rel="stylesheet" href="{css}?v={digest(css)}">\n'
+              f'<script defer src="{js}?v={digest(js)}"></script>\n')
+    html = re.sub(r'</head>', lambda m: assets + m[0], html, count=1, flags=re.I)
+    flag = 'data-fluenvia-ai-pilot'
+    return re.sub(r'<body(?=\s|>)[^>]*>', lambda m: m[0] if flag in m[0] else m[0][:-1]+' '+flag+'>',
+                  html, count=1, flags=re.I)
+
 def enable_clean_route(path, html):
     if path.name in CLEAN_ROUTE_CABINETS:
         marker = 'data-fluenvia-clean-cabinet'
@@ -158,7 +173,7 @@ def enable_clean_route(path, html):
 
 for path in sorted(ROOT.glob('*.html')):
     original = path.read_text()
-    html = enable_clean_route(path, input_styles(startup_screen(path, lesson_entry_loading(path, classroom_controls(original)))))
+    html = enable_student_ai(path, enable_clean_route(path, input_styles(startup_screen(path, lesson_entry_loading(path, classroom_controls(original))))))
     if path.name in {'student-business-ai-finance.html','business-ai-finance-b2-02.html',
                      'business-ai-finance-b2-02-new.html','business-ai-finance-b2-03.html','business-ai-finance-b2-04.html'}:
         clean_entry = 'assets/gostudy-clean-lesson-entry.js'

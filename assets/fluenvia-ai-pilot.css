@@ -1,10 +1,46 @@
-.fluenvia-ai-pilot-dialog{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 30px)}
-.fluenvia-ai-pilot-dialog ol{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px;max-height:35vh;overflow:auto}
-.fluenvia-ai-pilot-dialog li{padding:8px 12px;border-radius:14px;background:var(--words-soft,#eaf0ff);color:var(--words-ink,#0c1323);overflow-wrap:anywhere;white-space:pre-wrap;max-width:88%}
-.fluenvia-ai-pilot-dialog li[data-role=user]{justify-self:end;background:#efedf2}
-.fluenvia-ai-pilot-dialog form#fluenviaAiForm{display:grid;gap:6px}
-.fluenvia-ai-pilot-dialog textarea{width:100%;resize:vertical;font:inherit;padding:8px 12px;border:1px solid var(--words-line,#e5e4ea);border-radius:12px}
-.fluenvia-ai-pilot-dialog form#fluenviaAiForm .primary{justify-self:end;border-radius:999px}
+.fluenvia-ai-pilot-dialog{
+  --ai-ink:#25252a;--ai-muted:#625e6b;--ai-line:#eae7ee;--ai-accent:#37323e;
+  position:fixed;z-index:20;inset:0;box-sizing:border-box;margin:auto;
+  width:min(560px,calc(100% - 24px));height:min(630px,calc(100dvh - 24px));max-width:none;max-height:none;
+  padding:0;border:1px solid var(--ai-line);border-radius:26px;background:#fff;color:var(--ai-ink);
+  font:inherit;box-shadow:0 28px 100px #1e152a30;overflow:hidden;
+}
+.fluenvia-ai-pilot-dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.fluenvia-ai-pilot-dialog::backdrop{background:#201b2c48}
+.fluenvia-ai-pilot-dialog *, .fluenvia-ai-pilot-dialog *::before,.fluenvia-ai-pilot-dialog *::after{box-sizing:border-box}
+.fluenvia-ai-pilot-dialog button{font:inherit;cursor:pointer}
+.fluenvia-ai-pilot-dialog button:disabled{cursor:default}
+.fluenvia-ai-pilot-dialog button:focus-visible,.fluenvia-ai-pilot-dialog textarea:focus-visible,.fluenvia-ai-pilot-dialog summary:focus-visible{outline:2px solid #746686;outline-offset:2px}
+.ai-chat-header{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--ai-line)}
+.ai-chat-header img{display:block;width:42px;height:42px;object-fit:contain;object-position:center}
+.ai-chat-header h2{margin:0;font-size:17px;line-height:1.25;letter-spacing:-.015em;font-weight:700}
+.ai-chat-header form{margin:0}
+.ai-chat-close{width:44px;height:44px;border:0;border-radius:14px;background:transparent;color:var(--ai-muted);font-size:24px!important;line-height:1}
+.ai-chat-close:hover{background:#f2eff5}
+.ai-chat-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;padding:18px 16px;scrollbar-width:thin}
+.fluenvia-ai-pilot-dialog #fluenviaAiMessages{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.fluenvia-ai-pilot-dialog #fluenviaAiMessages li{max-width:90%;padding:10px 13px;border-radius:16px 16px 16px 5px;background:#f3f2f5;color:var(--ai-ink);overflow-wrap:anywhere;white-space:pre-wrap;font-size:14px;line-height:1.5}
+.fluenvia-ai-pilot-dialog #fluenviaAiMessages li[data-role=user]{align-self:flex-end;border-radius:16px 16px 5px 16px;background:#ece5f6}
+.ai-chat-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.ai-chat-chips[hidden],.fluenvia-ai-pilot-dialog [role=status]:empty{display:none}
+.ai-chat-chips button{min-height:34px;padding:5px 10px;border:1px solid var(--ai-line);border-radius:999px;background:#fff;color:var(--ai-accent);font-size:12px}
+.ai-chat-chips button:hover{background:#f8f5fb}
+.ai-chat-footer{padding:10px 16px 12px;border-top:1px solid var(--ai-line)}
+.fluenvia-ai-pilot-dialog #fluenviaAiForm{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:end;gap:8px;margin:0}
+.fluenvia-ai-pilot-dialog #fluenviaAiInput{display:block;width:100%;min-height:44px;max-height:100px;resize:vertical;padding:11px 13px;border:1px solid var(--ai-line);border-radius:15px;background:#faf9fb;color:var(--ai-ink);font:inherit;font-size:16px;line-height:20px}
+.fluenvia-ai-pilot-dialog #fluenviaAiInput::placeholder{color:var(--ai-muted);opacity:1}
+.ai-chat-send{width:44px;height:44px;border:0;border-radius:14px;display:grid;place-items:center;background:var(--ai-accent);color:#fff}
+.ai-chat-send:disabled{opacity:.4}
+.fluenvia-ai-pilot-dialog [role=status]{margin:0 0 8px;color:var(--ai-muted);font-size:13px}
+.ai-chat-data{margin-top:9px;color:var(--ai-muted);font-size:11px;line-height:1.4}
+.ai-chat-data summary{width:max-content;cursor:pointer}
+.ai-chat-data p{margin:6px 0}
+.ai-chat-clear{border:0;background:transparent;padding:2px 0;text-decoration:underline;color:var(--ai-accent)}
+@media(max-width:420px){
+  .fluenvia-ai-pilot-dialog{border-radius:20px}
+  .ai-chat-header,.ai-chat-scroll,.ai-chat-footer{padding-inline:12px}
+  .fluenvia-ai-pilot-dialog #fluenviaAiMessages li{max-width:95%}
+}
 
 body[data-fluenvia-ai-pilot] .vocab-feature--ai[data-fluenvia-ai-art]{
   --ai-robot-width:29%;

@@ -1,76 +1,254 @@
 (() => {
   'use strict';
-  if (!document.body.hasAttribute('data-fluenvia-ai-pilot')) return;
-  const tile=document.querySelector('.vocab-feature--ai');
-  const endpoint='/functions/v1/fluenvia-ai-chat';
-  if (!tile) return;
-  let checked=false, running=false, sequence=0, messages=[];
-  async function send(method,body) {
-    const auth=window.GoStudyFinanceAuth;
-    if (!auth?.userId()) return {ok:false,data:{}};
-    return auth.request(endpoint,{method,...(body?{body}:{})},await auth.token());
-  }
-  async function activate() {
-    if (checked || !window.FinanceLive?.connected() || window.FinanceLive.teacher()) return;
-    checked=true;
+  if (!document.body?.hasAttribute('data-fluenvia-ai-pilot') || document.body.hasAttribute('data-fluenvia-ai-mounted')) return;
+  document.body.setAttribute('data-fluenvia-ai-mounted','');
+
+  const endpoint = '/functions/v1/fluenvia-ai-chat';
+  const greeting = 'Привет от Fluenvia! 👋 Давай попрактикуем английский. Можем просто поболтать, разобрать фразу, проверить твой текст или потренировать новые слова. С чего начнём?';
+  const suggestions = [
+    ['Поговорить', 'Давай поговорим по-английски.', 'practice'],
+    ['Разобрать фразу', 'Помоги разобрать фразу: ', 'explain'],
+    ['Проверить текст', 'Проверь мой текст: ', 'fix']
+  ];
+  const maxHistory = 60;
+  const maxEntry = 4000;
+  const key = id => 'fluenvia.ai.history.v1:' + encodeURIComponent(id);
+  const auth = () => window.GoStudyPrivateAccess || window.FluenviaStudentChatAuth || window.GoStudyFinanceAuth;
+  const identity = (api = auth()) => {
+    if (api === window.GoStudyFinanceAuth && (window.FinanceLive?.teacher?.() || !window.FinanceLive?.connected?.())) return null;
+    const id = typeof api?.userId === 'function' ? api.userId() : api?.userId;
+    return typeof id === 'string' && id && id.length <= 160 ? id : null;
+  };
+  const load = id => {
     try {
-      const probe=await send('GET');
-      if (!probe.ok || probe.data?.enabled!==true) return;
-    } catch { return; }
-    const box=document.createElement('dialog');
-    box.className='vocab-dialog fluenvia-ai-pilot-dialog';
-    box.setAttribute('aria-labelledby','fluenviaAiHeading');
-    box.innerHTML='<div class="dialog-top"><h2 id="fluenviaAiHeading">Чат с ИИ</h2><form method="dialog"><button aria-label="Закрыть">×</button></form></div><p class="dialog-description">Попрактикуй английский в переписке. Сообщения отправляются в OpenAI для ответа. Не вводи личные данные.</p><ol id="fluenviaAiMessages" aria-live="polite"></ol><p role="status" id="fluenviaAiStatus"></p><form id="fluenviaAiForm"><label for="fluenviaAiInput">Сообщение</label><textarea id="fluenviaAiInput" maxlength="800" rows="2" required></textarea><button class="primary" type="submit">Отправить</button></form>';
+      const parsed = JSON.parse(localStorage.getItem(key(id)) || '[]');
+      const entries = Array.isArray(parsed) ? parsed.filter(m => m && ['user', 'assistant'].includes(m.role)
+        && typeof m.content === 'string' && m.content.trim() && m.content.length <= maxEntry)
+        .slice(-maxHistory).map(({role, content}) => ({role, content})) : [];
+      return entries.length % 2 === 0 && entries.every((m, i) => m.role === (i % 2 ? 'assistant' : 'user')) ? entries : [];
+    } catch { return []; }
+  };
+
+  let state;
+  let generation = 0;
+  let nextProbe = 0;
+  const watchedTiles = new WeakSet();
+  const chooseTile = () => document.querySelector('.vocab-feature--ai');
+  async function request(current, method, body) {
+    const {api, id} = current;
+    const token = await (typeof api.token === 'function' ? api.token() : api.token);
+    if (!token || !valid(current)) return null;
+    return api.request(endpoint, {method, ...(body ? {body} : {})}, token);
+  }
+  const valid = current => state === current && auth() === current.api && identity(current.api) === current.id;
+  const save = current => {
+    if (!valid(current)) return;
+    try { localStorage.setItem(key(current.id), JSON.stringify(current.messages.slice(-maxHistory))); }
+    catch { current.status.textContent = 'Не удалось сохранить переписку в этом браузере.'; }
+  };
+
+  function disarm() {
+    if (!state) return;
+    if (state.tile.dataset.fluenviaAiReady === 'true') {
+      state.tile.disabled = true;
+      delete state.tile.dataset.fluenviaAiReady;
+    }
+    state.dialog?.remove();
+    state = null;
+    ++generation;
+    nextProbe = 0;
+  }
+  function makeDrawer(current) {
+    const box = document.createElement('dialog');
+    box.className = 'fluenvia-ai-pilot-dialog';
+    box.setAttribute('aria-labelledby', 'fluenviaAiHeading');
+    box.innerHTML = `
+      <header class="ai-chat-header">
+        <img src="/assets/fluenvia-ai-android-7.webp" alt="" width="40" height="40">
+        <h2 id="fluenviaAiHeading">Чат с ИИ</h2>
+        <form method="dialog"><button aria-label="Закрыть" class="ai-chat-close" autofocus>×</button></form>
+      </header>
+      <div class="ai-chat-scroll">
+        <ol aria-label="Переписка" id="fluenviaAiMessages" aria-live="polite"></ol>
+        <div class="ai-chat-chips"></div>
+      </div>
+      <footer class="ai-chat-footer">
+        <p role="status" id="fluenviaAiStatus"></p>
+        <form id="fluenviaAiForm">
+          <textarea aria-label="Сообщение" id="fluenviaAiInput" placeholder="Напиши сообщение…" maxlength="800" rows="1" required></textarea>
+          <button class="ai-chat-send" aria-label="Отправить" type="submit">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>
+          </button>
+        </form>
+        <details class="ai-chat-data"><summary>О чате и данных</summary>
+          <p>История сохраняется только в этом браузере. Для ответа сообщение и недавняя переписка отправляются в OpenAI. Не отправляй пароли и личные данные.</p>
+          <button type="button" class="ai-chat-clear">Удалить историю на этом устройстве</button>
+        </details>
+      </footer>`;
     document.body.append(box);
-    const history=box.querySelector('#fluenviaAiMessages'), input=box.querySelector('textarea');
-    const status=box.querySelector('#fluenviaAiStatus'), button=box.querySelector('button[type=submit]');
-    const render=()=>{
-      history.replaceChildren(...messages.map(m=>{
-        const li=document.createElement('li');li.dataset.role=m.role;li.textContent=m.content;return li;
+    current.dialog = box;
+    current.status = box.querySelector('#fluenviaAiStatus');
+    current.messages = load(current.id);
+    const scroll = box.querySelector('.ai-chat-scroll');
+    const list = box.querySelector('#fluenviaAiMessages');
+    const form = box.querySelector('#fluenviaAiForm');
+    const input = form.querySelector('textarea');
+    const send = form.querySelector('button');
+    const chips = box.querySelector('.ai-chat-chips');
+    const clear = box.querySelector('.ai-chat-clear');
+    function render() {
+      list.replaceChildren(...[
+        ...(!current.messages.length && !current.pending ? [{role: 'assistant', content: greeting}] : []),
+        ...current.messages, ...(current.pending ? [current.pending] : [])
+      ].map(({role, content}) => {
+        const bubble = document.createElement('li');
+        bubble.dataset.role = role;
+        bubble.textContent = content;
+        return bubble;
       }));
-      history.scrollTop=history.scrollHeight;
-    };
-    box.addEventListener('close',()=>{
-      sequence++; messages=[];input.value='';status.textContent='';running=false;button.disabled=false;render();
+      chips.hidden = current.messages.length > 0 || current.running;
+      scroll.scrollTop = scroll.scrollHeight;
+    }
+    suggestions.forEach(([label, value, mode]) => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.textContent = label;
+      chip.addEventListener('click', () => {
+        input.value = value;
+        current.mode = mode;
+        input.focus();
+        input.setSelectionRange(value.length, value.length);
+      });
+      chips.append(chip);
     });
-    tile.querySelector('.vocab-feature__copy strong').textContent='Чат с ИИ';
-    const state=tile.querySelector('.ai-development-status');if(state)state.textContent='Пилот';
-    const meta=tile.querySelector('.vocab-feature__meta');if(meta)meta.textContent='Переписка на английском';
-    const subtitle=tile.querySelector('.vocab-feature__copy > span');if(subtitle)subtitle.textContent='Попрактикуй английский в коротком диалоге';
-    tile.setAttribute('aria-label','Чат с ИИ');
-    const art=document.createElement('img');
-    art.className='fluenvia-ai-robot-art';
-    art.src='assets/fluenvia-ai-android-7.webp';
-    art.alt='';
-    art.width=320;
-    art.height=360;
-    art.decoding='async';
-    tile.dataset.fluenviaAiArt='';
-    tile.append(art);
-    tile.disabled=false;
-    tile.addEventListener('click',()=>{box.showModal();input.focus();});
-    box.querySelector('#fluenviaAiForm').addEventListener('submit',async ev=>{
-      ev.preventDefault();
-      const content=input.value.trim();if (!content||running) return;
-      const batch=[...messages.slice(-6),{role:'user',content}], request=++sequence;
-      running=true;button.disabled=true;status.textContent='Ждём ответ…';
+    clear.addEventListener('click', () => {
+      if (!valid(current) || current.running) return;
+      try { localStorage.removeItem(key(current.id)); }
+      catch { current.status.textContent = 'Не удалось удалить историю из браузера.'; return; }
+      current.messages = [];
+      current.status.textContent = 'История удалена.';
+      render();
+    });
+    const labelFor = error => error === 'daily_limit' ? 'На сегодня лимит сообщений исчерпан.'
+      : error === 'region_unavailable' ? 'Чат недоступен в твоём регионе.'
+      : 'Не удалось получить ответ. Попробуй ещё раз.';
+    current.open = async () => {
+      if (!valid(current) || box.open) return;
+      box.showModal();
+      render();
+      if (!current.regionDenied) return;
+      send.disabled = true;
+      current.status.textContent = 'Проверяем доступ…';
       try {
-        const response=await send('POST',{messages:batch});
-        if (request!==sequence||!box.open) return;
-        if (!response.ok || typeof response.data?.reply!=='string') {
-          status.textContent=response.data?.error==='daily_limit'?'Лимит пилота на сегодня исчерпан.':'Чат сейчас недоступен. Попробуй чуть позже.';
+        const result = await request(current, 'GET');
+        if (!valid(current)) return;
+        current.regionDenied = !(result?.ok && result?.data?.enabled === true);
+        current.status.textContent = result?.ok && result?.data?.enabled === true ? '' : labelFor(result?.data?.error);
+        send.disabled = !(result?.ok && result?.data?.enabled === true);
+      } catch {
+        if (valid(current)) current.status.textContent = labelFor();
+      }
+    };
+    form.addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const content = input.value.trim().slice(0, 800);
+      if (!content || current.running || send.disabled || !valid(current)) return;
+      const user = {role: 'user', content};
+      const messages = [...current.messages.slice(-6).map(m => ({role: m.role, content: m.content.slice(0, 800)})), user];
+      const mode = current.mode || 'practice';
+      const bodySize = () => new TextEncoder().encode(JSON.stringify({messages, mode})).length;
+      while (messages.length > 1 && bodySize() > 7900) messages.splice(0, 2);
+      current.pending = user;
+      current.running = true;
+      input.value = '';
+      send.disabled = clear.disabled = true;
+      current.status.textContent = 'Ждём ответ…';
+      render();
+      let accepted = false;
+      try {
+        const result = await request(current, 'POST', {messages, mode});
+        if (!valid(current)) return;
+        if (!result?.ok || typeof result.data?.reply !== 'string' || !result.data.reply.trim()) {
+          current.regionDenied = result?.data?.error === 'region_unavailable';
+          current.status.textContent = labelFor(result?.data?.error);
           return;
         }
-        messages=[...batch,{role:'assistant',content:response.data.reply}];
-        if (input.value.trim()===content) input.value='';
-        render();status.textContent='';input.focus({preventScroll:true});
+        accepted = true;
+        current.messages = [...current.messages, user, {role: 'assistant', content: result.data.reply.slice(0, maxEntry)}].slice(-maxHistory);
+        current.status.textContent = '';
+        save(current);
       } catch {
-        if (request===sequence) status.textContent='Чат сейчас недоступен. Попробуй чуть позже.';
+        if (valid(current)) current.status.textContent = labelFor();
       } finally {
-        if (request===sequence){running=false;button.disabled=false;}
+        if (valid(current)) {
+          if (!accepted && !input.value) input.value = content;
+          current.pending = null;
+          current.running = false;
+          send.disabled = Boolean(current.regionDenied);
+          clear.disabled = false;
+          render();
+        }
       }
     });
+    render();
   }
-  document.addEventListener('finance-ready',activate);
-  void activate();
+
+  async function sync() {
+    const api = auth(), id = identity(api), tile = chooseTile();
+    if (state && (state.id !== id || state.api !== api || state.tile !== tile)) disarm();
+    if (!id || !tile || typeof api?.request !== 'function' || state || Date.now() < nextProbe) return;
+    const current = {api, id, tile};
+    state = current;
+    const captured = ++generation;
+    try {
+      const probe = await request(current, 'GET');
+      if (!valid(current) || captured !== generation) return;
+      const enabled = probe?.ok && probe.data?.enabled === true;
+      current.regionDenied = probe?.data?.error === 'region_unavailable';
+      if (!enabled && !current.regionDenied) {
+        state = null;
+        nextProbe = Date.now() + 10000;
+        return;
+      }
+      makeDrawer(current);
+      const heading = tile.querySelector('.vocab-feature__copy strong');
+      if (heading) heading.textContent = 'Чат с ИИ';
+      tile.querySelector('.ai-development-status')?.remove();
+      tile.querySelector('.vocab-feature__meta')?.remove();
+      const subtitle = tile.querySelector('.vocab-feature__copy > span');
+      if (subtitle) subtitle.textContent = 'Попрактикуй английский';
+      tile.setAttribute('aria-label', 'Чат с ИИ');
+      if (!tile.querySelector('.fluenvia-ai-robot-art')) {
+        const art = document.createElement('img');
+        art.className = 'fluenvia-ai-robot-art';
+        art.src = '/assets/fluenvia-ai-android-7.webp';
+        art.alt = '';
+        art.width = 320;
+        art.height = 360;
+        art.decoding = 'async';
+        tile.dataset.fluenviaAiArt = '';
+        tile.append(art);
+      }
+      if (!watchedTiles.has(tile)) {
+        watchedTiles.add(tile);
+        tile.addEventListener('click', () => {
+          if (state?.tile === tile && valid(state)) void state.open?.();
+        });
+      }
+      tile.dataset.fluenviaAiReady = 'true';
+      tile.disabled = false;
+    } catch {
+      if (valid(current)) {
+        disarm();
+        nextProbe = Date.now() + 5000;
+      }
+    }
+  }
+  for (const event of ['finance-ready', 'fluenvia-chat-auth-ready', 'gostudy-private-authorized', 'gostudy-private-signed-out', 'visibilitychange']) {
+    document.addEventListener(event, sync);
+  }
+  window.addEventListener('pageshow', sync);
+  // Legacy student views can create the tile after auth has resolved.
+  window.setInterval(sync, 650);
+  void sync();
 })();
