@@ -193,9 +193,8 @@ async function exercise(browser, origin, opts) {
     assert.equal(await cards.locator('.jaas-person-label').count(),0,'Role captions are not shown in video placeholders');
     assert.match(await panel.evaluate(el=>getComputedStyle(el.parentElement).backgroundImage), /rgb\(46, 55, 73\).*rgb\(17, 24, 39\)/);
     const primaryTile = await cards.nth(0).boundingBox();
-    const studentTile = await cards.nth(1).boundingBox();
-    assert.ok(studentTile.width < primaryTile.width && studentTile.x + studentTile.width <= primaryTile.x + primaryTile.width,
-      'Student preview must fit inside the primary video tile');
+    assert.ok(primaryTile?.width > 0,'Main video preview remains visible');
+    assert.equal(await cards.nth(1).isVisible(),false,'Hide the decorative miniature before joining');
     const dock = page.locator('#lessonVideo .jaas-control-bar');
     assert.equal(await dock.isVisible(),true,'Minimal controls must be visible before connecting');
     assert.equal(await dock.evaluate(el=>getComputedStyle(el).flexDirection),'row');
