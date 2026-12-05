@@ -233,7 +233,7 @@ async function checkGeneralB2Room(browser, origin) {
     await sp.locator('#finance-toast').filter({hasText:'trade-off'}).waitFor();
     const classroom = await student.newPage();
     await classroom.goto(origin+'/student-general-english-b2.html');
-    await classroom.locator('#vocabCount').filter({hasText:'1 слово'}).waitFor();
+    await classroom.locator('#vocabCount').filter({hasText:'1 слово'}).waitFor({state:'attached'});
     await classroom.locator('#practiceCard').click();
     await classroom.locator('#practiceFromWords').click();
     await classroom.locator('#fluenvia-vocab-choice').getByRole('button',{name:'Да',exact:true}).click();
@@ -525,7 +525,7 @@ async function checkFinanceRoom(browser, origin) {
       assert.ok(visual.home > visual.brandLeft, 'Home sits to the right of the brand');
     }
 
-    await cabinet.locator('#vocabCount').filter({hasText:'1 слово'}).waitFor();
+    await cabinet.locator('#vocabCount').filter({hasText:'1 слово'}).waitFor({state:'attached'});
     await sp.getByRole('tab',{name:'Words',exact:true}).click();
     await sp.getByRole('tabpanel',{name:'Words'}).getByText('stress test',{exact:true}).waitFor();
     await sp.getByRole('tab',{name:'Sections',exact:true}).click();
@@ -571,7 +571,8 @@ async function checkFinanceRoom(browser, origin) {
       await page.getByRole('tabpanel',{name:'Words'}).getByText('уточнённый прогноз',{exact:false}).waitFor();
       await page.getByRole('tab',{name:'Sections',exact:true}).click();
     }
-    await cabinet.locator('#vocabCount').filter({hasText:'2 слова'}).waitFor();
+    await cabinet.locator('#vocabCount').filter({hasText:'2 слова'}).waitFor({state:'attached'});
+    assert.equal(await cabinet.locator('#vocabCount').isVisible(),false,'training card must not display saved-word counts');
     await cabinet.locator('#practiceCard').click();
     await cabinet.locator('#words').waitFor({state:'visible'});
     await cabinet.locator('#practiceFromWords').click();

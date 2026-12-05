@@ -250,7 +250,21 @@ async function exercise(browser, origin, opts) {
       const endCall = page.locator('#lessonVideo .jaas-leave');
       const liveFrame=page.locator('.jaas-frame');
       const controls=page.locator('.fluenvia-call-dock');
-      inside(await liveFrame.boundingBox(),await controls.boundingBox(),'Controls must overlay the video without a separate row');
+      const assertMobileCallLayout = async () => {
+        const [media, dock, task] = await Promise.all([
+          liveFrame.boundingBox(), controls.boundingBox(), page.locator('.lesson').boundingBox()
+        ]);
+        assert.ok(media && dock && task,'Media, controls and exercise must be visible');
+        assert.ok(dock.y >= media.y + media.height - 1,'Phone call controls must not cover any of the live image');
+        assert.ok(dock.y + dock.height <= task.y + 1,'Phone call controls must not cover the exercise');
+        assert.ok(dock.height <= 49,'Phone controls must stay slim');
+        for (const control of [microphone,camera,endCall]) {
+          const bounds = await control.boundingBox();
+          assert.ok(bounds.width >= 44 && bounds.height >= 44,'Touch targets must stay accessible');
+        }
+      };
+      if(mobile) await assertMobileCallLayout();
+      else inside(await liveFrame.boundingBox(),await controls.boundingBox(),'Desktop controls must overlay the video');
       const opacity=()=>controls.evaluate(el=>getComputedStyle(el).opacity);
       if(mobile){
         assert.equal(await opacity(),'1','No hover required on touch screens');
@@ -312,10 +326,12 @@ async function exercise(browser, origin, opts) {
         assert.equal(await page.evaluate(() => window.__jitsiPinned),'their-video');
         await page.getByRole('button',{name:'Показать обоих участников'}).tap();
         assert.equal(await page.locator('.jaas-compact').count(),0,'Mobile should be able to expand without reconnecting');
+        await assertMobileCallLayout();
         assert.ok((await page.locator('.jaas-frame').boundingBox()).height > compact.height, 'Expanded video provides larger actual media');
         await page.getByRole('button',{name:'Оставить в мини-окне: Вы'}).tap();
         assert.equal(await page.evaluate(() => window.__jitsiPinned),'my-video','Tapping self must select the local tile');
         assert.equal(await page.locator('.jaas-compact').count(),1,'Selecting a video must collapse the panel');
+        await assertMobileCallLayout();
       } else {
         const oldFrame = await page.locator('.jaas-frame').boundingBox();
         const grip = page.getByRole('separator',{name:'Ширина видео и заданий'});

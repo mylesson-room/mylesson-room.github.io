@@ -9,10 +9,12 @@
   const sharedTeachers = privateRoom && ['english-placement', 'vietnam-a2', 'vietnam-a2-homework'].includes(course);
   const user = auth.userId();
   const selectedStudent = auth.classroomStudent;
+  const courseWordCabinet = Boolean(course && !privateRoom && !selectedStudent &&
+    document.body.hasAttribute('data-word-actions-course-room'));
   const classroomQuery = course && new URLSearchParams({
     select:"id,teacher_id,student_id,student_label",
     course:"eq."+course,
-    lesson_path:"eq."+lesson,
+    ...(!courseWordCabinet ? {lesson_path:"eq."+lesson} : {}),
     student_id:"eq."+(privateRoom?.student || selectedStudent || user),
   });
   const words = new Map();
@@ -20,7 +22,7 @@
   let room;
   let cursor = 0;
   let caughtUp = false;
-  let busy = false;
+  let pullInFlight;
   let writes = Promise.resolve();
   const roomPath = "/rest/v1/gostudy_finance_room?select=teacher_id,student_id";
   const eventPath = "/rest/v1/gostudy_finance_events";
@@ -72,9 +74,11 @@
       }
     }
   }
-  async function pull(initial = false) {
-    if (busy) return;
-    busy = true;
+  function pull(initial = false) {
+    pullInFlight ??= pullBatch(initial).finally(() => { pullInFlight = null; });
+    return pullInFlight;
+  }
+  async function pullBatch(initial) {
     try {
       if (!room) {
         const list = await request(classroomQuery ? "/rest/v1/gostudy_classroom_rooms?"+classroomQuery : roomPath);
@@ -90,7 +94,8 @@
       let batch;
       do {
         const path = course ? "/rest/v1/gostudy_classroom_events" : eventPath;
-        const filter = course ? "&room_id=eq."+room.id : "";
+        const filter = (course ? "&room_id=eq."+room.id : "") +
+          (courseWordCabinet ? "&kind=in.(word,word_mastered)" : "");
         batch = await request(path + "?select="+(course?"seq,actor,kind,payload":"seq,actor,kind,payload,created_at")+"&order=seq.asc&limit=500&seq=gt." + cursor + filter);
         apply(batch, initial);
       } while (batch.length === 500);
@@ -103,8 +108,6 @@
       show("Онлайн · общая комната");
     } catch (error) {
       show(error.message);
-    } finally {
-      busy = false;
     }
   }
   function localWords() {
@@ -141,6 +144,12 @@
       return [...combined.values()];
     },
     missingLocalWords,
+    async refreshSharedWords() {
+      if (!courseWordCabinet) return;
+      // A GET already in progress may have started before the teacher saved.
+      if (pullInFlight) await pullInFlight;
+      await pull(!caughtUp);
+    },
     hasRemovedWord: en => removedWords.has(en.trim().toLowerCase()),
     removeWord(word) {
       if (!caughtUp) return Promise.reject(Error("Словарь ещё подключается."));

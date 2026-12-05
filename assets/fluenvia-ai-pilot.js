@@ -194,8 +194,38 @@
     render();
   }
 
+  function prepareTile(tile) {
+    if (!tile || tile.hasAttribute('data-fluenvia-ai-art')) return;
+    const heading = tile.querySelector('.vocab-feature__copy strong');
+    if (heading) heading.textContent = 'Чат с ИИ';
+    tile.querySelector('.ai-development-status')?.remove();
+    tile.querySelector('.vocab-feature__meta')?.remove();
+    const subtitle = tile.querySelector('.vocab-feature__copy > span');
+    if (subtitle) subtitle.textContent = 'Попрактикуй английский';
+    tile.setAttribute('aria-label', 'Чат с ИИ');
+    if (!tile.querySelector('.fluenvia-ai-robot-art')) {
+      const art = document.createElement('img');
+      art.className = 'fluenvia-ai-robot-art';
+      art.src = '/assets/fluenvia-ai-android-7.webp';
+      art.alt = '';
+      art.width = 320;
+      art.height = 360;
+      art.decoding = 'async';
+      tile.append(art);
+    }
+    if (!tile.querySelector('.fluenvia-ai-card-tab')) {
+      const tab = document.createElement('span');
+      tab.className = 'fluenvia-ai-card-tab';
+      tab.textContent = 'работает с ВПН';
+      tile.append(tab);
+    }
+    tile.dataset.fluenviaAiArt = '';
+  }
+
   async function sync() {
     const api = auth(), id = identity(api), tile = chooseTile();
+    // Render the current card before awaiting the availability probe.
+    prepareTile(tile);
     if (state && (state.id !== id || state.api !== api || state.tile !== tile)) disarm();
     if (!id || !tile || typeof api?.request !== 'function' || state || Date.now() < nextProbe) return;
     const current = {api, id, tile};
@@ -212,30 +242,6 @@
         return;
       }
       makeDrawer(current);
-      const heading = tile.querySelector('.vocab-feature__copy strong');
-      if (heading) heading.textContent = 'Чат с ИИ';
-      tile.querySelector('.ai-development-status')?.remove();
-      tile.querySelector('.vocab-feature__meta')?.remove();
-      const subtitle = tile.querySelector('.vocab-feature__copy > span');
-      if (subtitle) subtitle.textContent = 'Попрактикуй английский';
-      tile.setAttribute('aria-label', 'Чат с ИИ');
-      if (!tile.querySelector('.fluenvia-ai-robot-art')) {
-        const art = document.createElement('img');
-        art.className = 'fluenvia-ai-robot-art';
-        art.src = '/assets/fluenvia-ai-android-7.webp';
-        art.alt = '';
-        art.width = 320;
-        art.height = 360;
-        art.decoding = 'async';
-        tile.dataset.fluenviaAiArt = '';
-        tile.append(art);
-      }
-      if (!tile.querySelector('.fluenvia-ai-card-tab')) {
-        const tab = document.createElement('span');
-        tab.className = 'fluenvia-ai-card-tab';
-        tab.textContent = 'работает с ВПН';
-        tile.append(tab);
-      }
       if (!watchedTiles.has(tile)) {
         watchedTiles.add(tile);
         tile.addEventListener('click', () => {
