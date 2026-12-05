@@ -98,6 +98,13 @@ const server=http.createServer((req,res)=>{
     const shown=await page.evaluate(()=>window.FluenviaAssignmentView.read());
     assert.equal(shown.lesson,initialRow.lesson_path,course);
     const ai=page.getByRole('button',{name:'Чат с ИИ',exact:true});
+    const tab=ai.locator('.fluenvia-ai-card-tab');
+    await tab.waitFor({timeout:8000});
+    assert.equal(await tab.count(),1,course);
+    assert.equal(await tab.innerText(),'работает с ВПН',course);
+    const [cardBox,tabBox]=await Promise.all([ai.boundingBox(),tab.boundingBox()]);
+    assert.ok(tabBox.y<cardBox.y && tabBox.y+tabBox.height>=cardBox.y-2,course+': tab touches top edge');
+    assert.ok(tabBox.x>=cardBox.x && tabBox.x+tabBox.width<=cardBox.x+cardBox.width,course+': tab fits mobile card');
     await ai.click({timeout:8000});
     const drawer=page.getByRole('dialog',{name:'Чат с ИИ'});
     await drawer.getByText(/потренировать новые слова/).waitFor();

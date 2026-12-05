@@ -42,6 +42,14 @@ const server=http.createServer((req,res)=>{
    await page.goto(base+'/student-business-ai-finance.html');
    await page.locator('.lesson-card-link h2').getByText('Can AI predict a financial crisis before it happens?',{exact:true}).waitFor();
    await page.evaluate(()=>document.fonts.ready);
+   const aiCard=page.getByRole('button',{name:'Чат с ИИ',exact:true});
+   const tab=aiCard.locator('.fluenvia-ai-card-tab');
+   await tab.waitFor();
+   assert.equal(await tab.count(),1);
+   assert.equal(await tab.innerText(),'работает с ВПН');
+   const [aiBounds,tabBounds]=await Promise.all([aiCard.boundingBox(),tab.boundingBox()]);
+   assert.ok(tabBounds.y<aiBounds.y && tabBounds.y+tabBounds.height>=aiBounds.y-2,'Tab attaches to card at '+width);
+   assert.ok(tabBounds.x>=aiBounds.x && tabBounds.x+tabBounds.width<=aiBounds.x+aiBounds.width,'Tab fits card at '+width);
    const header=await page.locator('header.top').boundingBox();
    assert.equal(await page.locator('.lesson-card-link > small').innerText(),'Текущий урок');
    assert.equal(header.height,54,'Cabinet header matches classroom height at '+width);
