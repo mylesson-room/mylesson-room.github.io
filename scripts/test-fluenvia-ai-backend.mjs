@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
+import { makeLocalIpEligibility } from '../supabase/functions/fluenvia-ai-chat/region-ip.mjs';
+import { loadRanges,versionExpiresAt } from '../supabase/functions/fluenvia-ai-chat/region-data.mjs';
 import { makeHandler,studentCourses } from '../supabase/functions/fluenvia-ai-chat/handler.mjs';
 
 const id = 'cfaa7843-56de-4f25-954a-5fc63a35e39a';
@@ -13,10 +15,10 @@ const messages = [{role:'user',content:'Help me practise'}];
 const env = {SUPABASE_URL:base,SUPABASE_ANON_KEY:'anon-key',SUPABASE_SERVICE_ROLE_KEY:'service-key',FLUENVIA_OPENAI_API_KEY:'api-key'};
 
 function fixture({studentRollout=true, edge='VN', auth=user, authCode=200,
-  courses=['sweden-a2'], quota=true, rosterCode=200, pilot=pilotDigest}={}) {
+  courses=['sweden-a2'], fallback=()=>false, quota=true, rosterCode=200, pilot=pilotDigest}={}) {
   const calls=[];
   const handler=makeHandler({get:key=>env[key],pilotDigest:pilot,studentRollout,
-    edgeCountry:()=>edge, fetcher:async(url,opts)=>{
+    edgeCountry:()=>edge, edgeIpAllowed:fallback, fetcher:async(url,opts)=>{
       calls.push({url,opts});
       if (url.endsWith('/auth/v1/user')) return Response.json(auth,{status:authCode});
       if (url.endsWith('/gostudy_my_destinations')) return Response.json(courses.map(course=>({course})),{status:rosterCode});
@@ -96,4 +98,29 @@ test('no provider request on quota denial, roster failure, discovery or malforme
     assert.equal((await run(payload)).status,400);
     assert.equal(calls.length,2);
   }
+});
+
+const currentSnapshotIp = makeLocalIpEligibility({loadRanges,versionExpiresAt,now:()=>Date.UTC(2026,11,5)});
+test('inline country snapshot: IPv4 and IPv6 supported; unsupported, reserved and ambiguous fail closed',async()=>{
+  for(const ip of ['1.52.0.1','1.178.93.1','2001:450:3870::1','2001:470:1890::1','::ffff:1.52.0.1'])
+    assert.equal(await currentSnapshotIp(ip),true,ip);
+  for(const ip of ['2.16.20.1','2001:470:1814::1','192.0.2.1','2001:db8::1','2a06:98c0:3600::103','fc00::1','127.0.0.1','::1','0.0.0.0','1.52.0.1, 2.16.20.1','1.052.0.1',null])
+    assert.equal(await currentSnapshotIp(ip),false,ip);
+  const expired=makeLocalIpEligibility({loadRanges,versionExpiresAt,now:()=>versionExpiresAt});
+  assert.equal(await expired('1.52.0.1'),false);
+});
+test('only missing gateway country can use fallback; unauthorized roles never reach it',async()=>{
+  const fallback=req=>currentSnapshotIp(req.headers.get('cf-connecting-ip'));
+  const headers={'cf-connecting-ip':'1.52.0.1'};
+  const accepted=fixture({edge:null,fallback});
+  assert.deepEqual(await (await accepted.run(null,headers)).json(),{enabled:true});
+  assert.equal(accepted.calls.length,2);
+  assert.equal((await accepted.run({messages},headers)).status,200);
+  for(const explicit of ['RU','T1','','VN, RU']) {
+    const denied=fixture({edge:explicit,fallback:()=>assert.fail('explicit denial must not fall through')});
+    assert.equal((await denied.run({messages},headers)).status,403);
+    assert.equal(denied.calls.length,2);
+  }
+  const badActor=fixture({edge:null,courses:['teacher'],fallback:()=>assert.fail('role gate precedes lookup')});
+  assert.equal((await badActor.run({messages},headers)).status,403);
 });

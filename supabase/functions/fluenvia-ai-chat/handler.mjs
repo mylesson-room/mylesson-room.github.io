@@ -40,7 +40,7 @@ async function accountDigest(value) {
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value.toLowerCase()));
   return Array.from(new Uint8Array(digest), byte=>byte.toString(16).padStart(2,'0')).join('');
 }
-export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry=()=>null,fetcher=fetch}) {
+export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry=()=>null,edgeIpAllowed=()=>false,fetcher=fetch}) {
   return async req => {
     const origin = req.headers.get('origin');
     const cors = origin === APP ? {
@@ -82,7 +82,8 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
             !courses.some(course=>activeCourseSet.has(course))) return json({error:'forbidden'},403);
       } else if (actorDigest !== pilotDigest) return json({error:'forbidden'},403);
       const country = edgeCountry(req);
-      if (!supportedCountrySet.has(country)) return json({error:'region_unavailable'},403);
+      const eligibleRegion = country === null ? await edgeIpAllowed(req) : supportedCountrySet.has(country);
+      if (!eligibleRegion) return json({error:'region_unavailable'},403);
       if (req.method==='GET') return json({enabled:true});
       if (!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||'')) return json({error:'invalid'},400);
       let messages, mode;

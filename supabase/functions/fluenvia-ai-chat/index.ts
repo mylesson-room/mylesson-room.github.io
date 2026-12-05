@@ -1,11 +1,17 @@
 import {makeHandler} from './handler.mjs';
+import {makeLocalIpEligibility} from './region-ip.mjs';
+import {loadRanges,versionExpiresAt} from './region-data.mjs';
+const trustedEdge = Deno.env.get('FLUENVIA_AI_TRUST_EDGE_COUNTRY') !== 'false';
+const ipAllowed = makeLocalIpEligibility({loadRanges,versionExpiresAt});
 // The hosted edge was verified to overwrite this header on our function URL.
 // Missing/unknown countries fail closed; either switch can be disabled for rollback.
-// No alternate country header or app-provided locale is accepted.
+// When the managed gateway drops the country header, use its canonical client IP locally.
+// Never trust arbitrary country/IP headers or allow a denied explicit country to fall through.
 Deno.serve(makeHandler({
   get:(key:string)=>Deno.env.get(key),
   pilotDigest:Deno.env.get('FLUENVIA_AI_PILOT_DIGEST') || '',
   studentRollout:Deno.env.get('FLUENVIA_AI_STUDENT_ROLLOUT') !== 'false',
-  edgeCountry:(request:Request) => Deno.env.get('FLUENVIA_AI_TRUST_EDGE_COUNTRY') !== 'false'
-    ? request.headers.get('cf-ipcountry') : null,
+  edgeCountry:(request:Request) => trustedEdge ? request.headers.get('cf-ipcountry') : null,
+  edgeIpAllowed:(request:Request) => trustedEdge
+    ? ipAllowed(request.headers.get('cf-connecting-ip')) : false,
 }));
