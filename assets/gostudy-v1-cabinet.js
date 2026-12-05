@@ -222,6 +222,7 @@
     main.append(layout);
     layout.append(document.querySelector('.cards'),document.querySelector('.vocabulary-home'));
     const lessonCard = document.querySelector('.lesson-card-link');
+    if (settings.cabinet === 'student-business-ai-finance.html') lessonCard.querySelector(':scope > small').textContent = 'Текущий урок';
     lessonCard.querySelector('.tile-arrow').remove();
     lessonCard.insertAdjacentHTML('beforeend','<span class="michael-enter">'+camera+'Войти в класс</span>');
     const homework = document.querySelector('#assignment');
@@ -233,8 +234,38 @@
     practiceCard.querySelector('strong').textContent = 'Тренировки слов';
     practiceCard.querySelector('.vocab-feature__icon').innerHTML = book;
     practiceCard.querySelector('.tile-arrow').innerHTML = icon('<path d="M5 12h14m-6-6 6 6-6 6"/>');
-    document.querySelector('.vocab-feature--ai .vocab-feature__icon').innerHTML = spark;
+    const aiCard = document.querySelector('.vocab-feature--ai');
+    aiCard.querySelector('.vocab-feature__icon').innerHTML = spark;
     document.querySelectorAll('.vocab-feature__art').forEach(node => node.remove());
+    // The preview does not load the AI client or accept learner messages.
+    // The existing Olga pilot owns its tile, server checks and full dialog.
+    if (!document.body.hasAttribute('data-fluenvia-ai-pilot') && settings.design === 'fluenvia-v2') {
+      aiCard.classList.add('fluenvia-ai-preview-card');
+      aiCard.querySelector('.vocab-feature__copy strong').textContent = 'Чат с ИИ';
+      aiCard.querySelector('.vocab-feature__copy > span').textContent = 'Практика английского';
+      aiCard.querySelector('.ai-development-status').textContent = 'Готовится к запуску';
+      aiCard.setAttribute('aria-label','Чат с ИИ: о функции');
+      aiCard.setAttribute('aria-haspopup','dialog');
+      aiCard.setAttribute('aria-controls','fluenviaAiPreview');
+      aiCard.disabled = false;
+      const art = document.createElement('img');
+      art.src = 'assets/fluenvia-ai-android-7.webp';
+      art.alt = '';
+      art.width = 320;
+      art.height = 360;
+      art.decoding = 'async';
+      art.className = 'fluenvia-ai-preview-art';
+      aiCard.append(art);
+      const preview = document.createElement('dialog');
+      preview.className = 'vocab-dialog fluenvia-ai-preview';
+      preview.id = 'fluenviaAiPreview';
+      preview.setAttribute('aria-labelledby','fluenviaAiPreviewTitle');
+      preview.innerHTML = '<div class="dialog-top"><h2 id="fluenviaAiPreviewTitle">Чат с ИИ</h2><form method="dialog"><button aria-label="Закрыть">×</button></form></div>'
+        + '<p class="dialog-description">Привет! Здесь можно будет попрактиковать английский: обсудить тему урока, разобрать фразу или потренировать новые слова.</p>'
+        + '<p class="dialog-description">Чат ещё не подключён к твоему кабинету.</p>';
+      document.body.append(preview);
+      aiCard.addEventListener('click', () => { if (!preview.open) preview.showModal(); });
+    }
   }
 
   // Shared presentation boundary for authenticated assignment adapters.

@@ -38,7 +38,7 @@ const server=http.createServer((req,res)=>{
    const student=html.match(/data-vocabulary-owner="([^"]+)"/)?.[1]||html.match(/"studentId":"([^"]+)"/)?.[1]||syntheticStudent;
    const ctx=await browser.newContext({viewport:{width:390,height:844}});
    let reads=0,authorized=false;
-   let multiCourse=false;
+   let multiCourse=false, aiCalls=0;
    const initialRow={student_id:student,course,source:'cabinet_assignment',lesson_path:targets[course]||settings.lesson,title:'Central fixture: '+settings.title,
      homework_path:settings.homework||null,homework_title:settings.homework?(settings.homeworkTitle||settings.title):null,
      label:settings.schedule||'Открыть урок',aria_label:settings.lessonLabel||'Открыть урок '+settings.course,duration:settings.duration?String(settings.duration):null};
@@ -54,6 +54,7 @@ const server=http.createServer((req,res)=>{
     if(!url.hostname.endsWith('.supabase.co'))return route.abort();
     const respond=(data,status=200)=>route.fulfill({status,json:data});
     assert.equal(req.headers().authorization,'Bearer synthetic-assignment-session');
+    if(url.pathname==='/functions/v1/fluenvia-ai-chat'){aiCalls++;return respond({enabled:false},403);}
     if(url.pathname==='/auth/v1/user'){authorized=true;return respond({id:student,email:'student@example.test'});}
     if(url.pathname.endsWith('/gostudy_my_destinations')){authorized=true;return respond(multiCourse?[{course:'business-ai'},{course:'engineering-c1'}]:[{course}]);}
     if(url.pathname.endsWith('/gostudy_classroom_rooms')){
@@ -91,6 +92,20 @@ const server=http.createServer((req,res)=>{
     assert.ok(reads>0,course+': no authenticated read');
     const shown=await page.evaluate(()=>window.FluenviaAssignmentView.read());
     assert.equal(shown.lesson,initialRow.lesson_path,course);
+
+    if(course==='sweden-a2'){
+      assert.equal(await page.locator('#fluenviaAiPreview').count(),0,'Olga retains her existing separate chat');
+    } else {
+      const ai=page.getByRole('button',{name:'Чат с ИИ: о функции',exact:true});
+      await ai.waitFor();
+      await ai.locator('img').evaluate(img=>img.decode());
+      await ai.click();
+      const intro=page.locator('#fluenviaAiPreview[open]');
+      await intro.getByText(/потренировать новые слова/).waitFor();
+      assert.equal(await intro.locator('input,textarea').count(),0);
+      await intro.getByRole('button',{name:'Закрыть'}).click();
+      assert.equal(aiCalls,0,course+': informational preview must not call AI');
+    }
 
     await page.locator('.lesson-card-link').click();
     await page.locator('#lessonPages .page.active').waitFor({timeout:12000});
