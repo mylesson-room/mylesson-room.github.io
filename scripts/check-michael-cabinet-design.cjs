@@ -43,6 +43,7 @@ const server=http.createServer((req,res)=>{
    await page.locator('.lesson-card-link h2').getByText('Can AI predict a financial crisis before it happens?',{exact:true}).waitFor();
    await page.evaluate(()=>document.fonts.ready);
    const header=await page.locator('header.top').boundingBox();
+   assert.equal(await page.locator('.lesson-card-link > small').innerText(),'Текущий урок');
    assert.equal(header.height,54,'Cabinet header matches classroom height at '+width);
    assert.equal(header.width,width,'Cabinet header fills the viewport at '+width);
    assert.equal(await page.locator('.brand a > span').evaluate(el=>getComputedStyle(el).fontSize),width<=800?'20px':'23px','Shared wordmark size at '+width);

@@ -14,14 +14,17 @@ function boot({tab, student, teacher, blockTab=false, blockLocal=false, page='st
   const tabs = new Map([[tabKey,JSON.stringify(tab)]]);
   const store = (map, blocked) => ({getItem:k=>{if(blocked)throw Error('blocked');return map.get(k)||null;},setItem:(k,v)=>{if(blocked)throw Error('blocked');map.set(k,v);},removeItem:k=>{if(blocked)throw Error('blocked');map.delete(k);}});
   let timers=0, cleared=0;
-  const context = {URLSearchParams,URL,AbortController,Date,Promise,Set,Map,console,navigator:{},location:{pathname:'/'+page,search:''},
+  const events = new EventTarget();
+  let chatReady = 0;
+  events.addEventListener('fluenvia-chat-auth-ready',()=>chatReady++);
+  const context = {URLSearchParams,URL,AbortController,Event,Date,Promise,Set,Map,console,navigator:{},location:{pathname:'/'+page,search:''},
     localStorage:store(local,blockLocal),sessionStorage:store(tabs,blockTab),
-    document:{querySelector:()=>null,body:{dataset:{},hasAttribute:key=>key==='data-finance-live'}},
+    document:Object.assign(events,{querySelector:()=>null,body:{dataset:{},hasAttribute:key=>key==='data-finance-live'}}),
     setTimeout:fn=>{timers++;if(timeout)queueMicrotask(fn);return timers;},clearTimeout:()=>cleared++,
     fetch:network|| (async()=>({ok:true,status:200,json:async()=>[]}))};
   context.window={addEventListener:()=>{}};
   vm.runInNewContext(source,context);
-  return {auth:context.window.GoStudyFinanceAuth,local,tabs,timers:()=>[timers,cleared]};
+  return {auth:context.window.GoStudyFinanceAuth,chatReady,chatAuth:context.window.FluenviaStudentChatAuth,local,tabs,timers:()=>[timers,cleared]};
 }
 test('blocked tab store falls back to remembered student',()=>assert.equal(boot({student:session(),blockTab:true}).auth.userId(),'student'));
 test('blocked local store preserves tab session',()=>assert.equal(boot({tab:session(),blockLocal:true}).auth.userId(),'student'));
@@ -36,3 +39,11 @@ test('parallel expiry refresh shares one request',async()=>{let calls=0;const b=
 test('temporary refresh failure retains identity',async()=>{const b=boot({tab:session('student',0),fetch:async()=>({ok:false,status:503,json:async()=>({})})});await assert.rejects(b.auth.token(),/Попробуйте/);assert.equal(b.auth.userId(),'student');});
 test('revoked refresh clears session and denies access',async()=>{const b=boot({tab:session('student',0),student:session('student',0),fetch:async()=>({ok:false,status:401,json:async()=>({})})});await assert.rejects(b.auth.token(),/истёк/);assert.equal(b.auth.userId(),undefined);assert.equal(b.local.has(studentKey),false);assert.equal(b.tabs.has(tabKey),false);});
 test('refresh survives blocked tab writes when remembered storage works',async()=>{const b=boot({student:session('student',0),blockTab:true,fetch:async()=>({ok:true,status:200,json:async()=>({...session(),expires_in:3600})})});assert.equal(await b.auth.token(),'student-access');assert.ok(JSON.parse(b.local.get(studentKey)).expires_at>Date.now());});
+test('student chat readiness announces the scoped browser auth facade',()=>{
+  const student = boot({tab:session('student')});
+  assert.equal(student.chatReady,1);
+  assert.equal(student.chatAuth.userId(),'student');
+  const teacher = boot({page:'gostudy-teacher.html',teacher:session('teacher')});
+  assert.equal(teacher.chatReady,0);
+  assert.equal(teacher.chatAuth,undefined);
+});

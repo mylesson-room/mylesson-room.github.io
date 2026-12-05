@@ -55,6 +55,7 @@ async function exercise(browser,origin,mobile,fail){
   const btn=page.locator('#lessonVideo .jaas-connect');
   await btn.waitFor({state:'visible',timeout:15000});
   assert.equal(await page.locator('#lessonVideo .jaas-person-tile').count(),2);
+  assert.equal(await page.locator('#lessonVideo .jaas-person-student').isVisible(),false,'mini-tile hidden in shared pre-call view');
   assert.equal(await page.locator('#lessonVideo a[href*="telemost"]').count(),0);
   if(mobile)await page.locator('#lessonVideo .video-preview').tap();else await btn.click();
   if(fail){

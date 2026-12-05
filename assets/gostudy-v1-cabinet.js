@@ -222,6 +222,7 @@
     main.append(layout);
     layout.append(document.querySelector('.cards'),document.querySelector('.vocabulary-home'));
     const lessonCard = document.querySelector('.lesson-card-link');
+    if (settings.cabinet === 'student-business-ai-finance.html') lessonCard.querySelector(':scope > small').textContent = 'Текущий урок';
     lessonCard.querySelector('.tile-arrow').remove();
     lessonCard.insertAdjacentHTML('beforeend','<span class="michael-enter">'+camera+'Войти в класс</span>');
     const homework = document.querySelector('#assignment');
