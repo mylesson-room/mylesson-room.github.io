@@ -27,7 +27,7 @@ def lesson_entry_loading(path, html):
     if path.name == 'business-ai-finance-b2-02-new.html' and 'data-lesson-script=' not in html:
         html = html.replace('<body ', '<body data-lesson-script="assets/gostudy-v1-lesson.js" ', 1)
     # These two pilot assets use the Fluenvia prefix, not the generic GoStudy hash filter.
-    if path.name in {'business-ai-finance-b2-02.html', 'business-ai-finance-b2-02-new.html'}:
+    if path.name in {'business-ai-finance-b2-02.html', 'business-ai-finance-b2-02-new.html', 'business-ai-finance-b2-04.html'}:
         pilot = re.compile(r"(assets/fluenvia-(?:classroom|michael-light-loader)\.(?:css|js))(?:\?v=[\w-]+)?(?=[\"'])")
         html = pilot.sub(lambda match: f'{match[1]}?v={digest(match[1])}', html)
     # All compact-call pages need cache busting on presentation changes.
@@ -160,7 +160,7 @@ for path in sorted(ROOT.glob('*.html')):
     original = path.read_text()
     html = enable_clean_route(path, input_styles(startup_screen(path, lesson_entry_loading(path, classroom_controls(original)))))
     if path.name in {'student-business-ai-finance.html','business-ai-finance-b2-02.html',
-                     'business-ai-finance-b2-02-new.html','business-ai-finance-b2-03.html'}:
+                     'business-ai-finance-b2-02-new.html','business-ai-finance-b2-03.html','business-ai-finance-b2-04.html'}:
         clean_entry = 'assets/gostudy-clean-lesson-entry.js'
         if clean_entry not in html:
             html = html.replace('</head>', f'<script src="{clean_entry}"></script>\n</head>', 1)

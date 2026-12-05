@@ -3,18 +3,24 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http'),path=require('node:path');
 const {chromium}=require('playwright');
 const STUDENT='e4f31916-6d4c-49c8-9b80-0e2a233fc6c6',TEACHER='acf2f6a1-f38b-45ef-836d-6cc9a9a5a832',OUTSIDER='3bc8903b-29c0-474d-9d09-c89f896510bc';
-const OLD='business-ai-finance-b2-02.html',NEXT='business-ai-finance-b2-03.html',LIGHT='business-ai-finance-b2-02-new.html';
+const OLD='business-ai-finance-b2-02.html',NEXT='business-ai-finance-b2-03.html',LIGHT='business-ai-finance-b2-02-new.html',REFUND='business-ai-finance-b2-04.html';
 const fixture={title:'Payment review fixture',hero:'Payment review fixture',cabinet:'student-business-ai-finance.html',key:'finance3-fixture',wordsKey:'gostudy-business-ai-shared-v1',course:null,answerNamespace:'finance3:',lessonWords:[{en:'verification',ru:'проверка'}],steps:[
  {id:'review',title:'Review evidence',minutes:25,html:'<svg role="img" aria-label="Payment evidence" viewBox="0 0 300 80"><rect width="300" height="80" fill="#234"/></svg><label>Recommendation<textarea data-exercise-field="f3-note"></textarea></label><button type="button" data-lesson-word="0">Save verification</button>'},
  {id:'check',title:'Check the facts',minutes:25,type:'choice',items:[['Does an alert prove fraud?',['Yes','No'],1]]}
 ]};
 const homeFixture={...fixture,key:'finance3hw-fixture',answerNamespace:'finance3hw:'};
+const refundFixture=process.env.FLUENVIA_REFUND_FIXTURE
+ ? JSON.parse(fs.readFileSync(process.env.FLUENVIA_REFUND_FIXTURE,'utf8'))
+ : {...fixture,title:'The €60 Refund',hero:'The €60 Refund',key:'gostudy-finance-refund-b2-v1',answerNamespace:'finance4:',
+  steps:Array.from({length:7},(_,i)=>({id:'fixture-refund-'+i,title:'Stage '+(i+1),type:'write',minutes:i===0?8:7}))};
+
 let selected=OLD,seq=0,events=[];
 const server=http.createServer((req,res)=>{
  let rel=decodeURIComponent(new URL(req.url,'http://local').pathname).replace(/^\//,'')||'index.html';
+ if(rel.endsWith('/'))rel+='index.html';
  const file=path.resolve(rel);
  if(!file.startsWith(process.cwd()+path.sep)){res.writeHead(403).end();return;}
- try{const data=fs.readFileSync(file);res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.svg')?'image/svg+xml':'text/html');res.end(data);}catch{res.writeHead(404).end();}
+ try{const data=fs.readFileSync(file);res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.svg')?'image/svg+xml':file.endsWith('.webp')?'image/webp':'text/html');res.end(data);}catch{res.writeHead(404).end();}
 });
 const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while(Date.now()<end){if(await fn())return;await new Promise(r=>setTimeout(r,100));}throw Error('Timed out: '+label);};
 (async()=>{
@@ -47,20 +53,22 @@ const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while
     if(actor!==TEACHER)return json([],403);
     assert.equal(req.method(),'POST');
     const body=req.postDataJSON();assert.equal(body.p_student_id,STUDENT);assert.equal(body.p_course,'business-ai-finance');
-    assert.ok([OLD,NEXT,LIGHT].includes(body.p_lesson_path));selected=body.p_lesson_path;
+    assert.ok([OLD,NEXT,LIGHT,REFUND].includes(body.p_lesson_path));selected=body.p_lesson_path;
     return json([{student_id:STUDENT,lesson_path:selected}]);
    }
    if(url.pathname.endsWith('/gostudy_finance_lesson_selection')){
     if(![TEACHER,STUDENT].includes(actor))return json([]);
     if(req.method()==='PATCH'){
      if(actor!==TEACHER)return json([],403);
-     const body=req.postDataJSON();assert.ok([OLD,NEXT,LIGHT].includes(body.lesson_path));selected=body.lesson_path;
+     const body=req.postDataJSON();assert.ok([OLD,NEXT,LIGHT,REFUND].includes(body.lesson_path));selected=body.lesson_path;
     }
     return json([{student_id:STUDENT,teacher_id:TEACHER,lesson_path:selected}]);
    }
    if(url.pathname.endsWith('/gostudy_private_lessons')){
     if(![TEACHER,STUDENT].includes(actor))return json([]);
-    return json([{student_id:STUDENT,teacher_id:TEACHER,lesson_payload:url.searchParams.get('slug')?.includes('homework')?homeFixture:fixture}]);
+    const slug=url.searchParams.get('slug');
+    assert.equal(url.searchParams.get('published'),'eq.true');
+    return json([{student_id:STUDENT,teacher_id:TEACHER,lesson_payload:slug==='eq.finance-train-refund-b2'?refundFixture:slug?.includes('homework')?homeFixture:fixture}]);
    }
    if(url.pathname.endsWith('/gostudy_finance_events')){
     if(req.method()==='POST'){const body=req.postDataJSON();events.push({...body,actor,seq:++seq,created_at:new Date().toISOString()});return json(null,201);}
@@ -187,6 +195,46 @@ const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while
   await waitFor(()=>lightMobile.page.locator('#finance-live-status').textContent().then(t=>t.includes('Онлайн')).catch(()=>false),'NEW mobile connected');
   assert.ok(await lightMobile.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'NEW mobile viewport has no horizontal overflow');
   console.log('Michael Light Edition: assigned NEW, canonical seven sections, preserved keys, desktop navigation, two-role answer sync, dictionary, video control and mobile width PASS.');
+
+  // New paid-ticket case: both dashboards agree; old homework/progress remain.
+  await teacher.page.goto(base+'/gostudy-teacher.html');
+  await teacher.page.locator('#michael-lesson-assignment form').waitFor();
+  await teacher.page.locator('#teacher-student-list .teacher-student-row').filter({hasText:'Михаил'}).locator('.teacher-student-profile').click();
+  const refundForm=teacher.page.locator('#teacher-classroom #michael-lesson-assignment form');
+  await refundForm.locator('select').selectOption(REFUND);
+  await refundForm.getByRole('button',{name:'Назначить Михаилу'}).click();
+  await refundForm.getByRole('status').getByText(/Назначено/).waitFor();
+  assert.equal(selected,REFUND);
+  await teacher.page.locator('#teacher-current-lesson h3').getByText('The €60 Refund',{exact:true}).waitFor();
+  assert.equal(await refundForm.locator('[data-enter-current]').getAttribute('href'),REFUND+'?classStudent='+STUDENT);
+  for(const {page} of [student,mobile]){
+    await page.goto(base+'/student-business-ai-finance.html');
+    await page.locator('.lesson-card-link h2').getByText('The €60 Refund',{exact:true}).waitFor();
+    await page.waitForFunction(()=>document.querySelector('.lesson-card-link').dataset.coverLesson==='business-ai-finance-b2-04.html');
+    const card=page.locator('.lesson-card-link');
+    assert.equal(await card.getAttribute('href'),REFUND);
+    assert.equal(await page.locator('.homework-link').getAttribute('href'),'business-ai-finance-b2-02-homework.html');
+    const cover=await card.evaluate(async el=>{
+      const url=getComputedStyle(el).backgroundImage.match(/url\(["']?([^"')]+)/g)?.at(-1)?.replace(/^url\(["']?/,'');
+      if(!url)return null;
+      const image=new Image();image.src=url;await image.decode();return image.naturalWidth===1280 && url.includes('fluenvia-train-refund-cover.webp');
+    });
+    assert.equal(cover,true);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+    await card.click();
+    await page.locator('#lessonPages .page.active').waitFor();
+    await page.waitForURL(base+'/cabinet/lesson/');
+    assert.equal(await page.locator('#lessonPages>.page').count(),7);
+  }
+  await teacher.page.locator('[data-enter-current]').click();
+  await teacher.page.locator('#lessonPages .page.active').waitFor();
+  await waitFor(()=>teacher.page.evaluate(()=>window.FinanceLive?.teacher()===true),'new refund teacher connected');
+  assert.equal(await teacher.page.locator('#lessonPages>.page').count(),7);
+  assert.equal(await student.page.evaluate(()=>GoStudyLesson.key),'gostudy-finance-refund-b2-v1');
+  await stranger.page.goto(base+'/'+REFUND);
+  await stranger.page.locator('#gostudyAccessGate').waitFor();
+  assert.equal(await stranger.page.locator('#lessonPages').count(),0,'outsider receives no refund lesson');
+  console.log('Michael refund: both dashboards, existing homework, exact cover, permanent student link, seven stages, teacher role and outsider gate PASS.');
   assert.deepEqual(errors,[],'no page exceptions');
   console.log('Michael: assignment, uncommitted choice, preview, auto update, reload, two-role answers, explicit page movement, vocabulary, chat, scope isolation, mobile, homework, outsider and anonymous gates passed.');
  }finally{await browser.close();await new Promise(r=>server.close(r));}
