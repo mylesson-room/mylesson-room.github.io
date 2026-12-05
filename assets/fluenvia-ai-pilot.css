@@ -59,3 +59,20 @@ body[data-fluenvia-ai-pilot] .vocab-feature--ai[data-fluenvia-ai-art] .ai-develo
 @media(max-width:420px){
   body[data-fluenvia-ai-pilot] .vocab-feature--ai[data-fluenvia-ai-art]{--ai-robot-width:23%}
 }
+
+
+/* The tab belongs to the outer card edge; the existing button remains the only control. */
+body[data-fluenvia-ai-pilot] .vocabulary-home{row-gap:30px}
+body[data-fluenvia-ai-pilot] .vocab-feature--ai[data-fluenvia-ai-ready="true"][data-fluenvia-ai-art]{overflow:visible}
+.vocab-feature--ai .fluenvia-ai-card-tab{display:none}
+.vocab-feature--ai[data-fluenvia-ai-ready="true"] .fluenvia-ai-card-tab{
+  position:absolute;z-index:2;inset-inline-start:clamp(14px,3vw,24px);inset-block-end:calc(100% - 2px);
+  display:inline-flex;align-items:center;gap:7px;min-height:24px;padding:3px 10px;
+  box-sizing:border-box;border:1px solid #d9d2e1;border-bottom:0;border-radius:10px 10px 0 0;
+  background:#eeeaf1;color:#51495a;font-size:12px;line-height:16px;font-weight:700;white-space:nowrap;
+  pointer-events:none
+}
+.fluenvia-ai-card-tab::before{
+  content:"";flex:0 0 5px;height:5px;border-radius:50%;background:#81768b
+}
+.vocab-feature--ai[data-fluenvia-ai-ready="true"] .fluenvia-ai-robot-art{border-bottom-right-radius:inherit}

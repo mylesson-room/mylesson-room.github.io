@@ -229,6 +229,12 @@
         tile.dataset.fluenviaAiArt = '';
         tile.append(art);
       }
+      if (!tile.querySelector('.fluenvia-ai-card-tab')) {
+        const tab = document.createElement('span');
+        tab.className = 'fluenvia-ai-card-tab';
+        tab.textContent = 'работает с ВПН';
+        tile.append(tab);
+      }
       if (!watchedTiles.has(tile)) {
         watchedTiles.add(tile);
         tile.addEventListener('click', () => {
