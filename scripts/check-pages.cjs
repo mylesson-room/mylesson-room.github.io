@@ -1631,7 +1631,7 @@ async function main() {
           // Preserve the existing student URL, section count, saved answer IDs,
           // audio/video, and a two-role live collaboration scenario.
           const expectations={
-            general_english_b1:{pages:4,key:'gostudy-general-english-b1-01-v1',section:3,answer:'weekend-decision',value:'I can meet on Saturday at ten.'},
+            general_english_b1:{pages:5,key:'gostudy-general-english-b1-01-v1',section:3,answer:'weekend-decision',value:'I can meet on Saturday at ten.'},
             general_english_b1_stories:{pages:8,key:'gostudy-general-english-b1-stories-01-v1',section:6,answer:'newhome-relocation',value:'I recommend Porto because she can make friends.'},
             travel_a2:{pages:7,key:'gostudy-positive-thinking-a2-v1',section:6,answer:'pt-speaking',value:'I will call back tomorrow.'},
             tiktok_a2:{pages:7,key:'gostudy-tiktok-a2-v1',section:4,answer:'video-pitch',value:'My funny dog is sleeping.'}
@@ -1661,6 +1661,13 @@ async function main() {
             assert.equal(await page.locator('#selectionTranslate').count(),1);
             const rendered=await page.locator('#lesson-data').evaluate(node=>JSON.parse(node.textContent));
             assert.equal(rendered.key,e.key,'Original progress key must remain unchanged');
+            if (course === 'general_english_b1') {
+              assert.equal(rendered.steps[4].id,'reading-two-blue-clocks');
+              const reading=page.locator('#page-4');
+              assert.equal(await reading.locator('h2').textContent(),'Two Blue Clocks');
+              assert.equal(await reading.locator('fieldset').count(),8);
+              assert.equal(await reading.locator('button[data-lesson-word]').count(),6);
+            }
           }
           if(course==='tiktok_a2')
             assert.equal(await sp.locator('audio[src="assets/tiktok-a2-listening.mp3"]').count(),1);
