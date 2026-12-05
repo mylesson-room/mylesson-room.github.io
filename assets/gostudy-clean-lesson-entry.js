@@ -7,7 +7,8 @@
   const pilotLessons = new Set([
     '/business-ai-finance-b2-02.html',
     '/business-ai-finance-b2-02-new.html',
-    '/business-ai-finance-b2-03.html'
+    '/business-ai-finance-b2-03.html',
+    '/business-ai-finance-b2-04.html'
   ]);
   const key = 'fluenvia-clean-lesson-intent-v1';
   const validFor = 5 * 60 * 1000;
