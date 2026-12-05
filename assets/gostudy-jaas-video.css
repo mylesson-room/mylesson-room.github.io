@@ -679,3 +679,9 @@ body:is([data-premium-feed="michael-v1"],[data-dud-b1-premium]) #lessonVideo .ja
     outline-offset: -2px;
   }
 }
+
+/* The small participant card is a decoration, not a live camera preview.
+   Keep the main Connect surface and never touch the in-call Jitsi iframe. */
+#lessonVideo .video-workspace:not(.jaas-on-call) .video-preview > .jaas-person-student{
+  display:none!important
+}

@@ -144,6 +144,8 @@ const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while
   await desktop.page.waitForLoadState('networkidle');
   await desktop.page.locator('.lesson-card-link').click();
   const first=await assertLesson(desktop.page);
+  assert.equal(await desktop.page.locator('.jaas-person-student').count(),1);
+  assert.equal(await desktop.page.locator('.jaas-person-student').isVisible(),false,'no mini-tile before joining');
   await desktop.page.getByRole('button',{name:'Connect',exact:true}).click();
   await desktop.page.waitForFunction(()=>window.syntheticRoom?.startsWith('vpaas-magic-cookie-synthetic/gostudy-finance-'));
   assert.equal(new URL(desktop.page.url()).pathname,clean);
@@ -171,6 +173,8 @@ const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while
   const teacher=await context(TEACHER);
   await teacher.page.goto(base+'/'+OLD+'?classStudent='+STUDENT);
   await teacher.page.locator('#lessonPages .page.active').waitFor();
+  await teacher.page.getByRole('button',{name:'Connect',exact:true}).waitFor();
+  assert.equal(await teacher.page.locator('.jaas-person-student').isVisible(),false,'teacher preview also hides the mini-tile');
   assert.equal(new URL(teacher.page.url()).searchParams.get('classStudent'),STUDENT);
   assert.deepEqual(errors,[]);
   console.log('Clean lesson pilot: authenticated cabinet click, fresh direct link, mobile navigation, reload/current reassignment, legacy links, sign-in wall and teacher role PASS.');
