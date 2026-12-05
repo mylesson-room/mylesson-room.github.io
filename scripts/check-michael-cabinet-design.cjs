@@ -33,6 +33,7 @@ const server=http.createServer((req,res)=>{
     if(holdAssignment) await holdAssignment;
     data=[{student_id:STUDENT,course:'business-ai-finance',lesson_path:selected,source:'finance_selection'}];
    }
+   if(url.pathname==='/functions/v1/fluenvia-ai-chat'){assert.equal(route.request().method(),'GET');data={enabled:true};}
    await route.fulfill({status:200,json:data});
   });
   const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));
@@ -42,6 +43,7 @@ const server=http.createServer((req,res)=>{
    await page.locator('.lesson-card-link h2').getByText('Can AI predict a financial crisis before it happens?',{exact:true}).waitFor();
    await page.evaluate(()=>document.fonts.ready);
    const header=await page.locator('header.top').boundingBox();
+   assert.equal(await page.locator('.lesson-card-link > small').innerText(),'Текущий урок');
    assert.equal(header.height,54,'Cabinet header matches classroom height at '+width);
    assert.equal(header.width,width,'Cabinet header fills the viewport at '+width);
    assert.equal(await page.locator('.brand a > span').evaluate(el=>getComputedStyle(el).fontSize),width<=800?'20px':'23px','Shared wordmark size at '+width);
@@ -52,22 +54,25 @@ const server=http.createServer((req,res)=>{
    await page.waitForFunction(()=>document.querySelector('.lesson-card-link').dataset.coverLesson==='business-ai-finance-b2-02.html');
    assert.ok((await page.locator('.lesson-card-link').evaluate(el=>getComputedStyle(el).backgroundImage)).includes('fluenvia-michael-finance.jpg'));
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'viewport overflow at '+width);
+   await page.locator('.vocab-feature--ai .fluenvia-ai-robot-art').waitFor();
    const geometry=await page.evaluate(()=>{
     const r=s=>{const b=document.querySelector(s).getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,bottom:b.bottom,width:b.width,height:b.height};};
-    return {title:r('.lesson-card-link h2'),note:r('.lesson-date'),enter:r('.michael-enter'),hw:r('.homework-link'),cards:r('.cards'),ai:r('.vocab-feature--ai'),status:r('.ai-development-status')};
+    return {title:r('.lesson-card-link h2'),note:r('.lesson-date'),enter:r('.michael-enter'),hw:r('.homework-link'),cards:r('.cards'),ai:r('.vocab-feature--ai'),art:r('.vocab-feature--ai .fluenvia-ai-robot-art')};
    });
    assert.ok(geometry.note.bottom+10<=geometry.enter.y,'lesson copy overlaps CTA at '+width);
    assert.ok(geometry.hw.bottom<=geometry.cards.bottom,'homework within card at '+width);
-   assert.ok(geometry.status.bottom<=geometry.ai.bottom,'AI badge within card at '+width);
+   assert.ok(geometry.art.bottom<=geometry.ai.bottom+1,'Robot artwork within card at '+width);
    if(width>=1200){
     assert.ok(Math.max(geometry.cards.bottom,geometry.ai.bottom)<=height-16,`Dashboard fits laptop viewport ${width}x${height}`);
     const top=await page.locator('.top').boundingBox();
     assert.ok(top.height<=80,'Single-row desktop header at '+width);
     assert.ok(geometry.enter.height>=44&&geometry.hw.height>=44,'CTA target size at '+width);
    }
-   assert.equal(await page.locator('.vocab-feature--ai').isDisabled(),true);
+   const chat=page.getByRole('button',{name:'Чат с ИИ',exact:true});
+   await chat.click();
+   await page.getByRole('dialog',{name:'Чат с ИИ'}).getByText(/потренировать новые слова/).waitFor();
+   await page.getByRole('dialog',{name:'Чат с ИИ'}).getByRole('button',{name:'Закрыть'}).click();
    assert.equal(await page.locator('.account .round,.account .balance').count(),0);
-   assert.equal(await page.locator('.lesson-card-link > small').innerText(),'Текущий урок');
    assert.equal(await page.locator('.michael-enter').innerText(),'Войти в класс');
    assert.equal(await page.locator('.michael-enter').evaluate(el=>getComputedStyle(el).borderRadius),'999px','Capsule shape for class entry');
    assert.equal(await page.locator('.homework-link').evaluate(el=>getComputedStyle(el).borderRadius),'999px','Homework action matches the class-entry silhouette');
@@ -207,6 +212,6 @@ const server=http.createServer((req,res)=>{
    assert.equal(await mainWithoutReviewedUi(),current,'Other student dashboard unchanged outside the approved welcome and vocabulary changes');
   }
   assert.deepEqual(errors,[]);
-  console.log('PASS: 14 viewport sizes including compact laptops, copy/CTA geometry, real assignment links, word dialogs, training shortcut, profile, disabled AI, no data writes, other student unchanged. Screenshots in system temporary directory');
+  console.log('PASS: 14 viewport sizes including compact laptops, copy/CTA geometry, real assignment links, word dialogs, training shortcut, profile, active chat UI with mocked access, no data writes, other student unchanged. Screenshots in system temporary directory');
  }finally{await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});

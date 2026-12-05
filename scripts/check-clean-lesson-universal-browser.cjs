@@ -54,6 +54,12 @@ const server=http.createServer((req,res)=>{
     if(!url.hostname.endsWith('.supabase.co'))return route.abort();
     const respond=(data,status=200)=>route.fulfill({status,json:data});
     assert.equal(req.headers().authorization,'Bearer synthetic-assignment-session');
+    if(url.pathname==='/functions/v1/fluenvia-ai-chat'){
+     if(req.method()==='GET')return respond({enabled:true});
+     assert.equal(req.method(),'POST');
+     assert.deepEqual(req.postDataJSON().messages,[{role:'user',content:'Hello, let’s practise.'}]);
+     return respond({reply:'Glad to practise with you.'});
+    }
     if(url.pathname==='/auth/v1/user'){authorized=true;return respond({id:student,email:'student@example.test'});}
     if(url.pathname.endsWith('/gostudy_my_destinations')){authorized=true;return respond(multiCourse?[{course:'business-ai'},{course:'engineering-c1'}]:[{course}]);}
     if(url.pathname.endsWith('/gostudy_classroom_rooms')){
@@ -91,6 +97,16 @@ const server=http.createServer((req,res)=>{
     assert.ok(reads>0,course+': no authenticated read');
     const shown=await page.evaluate(()=>window.FluenviaAssignmentView.read());
     assert.equal(shown.lesson,initialRow.lesson_path,course);
+    const ai=page.getByRole('button',{name:'Чат с ИИ',exact:true});
+    await ai.click({timeout:8000});
+    const drawer=page.getByRole('dialog',{name:'Чат с ИИ'});
+    await drawer.getByText(/потренировать новые слова/).waitFor();
+    await drawer.getByRole('textbox',{name:'Сообщение'}).fill('Hello, let’s practise.');
+    await drawer.getByRole('button',{name:'Отправить'}).click();
+    await drawer.getByText('Glad to practise with you.',{exact:true}).waitFor();
+    await drawer.getByRole('button',{name:'Закрыть'}).click();
+    console.log('PASS active private AI UI for '+course);
+
 
     await page.locator('.lesson-card-link').click();
     await page.locator('#lessonPages .page.active').waitFor({timeout:12000});

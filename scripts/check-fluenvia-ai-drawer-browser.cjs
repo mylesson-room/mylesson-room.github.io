@@ -1,0 +1,99 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const asset = name => fs.readFileSync(path.join(__dirname, '..', 'assets', 'fluenvia-ai-pilot.' + name), 'utf8');
+const loginProgram = `window.user = null;
+window.gets = 0; window.posts = [];
+window.FluenviaStudentChatAuth = { userId: () => 'wrong', token: () => 'wrong', request: () => { throw Error('private facade must win') } };
+window.GoStudyPrivateAccess = { userId: () => window.user, token: () => 'fake_verified_token',
+  request: (_, options) => {
+    if (options.method === 'GET') {
+      gets++;
+      return window.user === 'restricted' ? {ok:false, data:{error:'region_unavailable'}}
+        : window.user === 'forbidden' ? {ok:false, data:{error:'forbidden'}} : {ok:true, data:{enabled:true}};
+    }
+    posts.push(options.body);
+    return new Promise(resolve => { window.resolveChat = reply => resolve({ok:true, data:{reply}}); });
+  }
+};
+window.login = id => { user = id; document.dispatchEvent(new Event('gostudy-private-authorized')); };
+setTimeout(() => {
+  const tile = document.createElement('button');
+  tile.disabled = true; tile.className = 'vocab-feature--ai';
+  tile.innerHTML = '<span class="vocab-feature__copy"><strong>Пилот</strong><span>В разработке</span></span>';
+  document.body.append(tile);
+}, 200);`;
+const html = '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><style>' + asset('css') +
+  '</style><body data-fluenvia-ai-pilot><script>' + loginProgram + '</script><script>' + asset('js') + '</script></body>';
+const initial = 'https://fluenvia-test.invalid/cabinet/';
+(async () => {
+  const browser = await chromium.launch({executablePath: process.env.GOSTUDY_CHROME || undefined});
+  try {
+    const page = await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.route('**/*', r => r.request().url() === initial ? r.fulfill({body:html,contentType:'text/html'}) : r.fulfill({status:404}));
+    const expect = (fn, arg) => page.waitForFunction(fn, arg);
+    const tile = () => page.locator('.vocab-feature--ai');
+    const drawer = () => page.locator('dialog[open]');
+    const bubbles = () => drawer().locator('ol li');
+    const login = id => page.evaluate(id => window.login(id), id);
+    async function open() { await tile().click(); await drawer().waitFor(); }
+    async function close() { await drawer().getByRole('button',{name:'Закрыть'}).click(); await drawer().waitFor({state:'hidden'}); }
+    async function submit(text) {
+      await drawer().getByRole('textbox',{name:'Сообщение'}).fill(text);
+      await drawer().getByRole('button',{name:'Отправить'}).click();
+      await expect(() => typeof window.resolveChat === 'function');
+    }
+    await page.goto(initial);
+    await tile().waitFor();
+    assert.equal(await tile().isDisabled(), true);
+    assert.equal(await page.evaluate(() => gets), 0);
+    await login('student-one'); await open();
+    assert.equal(await drawer().getByRole('heading').count(), 1);
+    assert.match(await bubbles().first().innerText(), /потренировать новые слова/);
+    await drawer().getByRole('button',{name:'Поговорить'}).click();
+    assert.equal(await drawer().getByRole('textbox').inputValue(), 'Давай поговорим по-английски.');
+    assert.equal(await page.evaluate(() => posts.length), 0);
+    await submit('Practice "sail"');
+    assert.equal(await page.evaluate(() => posts[0].messages.length), 1);
+    await close();
+    await page.evaluate(() => resolveChat('<img src=x onerror=alert(1)> sail'));
+    await open();
+    assert.equal(await bubbles().count(), 2);
+    assert.equal(await bubbles().last().locator('img').count(), 0);
+    assert.match(await bubbles().last().innerText(), /<img src=x/);
+    await page.reload(); await login('student-one'); await open();
+    assert.match(await bubbles().last().innerText(), /sail/);
+
+    await submit('old account secret');
+    await login('student-two');
+    await expect(() => !document.querySelector('dialog[open]'));
+    await page.evaluate(() => resolveChat('secret response'));
+    await open();
+    assert.equal(await bubbles().count(), 1);
+    assert.doesNotMatch(await page.evaluate(() => Object.values(localStorage).join()), /old account secret|secret response|fake_verified_token/);
+    await close();
+
+    await login('restricted'); await open();
+    await expect(() => document.querySelector('#fluenviaAiStatus')?.textContent.includes('регионе'));
+    assert.equal(await drawer().getByRole('button',{name:'Отправить'}).isDisabled(), true);
+    assert.doesNotMatch(await drawer().innerText(), /VPN|ВПН/);
+    await close();
+
+    await login('forbidden');
+    await expect(() => document.querySelector('.vocab-feature--ai')?.disabled === true);
+    assert.equal(await page.locator('dialog').count(), 0);
+
+    await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new Error('no storage'); } }));
+    await page.reload(); await login('storage-blocked'); await open();
+    await submit('Still works');
+    await page.evaluate(() => resolveChat('Yes it does'));
+    await expect(() => document.querySelector('#fluenviaAiStatus')?.textContent.includes('Не удалось сохранить'));
+    assert.equal(await bubbles().last().innerText(), 'Yes it does');
+    assert.deepEqual(errors, []);
+    console.log('AI drawer: mobile; delayed tile/auth; no unauthorized requests; chips; safe text; close/in-flight; reload; cross-account; region; storage denied: PASS');
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode=1; });
