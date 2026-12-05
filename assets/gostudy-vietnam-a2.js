@@ -84,6 +84,7 @@
       document.addEventListener('finance-ready',()=>{
         if(pages){pages.inert=false;pages.hidden=false;pages.removeAttribute('aria-busy');}
         if(message)message.hidden=true;
+        if(!isTeacher && auth.userId()===room.student) window.FluenviaCleanLessonRoute?.confirmLesson(room.student);
       },{once:true});
       if (body.dataset.classroomPresentationScript) await loadScript(body.dataset.classroomPresentationScript).catch(() => {});
       await loadScript(body.dataset.workbookScript);

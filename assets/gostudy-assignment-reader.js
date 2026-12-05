@@ -42,6 +42,9 @@
     if(!patch)return false;
     window.FluenviaAssignmentView.apply(patch);
     document.body.dataset.assignmentSource='cabinet_assignment';
+    if(document.body.hasAttribute('data-fluenvia-clean-cabinet') && window.GoStudyPrivateAccess?.userId()===studentId){
+      window.FluenviaCleanLessonRoute?.confirmCabinet(studentId,patch.lesson,()=>window.GoStudyPrivateAccess?.userId());
+    }
     return true;
   }
   async function write(request,studentId,course,lessonPath) {

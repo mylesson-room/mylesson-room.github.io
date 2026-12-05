@@ -71,9 +71,69 @@ def input_styles(html):
     return html
 
 
+CLEAN_ROUTE_CABINETS = {
+    'student-art-b1.html',
+    'student-business-ai.html',
+    'student-country-house.html',
+    'student-engineering-c1.html',
+    'student-english-placement.html',
+    'student-feed-b2.html',
+    'student-finance-b1.html',
+    'student-first-sales.html',
+    'student-general-english-b1-stories.html',
+    'student-general-english-b1.html',
+    'student-general-english-b2.html',
+    'student-ielts-reading.html',
+    'student-pharma.html',
+    'student-sports-b2.html',
+    'student-sweden.html',
+    'student-tiktok-a2.html',
+    'student-travel-a2.html',
+}
+CLEAN_ROUTE_LESSONS = {
+    'alla-apartment-a2-02.html',
+    'art-b1-03.html',
+    'art-b1-04.html',
+    'art-b1-05.html',
+    'art-b1-06.html',
+    'barcelona-appeal-b2-04.html',
+    'business-ai-b2c1-03.html',
+    'engineering-c1-01.html',
+    'feed-b2-beyond-tourist-trail.html',
+    'finance-b1-exchange-rate.html',
+    'first-sales-c1-03.html',
+    'general-english-b1-01.html',
+    'general-english-b1-stories-01.html',
+    'general-english-b2-02.html',
+    'ielts-reading-04.html',
+    'irina-hotel-a2-06.html',
+    'my-trip-to-vietnam-a2.html',
+    'pharma-ai-evidence-c1-20261118.html',
+    'positive-thinking-a2.html',
+    'sweden-a2-02-michael.html',
+    'sweden-a2-02.html',
+    'sweden-a2-03.html',
+    'tiktok-a2.html',
+    'travel-a2-change-of-plan.html',
+}
+
+def enable_clean_route(path, html):
+    if path.name in CLEAN_ROUTE_CABINETS:
+        marker = 'data-fluenvia-clean-cabinet'
+    elif path.name in CLEAN_ROUTE_LESSONS:
+        marker = 'data-fluenvia-clean-lesson'
+    else:
+        return html
+    script = 'assets/gostudy-clean-lesson-entry.js'
+    include = '' if script in html else f'<script src="{script}"></script>\n'
+    return re.sub(r'<body(?=\s|>)[^>]*>', lambda m:
+                  (m[0] if marker in m[0] else m[0][:-1] + ' ' + marker + '>') +
+                  ('\n' + include if include else ''), html, count=1)
+
+
 for path in sorted(ROOT.glob('*.html')):
     original = path.read_text()
-    html = input_styles(lesson_entry_loading(path, classroom_controls(original)))
+    html = enable_clean_route(path, input_styles(lesson_entry_loading(path, classroom_controls(original))))
     if path.name in {'student-business-ai-finance.html','business-ai-finance-b2-02.html',
                      'business-ai-finance-b2-02-new.html','business-ai-finance-b2-03.html'}:
         clean_entry = 'assets/gostudy-clean-lesson-entry.js'

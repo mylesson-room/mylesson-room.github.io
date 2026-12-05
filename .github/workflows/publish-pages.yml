@@ -130,6 +130,7 @@ jobs:
           export GOSTUDY_CHROME
           node scripts/check-clean-lesson-pilot-browser.cjs
           GOSTUDY_BROWSER=webkit node scripts/check-clean-lesson-pilot-browser.cjs
+          node scripts/check-clean-lesson-universal-browser.cjs
       - name: Anastasia lesson assignment, private content and shared classroom
         run: |
           GOSTUDY_CHROME="$(command -v google-chrome)"

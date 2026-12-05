@@ -146,12 +146,17 @@
       document.addEventListener('finance-ready', refresh);
       document.addEventListener('finance-word', refresh);
       await loadScript('assets/gostudy-finance-live.js?v=shared-teachers');
-      const next = JSON.parse($('#cabinet-settings').textContent).nextPrivateLesson;
+      const settings = JSON.parse($('#cabinet-settings').textContent);
+      const next = settings.nextPrivateLesson;
       if (next) {
-        const row = await window.FluenviaAssignmentReader.read(path=>auth.request(path),privateRoom.student,'english-placement').catch(()=>null);
+        const row = await window.FluenviaAssignmentReader.read(path=>auth.request(path),privateRoom.student,'english-placement').catch(()=>undefined);
         if (row?.lesson_path === next.slug+'.html') {
           window.FluenviaAssignmentView.apply({lesson:next.slug+'.html',title:next.title,
             ariaLabel:'Открыть урок · '+next.title});
+        }
+        const verified=row===null ? settings.lesson : (row?.lesson_path===next.slug+'.html' ? row.lesson_path : null);
+        if(verified && auth.userId()===privateRoom.student){
+          window.FluenviaCleanLessonRoute?.confirmCabinet(privateRoom.student,verified,auth.userId);
         }
       }
       return;

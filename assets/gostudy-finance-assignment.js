@@ -120,6 +120,9 @@ async function refresh(){
   const selectedPath = row?.lesson_path || (openingCabinet ? OLD : null);
   if(!selectedPath||!Object.hasOwn(catalog,selectedPath))throw Error('Назначение не найдено.');
   current=selectedPath;ready=true;mount();reflect();
+  if(studentPage && a.userId()===room.student_id){
+   window.FluenviaCleanLessonRoute?.confirmCabinet(room.student_id,selectedPath,()=>auth()?.userId());
+  }
   if(openingCabinet)document.dispatchEvent(new Event('fluenvia-cabinet-assignment-ready'));
  }catch(error){if(status)status.textContent=error.message;else console.warn('Lesson selection:',error.message);}
 }
