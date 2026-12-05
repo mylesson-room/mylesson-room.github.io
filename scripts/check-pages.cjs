@@ -8,7 +8,8 @@ const { chromium } = require('playwright');
 const mime = { html: 'text/html', js: 'application/javascript', css: 'text/css', mp3: 'audio/mpeg' };
 const server = createServer(async (req, res) => {
   try {
-    const path = new URL(req.url, 'http://localhost').pathname;
+    const pathname = new URL(req.url, 'http://localhost').pathname;
+    const path = pathname.endsWith('/') ? pathname + 'index.html' : pathname;
     const data = await readFile('.' + path);
     res.setHeader('Content-Type', mime[path.split('.').pop()] || 'application/octet-stream');
     res.end(data);
@@ -1318,7 +1319,7 @@ async function checkVietnamA2PrivateClassroom(browser,origin){
     await guest.locator('#gostudyAccessMessage').getByText('У этого аккаунта нет доступа к данному кабинету.').waitFor();
     assert.equal(await guest.locator('main:visible').count(),0,'Outsider should not see student dashboard');
     await sp.locator('.lesson-card-link').click();
-    await sp.waitForURL(/my-trip-to-vietnam-a2.html/);
+    await sp.waitForURL(url=>url.pathname==='/my-trip-to-vietnam-a2.html'||url.pathname==='/cabinet/lesson/');
     await sp.locator('#lessonPages>.page.active').waitFor({timeout:11000}).catch(async error=>{
       const details=await sp.evaluate(()=>({
         bodyClass:document.body.className,
@@ -1350,9 +1351,11 @@ async function checkVietnamA2PrivateClassroom(browser,origin){
     await sp.locator('#page-2 [data-exercise-field="vnm-g1-0"]').fill('get up');
     await sp.getByRole('button',{name:'Check answers'}).click();
     await sp.locator('#page-2 .feedback.good').first().waitFor();
+    await sp.waitForURL(origin+'/cabinet/lesson/');
     await sp.reload();
     await sp.locator('#page-2.active [data-exercise-field="vnm-g1-0"]').waitFor();
     assert.equal(await sp.locator('[data-exercise-field="vnm-g1-0"]').inputValue(),'get up');
+    await sp.waitForURL(origin+'/cabinet/lesson/');
     const tp=await teacher.newPage();
     await tp.goto(origin+'/my-trip-to-vietnam-a2.html?classStudent='+studentId);
     await tp.waitForFunction(()=>document.querySelector('#finance-live-status')?.textContent?.trim()==='Онлайн · общая комната');
@@ -1467,6 +1470,10 @@ async function main() {
       if (['business_ai','country_house','art_b1'].includes(course)) continue; // Covered by the v1 classroom and methodology suites above.
       const current = entry.lessons.at(-1);
       const expected = new URL(current.lesson, origin).pathname;
+      // These mixed-role fixtures cover both clean student entry and legacy fallback.
+      // The dedicated permanent-route matrix separately requires the exact new path.
+      const waitForRoleLesson=(page,studentPage)=>page.waitForURL(url=>
+        url.pathname===expected||(page===studentPage&&url.pathname==='/cabinet/lesson/'));
       const student = await browser.newContext();
       const teacher = await browser.newContext();
       const assigned = [];
@@ -1615,7 +1622,7 @@ async function main() {
           assert.equal(await tp.locator('#teacher-student-count').textContent(),'Количество учеников 1');
           await tp.locator('#teacher-savva-pending').waitFor({state:'hidden'});
           await Promise.all([studentLink.click(), teacherLink.click()]);
-          for (const page of [sp,tp]) await page.waitForURL(url => url.pathname === expected);
+          for (const page of [sp,tp]) await waitForRoleLesson(page,sp);
           console.log('Savva: shared login, student lesson and homework links, teacher count and course entry verified');
           continue; // The dedicated Sports B2 suite exercises the lesson and homework.
         }
@@ -1642,7 +1649,7 @@ async function main() {
           await sp.locator('.lesson-card-link').click();
           await tp.locator('#teacher-student-list .teacher-enter-class').click();
           for(const page of [sp,tp]){
-            await page.waitForURL(url=>url.pathname===expected);
+            await waitForRoleLesson(page,sp);
             // Michael's approved chat is collapsed by default. The live
             // status is allowed to be visually hidden inside that panel.
             await page.waitForFunction(() =>
@@ -1694,7 +1701,7 @@ async function main() {
           await sp.locator('.lesson-card-link').click();
           await tp.locator('.teacher-student-row').filter({hasText:'Test student'}).getByRole('link',{name:/Войти в класс/}).click();
           for(const page of [sp,tp]){
-            await page.waitForURL(url=>url.pathname===expected);
+            await waitForRoleLesson(page,sp);
             await page.waitForFunction(() =>
               document.querySelector('#finance-live-status')?.textContent?.trim() === 'Онлайн · общая комната' &&
               window.FinanceLive?.connected() === true);
@@ -1798,7 +1805,7 @@ async function main() {
           await sp.locator('.lesson-card-link').click();
           await tp.locator('.teacher-student-row').filter({hasText:'Test student'}).getByRole('link',{name:/Войти в класс/}).click();
           for (const page of [sp,tp]) {
-            await page.waitForURL(url=>url.pathname===expected);
+            await waitForRoleLesson(page,sp);
             await page.waitForFunction(() =>
               document.querySelector('#finance-live-status')?.textContent?.trim() === 'Онлайн · общая комната' &&
               window.FinanceLive?.connected() === true);
@@ -1904,7 +1911,7 @@ async function main() {
           await sp.locator('.lesson-card-link').click();
           await tp.locator('#teacher-student-list .teacher-enter-class').click();
           for (const page of [sp,tp]) {
-            await page.waitForURL(url => url.pathname === expected);
+            await waitForRoleLesson(page,sp);
             await page.getByRole('heading',{name:current.title,exact:true}).first().waitFor();
           }
           const koreanWave = origin + '/korean-wave-b2-20261118.html';
@@ -2034,7 +2041,7 @@ async function main() {
           await sp.locator('.lesson-card-link').click();
           await tp.locator('#teacher-student-list .teacher-enter-class').click();
           for (const page of [sp,tp]) {
-            await page.waitForURL(url => url.pathname === expected);
+            await waitForRoleLesson(page,sp);
             await page.locator('#lessonPages').getByText('Protected Finance B1 test content').waitFor();
             await page.waitForFunction(() => window.FinanceLive?.connected() === true);
             assert.equal(await page.locator('#lessonPages audio').count(),1);
@@ -2145,7 +2152,7 @@ async function main() {
         for (const [page, link] of [[sp, studentLink], [tp, teacherLink]]) {
           if(course==='travel_b2'&&page===tp){const archivedLesson=new URL(current.lesson,origin+'/');archivedLesson.searchParams.set('classStudent',studentId);await page.goto(archivedLesson.href);}
           else await link.click();
-          await page.waitForURL(url => url.pathname === expected);
+          await waitForRoleLesson(page,sp);
           await page.locator('header.gostudy-lesson-topbar:visible').waitFor();
           assert.equal(await page.locator('header.gostudy-lesson-topbar:visible').count(), 1);
           assert.equal(await page.locator('.gostudy-cabinet-back:visible').count(), 1);
