@@ -82,6 +82,7 @@
         </form>
         <details class="ai-chat-data"><summary>О чате и данных</summary>
           <p>История сохраняется только в этом браузере. Для ответа сообщение и недавняя переписка отправляются в OpenAI. Не отправляй пароли и личные данные.</p>
+          <p>Для проверки доступности чата сервер определяет страну по IP. <a href="https://db-ip.com" rel="noreferrer noopener" target="_blank">Данные IP-геолокации: DB-IP</a>.</p>
           <button type="button" class="ai-chat-clear">Удалить историю на этом устройстве</button>
         </details>
       </footer>`;
