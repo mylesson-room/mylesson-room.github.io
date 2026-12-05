@@ -31,6 +31,9 @@ const deferred=()=>{let go;const wait=new Promise(r=>{go=r;});return {wait,go};}
       ['student-english-placement.html','student',1280],
       ['student-english-placement.html','denied',390],
       ['gostudy-account.html','guest',1280],
+      ['login.html','guest',390],
+      ['login.html','chooser',1280],
+      ['student-general-english-b1.html','student',1280],
     ]){
       const page=await browser.newPage({viewport:{width,height:810}});
       const api=deferred(),payload=deferred(),script=deferred();
@@ -41,7 +44,7 @@ const deferred=()=>{let go;const wait=new Promise(r=>{go=r;});return {wait,go};}
       await page.route('**/*',async route=>{
         const req=route.request(),url=new URL(req.url());
         if(url.origin===base){
-          if(url.pathname.endsWith(file==='gostudy-account.html'?'/gostudy-sync.js':'/gostudy-private-access.js'))await script.wait;
+          if(url.pathname.endsWith(['gostudy-account.html','login.html','student-general-english-b1.html'].includes(file)?'/gostudy-sync.js':'/gostudy-private-access.js'))await script.wait;
           return route.continue();
         }
         if(!url.hostname.endsWith('.supabase.co'))return route.abort();
@@ -62,17 +65,23 @@ const deferred=()=>{let go;const wait=new Promise(r=>{go=r;});return {wait,go};}
             steps:[{id:'entry-test-step',title:'First exercise',type:'write',instruction:'Write a sentence.'}]
           }}]);
         }
+        if(url.pathname.endsWith('/gostudy_my_destinations')){
+          await api.wait;
+          return respond(mode==='chooser'?[{course:'general-english-b1'},{course:'engineering-c1'}]:[{course:'general-english-b1'}]);
+        }
         return respond([]);
       });
       try {
+        const shared=!['general-english-b1-01-homework.html','student-english-placement.html'].includes(file);
+        const formSelector=file==='gostudy-account.html'?'#cloud-login':file==='login.html'?'#unified-login':'#gostudyAccessForm';
         await page.goto(base+'/'+file,{waitUntil:'commit'});
         const screen=page.locator('#fluenviaEntryLoading');
         // Account's head script blocks parsing; delay only API on pages where
         // the gate is parsed before the legacy auth script.
-        if(file==='gostudy-account.html')script.go();
-        await screen.waitFor({state:file==='gostudy-account.html'?'attached':'visible'});
-        const form=page.locator(file==='gostudy-account.html'?'#cloud-login':'#gostudyAccessForm');
-        if(file!=='gostudy-account.html'){
+        if(shared)script.go();
+        await screen.waitFor({state:shared?'attached':'visible'});
+        const form=page.locator(formSelector);
+        if(!shared){
           assert.equal(await form.isVisible(),false,'login must not flash before the auth script runs');
           assert.equal(await screen.locator('.lesson-loading-title').innerText(),'Getting ready…');
           assert.ok(await screen.locator('.lesson-loading-track').isVisible());
@@ -83,6 +92,7 @@ const deferred=()=>{let go;const wait=new Promise(r=>{go=r;});return {wait,go};}
             assert.equal(await screen.isVisible(),true);
           }
         }
+        if(mode==='chooser')assert.equal(await screen.isVisible(),true);
         api.go();
         if(mode==='student'&&file.includes('homework')){
           await page.waitForFunction(()=>document.body.classList.contains('gostudy-authorized'));
@@ -95,7 +105,10 @@ const deferred=()=>{let go;const wait=new Promise(r=>{go=r;});return {wait,go};}
           await page.locator('.lesson-card-link').waitFor();
         }
         await screen.waitFor({state:'hidden'});
-        if(mode!=='student')await form.waitFor();
+        if(mode==='chooser') {
+          assert.equal(await form.isVisible(),false);
+          await page.locator('#unified-destinations button').nth(1).waitFor();
+        } else if(mode!=='student')await form.waitFor();
         else assert.equal(await form.isVisible(),false);
         assert.deepEqual(errors,[]);
         console.log('PASS',engine,file,mode,width);

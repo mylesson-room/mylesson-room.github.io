@@ -38,7 +38,9 @@ def lesson_entry_loading(path, html):
 
 def startup_screen(path, html):
     protected = 'id="gostudyAccessGate"' in html and 'assets/gostudy-private-access.js' in html
-    if (not protected and path.name != 'gostudy-account.html') or 'data-fluenvia-entry-pending' in html or 'id="fluenviaEntryLoading"' in html:
+    shared_entry = (path.name in {'login.html', 'gostudy-account.html'} or
+                    (path.name.startswith('student-') and 'id="cabinet-status"' in html and 'assets/gostudy-sync.js' in html))
+    if not (protected or shared_entry) or 'data-fluenvia-entry-pending' in html or 'id="fluenviaEntryLoading"' in html:
         return html
     homework_loader = protected and ('data-homework-only' in html or 'data-vietnam-homework' in html)
     style = 'assets/gostudy-entry-loading.css'
