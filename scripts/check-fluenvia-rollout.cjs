@@ -50,9 +50,17 @@ for(const [route,sha] of Object.entries(videoPanelRollout.baseline)){
  const source=fs.readFileSync(route,'utf8');
  assert.equal(blob(removeVideoPanelOptIn(route,source)),sha,route+' unchanged except reviewed presentation hooks');
 }
+// New lessons using the canonical Michael shell are not historical rollout files.
+const newProtectedMichaelLessons = new Set(['business-ai-finance-b2-04.html']);
+for (const route of newProtectedMichaelLessons) {
+ const source=fs.readFileSync(route,'utf8');
+ const body=source.match(/<body[^>]*>/)[0];
+ assert.ok(body.includes('data-fluenvia-classroom="michael"') && !body.includes('data-homework-only'),route+' canonical lesson, not homework');
+ assert.ok(source.includes('id="gostudyAccessGate"') && source.includes('gostudy-finance-private-lesson.js'),route+' protected private workbook');
+}
 for(const route of fs.readdirSync('.').filter(name=>name.endsWith('.html'))){
  const source=fs.readFileSync(route,'utf8');
- assert.equal(/<body[^>]* data-fluenvia-video-panel-pilot(?:[ >])/.test(source),sharedVideoActive.has(route),
+ assert.equal(/<body[^>]* data-fluenvia-video-panel-pilot(?:[ >])/.test(source),sharedVideoActive.has(route)||newProtectedMichaelLessons.has(route),
    route+' panel rollout scope (never activate it in homework or archived lessons)');
 }
 console.log('All 18 rollout lesson routes accounted for.'+(exact?' Source verified: 17 opt-ins only; homework and Michael unchanged.':''));
