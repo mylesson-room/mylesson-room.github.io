@@ -15,7 +15,8 @@ const token='synthetic-auth-recovery';
 const lesson='pharma-ai-evidence-c1-20261118.html', homework='business-ai-b2c1-03-homework.html';
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp'};
 const server=http.createServer((req,res)=>{
- const file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
+ const pathname=new URL(req.url,'http://localhost').pathname;
+ const file=path.resolve(root,'.'+pathname+(pathname.endsWith('/')?'index.html':''));
  if(!file.startsWith(root+path.sep))return res.writeHead(403).end();
  try{res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');res.end(fs.readFileSync(file));}catch{res.writeHead(404).end();}
 });
@@ -102,10 +103,17 @@ const server=http.createServer((req,res)=>{
    await page.waitForURL('**/student-pharma.html');await authorized(page);
    await page.waitForFunction(()=>document.body.dataset.assignmentSource==='cabinet_assignment');
    assert.equal(await page.locator('#assignment').getAttribute('aria-disabled'),'true','Ksenia currently has no homework assigned');
-   await Promise.all([page.waitForURL('**/'+lesson),page.locator('a[href="'+lesson+'"]').first().click()]);await authorized(page);
-   assert.ok(page.url().endsWith('/'+lesson));
-   await page.reload();await authorized(page);
-   const other=await ctx.newPage();await other.goto(page.url());await authorized(other);await other.close();
+   const cleanLesson=base+'/cabinet/lesson/';
+   const renderedLesson=async p=>{
+    await p.locator('#lessonPages .page.active').waitFor({timeout:15000});
+    await authorized(p);
+    await p.waitForURL(cleanLesson,{timeout:8000});
+    assert.equal(p.url(),cleanLesson,'authorized assigned lesson uses the permanent address');
+   };
+   await page.locator('a[href="'+lesson+'"]').first().click();
+   await renderedLesson(page);
+   await page.reload();await renderedLesson(page);
+   const other=await ctx.newPage();await other.goto(cleanLesson);await renderedLesson(other);await other.close();
 
   });
   await scenario('shared cabinet → assigned homework → reload → new tab',{seed:'saved'},async({ctx,page})=>{

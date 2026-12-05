@@ -71,7 +71,10 @@ async function boot(){
   if(document.body.hasAttribute('data-room-auth-only') && config.privateRoom && document.body.hasAttribute('data-classroom-course')) {
    document.body.classList.add('classroom-authorized');
   }
-  const finish = () => document.querySelector('#gostudyLessonLoad')?.remove();
+  const finish = () => {
+   document.querySelector('#gostudyLessonLoad')?.remove();
+   if(!selected && auth.userId()===row.student_id) window.FluenviaCleanLessonRoute?.confirmLesson(row.student_id);
+  };
  if (singleEntry && document.body.hasAttribute('data-classroom-course') &&
      !document.body.classList.contains('classroom-authorized')) {
   document.addEventListener('finance-ready', finish, {once:true});

@@ -95,6 +95,7 @@
       link.removeAttribute('role');
     }
     verified={userId,key};
+    window.FluenviaCleanLessonRoute?.confirmCabinet(userId,key,()=>window.GoStudyFinanceAuth?.userId());
     return true;
   }
   function refresh(fromRetry=false){

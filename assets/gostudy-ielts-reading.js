@@ -155,8 +155,9 @@ function wordToast(word){
  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{toast.hidden=true;},5000);
 }
 function bindLive(){
- document.addEventListener('finance-ready',()=>{
+ document.addEventListener('finance-ready', event=>{
   liveReady=true;updateMoveStudentButton();renderWords();
+  if(isStudent() && event.detail?.student_id===owner) window.FluenviaCleanLessonRoute?.confirmLesson(owner);
   $('#dictionaryAddForm').hidden=false;
   sendPresence();
  });

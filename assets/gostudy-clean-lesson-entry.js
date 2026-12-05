@@ -25,6 +25,66 @@
   function clear() {
     try { sessionStorage.removeItem(key); } catch {}
   }
+  // Only opted-in cabinet/lesson adapters may call this facade. A routing
+  // intent is a tab-local hint; existing access checks still decide admission.
+  const plainLesson = value => {
+    if (typeof value !== 'string' || !/^\/?[a-z0-9][a-z0-9-]*[.]html$/.test(value)) return null;
+    return value.startsWith('/') ? value : '/'+value;
+  };
+  let confirmedCabinet = null;
+  let cabinetIdentity = () => null;
+  function showCleanPath() {
+    const previous = document.head.querySelector('base[href]');
+    const base = previous || Object.assign(document.createElement('base'), {href:new URL('.',location.href).href});
+    if (!previous) document.head.prepend(base);
+    try { history.replaceState(history.state, '', cleanPath); return true; }
+    catch { if (!previous) base.remove(); return false; }
+  }
+  window.FluenviaCleanLessonRoute = Object.freeze({
+    confirmCabinet(studentId, lessonPath, identity = () => null) {
+      const next = plainLesson(lessonPath);
+      if (!document.body.hasAttribute('data-fluenvia-clean-cabinet') ||
+          !studentId || !next || location.search || location.hash) return false;
+      confirmedCabinet = {studentId,path:next};
+      cabinetIdentity = identity;
+      if (read()?.kind === 'entry' && save({kind:'lesson',...confirmedCabinet})) location.replace(next);
+      return true;
+    },
+    followCabinetClick(studentId, destination) {
+      const next = plainLesson(destination);
+      if (!confirmedCabinet || !studentId || studentId!==confirmedCabinet.studentId ||
+          !next || next!==confirmedCabinet.path) return false;
+      return save({kind:'lesson',...confirmedCabinet});
+    },
+    clearCabinet() { confirmedCabinet=null; cabinetIdentity=()=>null; clear(); },
+    confirmLesson(studentId) {
+      const intent = read();
+      if (!document.body.hasAttribute('data-fluenvia-clean-lesson') ||
+          !studentId || !intent || intent.kind!=='lesson' || intent.studentId!==studentId ||
+          intent.path!==path || location.search || location.hash) return false;
+      clear();
+      return showCleanPath();
+    }
+  });
+  if (document.body?.hasAttribute('data-fluenvia-clean-cabinet')) {
+    document.addEventListener('click', event => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link=event.target.closest?.('a.lesson-card-link');
+      if (!link || !link.getAttribute('href') || (link.target && link.target!=='_self')) return;
+      window.FluenviaCleanLessonRoute.followCabinetClick(cabinetIdentity(),link.getAttribute('href'));
+    });
+    document.addEventListener('gostudy-private-signed-out',()=>window.FluenviaCleanLessonRoute.clearCabinet());
+  }
+  if (document.body?.hasAttribute('data-fluenvia-clean-lesson')) {
+    document.addEventListener('finance-ready', event => {
+      // Private payload loaders finalize separately, after the renderer loads.
+      if (document.body.dataset.lessonSlug && window.GoStudyPrivateAccess) return;
+      const auth=window.GoStudyFinanceAuth;
+      const id=auth?.userId();
+      if (id && auth.classroomStudent===null && window.FinanceLive?.teacher()===false &&
+          event.detail?.student_id===id) window.FluenviaCleanLessonRoute.confirmLesson(id);
+    });
+  }
   if (path === cleanPath || path === cleanPath+'index.html') {
     save({kind:'entry'});
     location.replace('/login.html');

@@ -126,9 +126,10 @@
     try {
       const access = await token();
       let assigned = false;
+      let verifiedAssignment;
       try {
-        const row = await window.FluenviaAssignmentReader.read(path=>request(path,{},access),student,'travel-a2');
-        assigned = row?.lesson_path === travelPlanLesson.lesson;
+        verifiedAssignment = await window.FluenviaAssignmentReader.read(path=>request(path,{},access),student,'travel-a2');
+        assigned = verifiedAssignment?.lesson_path === travelPlanLesson.lesson;
       } catch { /* Use the same authorized room lookup as the teacher view. */ }
       if (!assigned) {
         // Verify only the signed-in student's own existing room. This is the
@@ -151,6 +152,12 @@
           homework:travelPlanLesson.homework,homeworkTitle:travelPlanLesson.homeworkTitle,duration:'15 минут'
         });
         window.FluenviaAssignmentView.apply(patch);
+      }
+      // Don't infer a new permanent route from the fallback room lookup.
+      const verifiedPath=verifiedAssignment?.lesson_path ||
+        (verifiedAssignment===null && !assigned ? window.FluenviaAssignmentView.read().lesson : null);
+      if(verifiedPath && window.FluenviaAssignmentView.read().lesson===verifiedPath && session?.user?.id===student){
+        window.FluenviaCleanLessonRoute?.confirmCabinet(student,verifiedPath,()=>session?.user?.id);
       }
       setLabel(defaultLabel);
       link.removeEventListener('click', guard);
@@ -364,7 +371,12 @@
   // Static cabinet assignment data is independent of the live room path.
   async function refreshCentralCabinet(course,studentId) {
     if(!course||!studentId||!session||!window.FluenviaAssignmentReader)return;
-    try{await window.FluenviaAssignmentReader.refreshFixed(async path=>request(path,{},await token()),studentId,course);}
+    try{
+      const accepted=await window.FluenviaAssignmentReader.refreshFixed(async path=>request(path,{},await token()),studentId,course);
+      if(accepted && session?.user?.id===studentId && !teacherPage && !classroomStudent){
+        window.FluenviaCleanLessonRoute?.confirmCabinet(studentId,window.FluenviaAssignmentView.read().lesson,()=>session?.user?.id);
+      }
+    }
     catch(error){console.warn('Cabinet assignment read:',error.message);}
   }
   const centralCourse=document.body?.dataset.centralAssignmentCourse;
