@@ -105,6 +105,7 @@
       pending=null;
       verified=null;
       disableLinks();
+      window.FluenviaCabinetReadiness?.unavailable(true);
       showStatus('Чтобы открыть назначенный урок, войдите в свой аккаунт.',false,true);
       return;
     }
@@ -126,12 +127,13 @@
         if(show(row?.lesson_path ?? 'sweden-a2-02-michael.html',userId)){
           if(fromRetry && document.activeElement===retry)card.focus();
           showStatus();
+          window.FluenviaCabinetReadiness?.ready();
           loadLive(userId);
         }
       }catch(error){
         if(pending!==current)return;
         if(window.GoStudyFinanceAuth?.userId()!==userId){ pending=null; return refresh(); }
-        if(!hadVerified)disableLinks();
+        if(!hadVerified){disableLinks();window.FluenviaCabinetReadiness?.unavailable(false,()=>refresh());}
         showStatus(hadVerified
           ? 'Не удалось обновить назначение. Показан последний подтверждённый урок.'
           : 'Не удалось проверить назначение урока. Проверьте соединение и попробуйте снова.',true);
