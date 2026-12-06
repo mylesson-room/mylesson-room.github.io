@@ -145,7 +145,7 @@
     },
     missingLocalWords,
     async refreshSharedWords() {
-      if (!courseWordCabinet) return;
+      if (!courseWordCabinet && !document.getElementById("cabinet-settings")) return;
       // A GET already in progress may have started before the teacher saved.
       if (pullInFlight) await pullInFlight;
       await pull(!caughtUp);

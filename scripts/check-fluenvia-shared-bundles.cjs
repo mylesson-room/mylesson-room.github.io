@@ -19,6 +19,13 @@ for(const file of cabinets) {
 }
 const vocabulary='assets/gostudy-v1-vocabulary.js';
 assert.ok(read('assets/gostudy-sync.js').includes(stamp(vocabulary)),'protected vocabulary loader is stale');
+const sync=stamp('assets/gostudy-sync.js');
+for(const file of cabinets){
+  const html=read(file);
+  assert.ok(html.includes(stamp(vocabulary)) ||
+    (html.includes(sync) && /data-unified-(?:b1|course)-cabinet/.test(html)),
+    file+': must use the same student dictionary and practice engine');
+}
 for(const file of shells){
  const html=read(file);
  assert.ok(html.includes(stamp('assets/fluenvia-classroom.css')),file+': stale shared video presentation');

@@ -121,7 +121,7 @@ function readSavedWords() {
   const storageKey = document.body.dataset.vocabularyKey || WORDS_STORAGE_KEY;
   const roomCabinet = document.body.hasAttribute('data-word-actions-room');
   const classroomWords = window.FinanceLive?.connected();
-  if (legacy && classroomWords) {
+  if (legacy && classroomWords && !roomCabinet) {
     const combined = new Map();
     const read = (store,key) => {
       try {
@@ -157,14 +157,10 @@ function readSavedWords() {
       }catch{}
     }
   }
-  // The B1 cabinet uses Michael's vocabulary UI but retains the existing
-  // B1 course RPC for teacher-assigned words instead of finance-room storage.
-  if (document.body.hasAttribute('data-unified-b1-cabinet') || document.body.hasAttribute('data-unified-course-cabinet')) {
-    for (const word of window.GoStudyB1AssignedWords || []) {
-      if (typeof word?.en !== 'string' || !word.en.trim()) continue;
-      const en=word.en.trim(),ru=String(word.ru||'').trim();
-      combined.set(en.toLowerCase(),{en,ru});
-    }
+  for (const word of window.FluenviaCabinetAssignedWords?.words() || []) {
+    if (typeof word?.en !== 'string' || !word.en.trim()) continue;
+    const en=word.en.trim(),ru=String(word.ru||'').trim(),key=en.toLowerCase();
+    if (ru || !combined.has(key)) combined.set(key,{en,ru});
   }
   if (roomCabinet && classroomWords) {
     for (const word of FinanceLive.words()) combined.set(word.en.trim().toLowerCase(),word);
@@ -733,18 +729,45 @@ function openPractice(selection = null) {
   if(wordsDialog.open)wordsDialog.close();
   if(!practiceDialog.open)practiceDialog.showModal();
 }
+// Shared by all cabinet entry points. A course can provide its own legacy
+// read adapter, but every cabinet uses the same list and refresh behavior.
+const isStudentCabinet = Boolean(document.getElementById('cabinet-settings'));
+let pendingCabinetWords;
+function refreshCabinetWords() {
+  if (!isStudentCabinet) return;
+  if (!pendingCabinetWords) {
+    let timeout;
+    const sources = Promise.allSettled([
+      Promise.resolve().then(() => window.FluenviaCabinetAssignedWords?.refresh()),
+      Promise.resolve().then(async () => {
+        if (document.body.dataset.cloudVocabulary === 'sweden-a2')
+          return window.GoStudySwedenCloudWords?.refresh();
+        await window.GoStudyWordActions?.cabinetReady?.();
+        return window.FinanceLive?.refreshSharedWords?.();
+      })
+    ]);
+    pendingCabinetWords = Promise.race([sources, new Promise(resolve => {
+      timeout = setTimeout(resolve, 4500);
+    })]).finally(() => { clearTimeout(timeout); pendingCabinetWords = null; });
+  }
+  return pendingCabinetWords;
+}
 function afterCabinetWordRefresh(action, control) {
-  const refresh = window.FluenviaRefreshCabinetWords;
-  if (!refresh) return action();
+  if (!isStudentCabinet) return action();
   if (control.getAttribute('aria-busy') === 'true') return;
   control.setAttribute('aria-busy','true');
-  Promise.resolve().then(refresh).catch(() => {}).finally(() => {
+  refreshCabinetWords().finally(() => {
     control.removeAttribute('aria-busy');
     // Do not reopen a practice flow if the learner closed its parent dialog.
     if (control.closest('dialog:not([open])')) return;
     action();
   });
 }
+if (isStudentCabinet) {
+  window.addEventListener('focus',refreshCabinetWords);
+  window.addEventListener('pageshow',event=>{if(event.persisted)refreshCabinetWords();});
+}
+
 document.querySelector('#openWords').addEventListener('click',event =>
   afterCabinetWordRefresh(openVocabulary,event.currentTarget));
 
@@ -753,10 +776,10 @@ document.querySelector('#practiceCard').addEventListener('click',event =>
     wordTab = 'learning';
     openVocabulary();
   } : () => openPractice(),event.currentTarget));
-practiceFromWords.addEventListener('click', () => {
+practiceFromWords.addEventListener('click', event => afterCabinetWordRefresh(() => {
   if (choosingPracticeWords) openPractice(selectedPracticeKeys);
-  else choiceDialog.showModal();
-});
+  else if (practiceCandidates().length) choiceDialog.showModal();
+},event.currentTarget));
 choiceDialog.querySelector('[data-practice-all]').addEventListener('click',event =>
   afterCabinetWordRefresh(() => {
     choiceDialog.close();
@@ -897,6 +920,7 @@ document.addEventListener('finance-ready',()=>{
   loadMastery();
 });
 document.addEventListener('finance-word',()=>{updateVocabularyCount();if(wordsDialog.open)openVocabulary();});
+document.addEventListener('fluenvia-cabinet-words-updated',()=>{updateVocabularyCount();if(wordsDialog.open)openVocabulary();});
 document.addEventListener('b1-vocabulary-updated',()=>{updateVocabularyCount();if(wordsDialog.open)openVocabulary();});
 window.addEventListener('storage',event => {if(event.key === WORDS_STORAGE_KEY){updateVocabularyCount();if(wordsDialog.open)openVocabulary();}});
 updateVocabularyCount();

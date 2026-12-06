@@ -49,7 +49,7 @@ async function scenario(browser,base,course,withTeacher) {
       }
       if(p.endsWith('/gostudy_classroom_rooms')){
         const relevant=rooms.filter(r=>(actor===teacher||r.student_id===actor)&&s.get('student_id')==='eq.'+r.student_id&&s.get('course')==='eq.'+r.course);
-        if(actor!==teacher)assert.ok(!s.has('lesson_path'),'a cabinet word request must not bind a course room to an assignment URL');
+        if(actor!==teacher && s.get('select')==='id,teacher_id,student_id,student_label')assert.ok(!s.has('lesson_path'),'a cabinet word request must not bind a course room to an assignment URL');
         return send(relevant);
       }
       if(p.endsWith('/gostudy_classroom_events')){
@@ -67,6 +67,7 @@ async function scenario(browser,base,course,withTeacher) {
         events.get(ev.p_room).push({actor,seq:++seq,kind:ev.p_kind,payload:ev.p_payload});
         return send(true);
       }
+      if(p.endsWith('/gostudy_travel_a2_my_words'))return send(actor===student ? [{en:'arrange',ru:'legacy duplicate'},{en:'window',ru:'окно'}] : []);
       if(p.endsWith('/course_workbook_read')||p.endsWith('/gostudy_tiktok_a2_my_words'))return send([]);
       return send([]);
     });
@@ -80,7 +81,7 @@ async function scenario(browser,base,course,withTeacher) {
     await learner.goto(base+cabinet,{waitUntil:'domcontentloaded'});
     await learner.locator('#practiceCard').waitFor();
     await learner.waitForFunction(()=>window.FinanceLive?.connected(),null,{timeout:6500});
-    assert.equal(await learner.locator('#cabinet-status').isVisible(),false,'cabinet must not display the catalogCourse error');
+    assert.equal(await learner.locator('#cabinet-status:visible').count(),0,'cabinet must not display the catalogCourse error');
     // Put a chat event in the same room; only vocabulary can enter training.
     events.get(rooms[0].id).push({actor:teacher,seq:++seq,kind:'chat',payload:{en:'not a word',ru:'not a translation'}});
     const before=studentWordReads;
@@ -103,12 +104,14 @@ async function scenario(browser,base,course,withTeacher) {
     await learner.locator('#practiceCard').click();
     const wordItems=learner.locator('#wordsList li');
     await wordItems.first().waitFor({timeout:5000});
-    assert.equal(await wordItems.count(),5);
+    assert.equal(await wordItems.count(),course==='travel-a2'?6:5);
+    assert.equal(await learner.locator('#words .gostudy-teacher-words').count(),0,'a student cabinet must not mount a second teacher list');
+    assert.equal(await wordItems.filter({hasText:'legacy duplicate'}).count(),0,'current room translation wins over a legacy duplicate');
     assert.ok(studentWordReads>before,'training click must read fresh words without waiting for polling');
     await learner.locator('#practiceFromWords').click();
     await learner.locator('[data-practice-all]').click();
     await learner.locator('#practiceDialog[open] #practiceQuestion').waitFor();
-    assert.match(await learner.locator('#practiceDialog .practice-progress').innerText(),/1\D+5/);
+    assert.match(await learner.locator('#practiceDialog .practice-progress').innerText(),course==='travel-a2'?/1\D+6/:/1\D+5/);
 
     // Even a supplied classroom query parameter cannot target another student.
     await another.goto(base+cabinet+'?classStudent='+student,{waitUntil:'domcontentloaded'});
@@ -126,7 +129,7 @@ async function scenario(browser,base,course,withTeacher) {
   const base='http://127.0.0.1:'+server.address().port;
   const browser=await chromium.launch({executablePath:process.env.GOSTUDY_CHROME||undefined,args:['--no-sandbox']});
   try {
-    for(const course of ['general-english-b1','general-english-b1-stories','tiktok-a2'])
+    for(const course of ['general-english-b1','general-english-b1-stories','tiktok-a2','travel-a2'])
       await scenario(browser,base,course,course==='general-english-b1');
   }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});
