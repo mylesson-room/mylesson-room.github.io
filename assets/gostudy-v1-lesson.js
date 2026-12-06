@@ -1,7 +1,7 @@
 (() => {
   const lesson = JSON.parse(document.querySelector('#lesson-data').textContent);
   const standaloneHomework = document.body.hasAttribute('data-homework-only')
-    || /(?:^|[-/])homework(?:-[-\w]+)?\.html$/i.test(location.pathname);
+    || /(?:^|[-/])homework(?:-[-\w]+)?\.html$/i.test((document.querySelector('meta[name="fluenvia-document-source"]')?.content || location.pathname));
   function updateHomeworkLayout() {
     document.body.toggleAttribute('data-homework-layout', standaloneHomework || location.hash === '#homework');
   }
@@ -46,7 +46,7 @@
 <div id="finance-toast" hidden role="status"></div><div id="finance-celebrate" hidden aria-hidden="true"><span class="finance-salute left"><i></i><i></i><i></i></span><span class="finance-salute right"><i></i><i></i><i></i></span></div>
 
 `;
-  document.body.insertAdjacentHTML('afterbegin',template.replaceAll('%%CABINET%%',lesson.cabinet));
+  document.body.insertAdjacentHTML('afterbegin',template.replaceAll('%%CABINET%%',window.FluenviaStudentRoutes ? '/cabinet/' : lesson.cabinet));
   // Private loaders already cover fetch and rendering; don't show a second screen.
   if (document.body.hasAttribute('data-finance-live') && !document.querySelector('.lesson-loading-screen')) {
     window.FluenviaLessonLoading?.show(document.querySelector('.classroom-access'));
