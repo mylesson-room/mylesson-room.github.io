@@ -499,3 +499,7 @@ body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-
 @media(min-width:801px){
   body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-homework-layout]) #lessonVideo .fluenvia-class-slot:not([hidden]){flex:1 1 0;height:auto;min-height:0}
 }
+
+/* Shared lessons return to the cabinet for account actions. Keep the private
+   access gate independent and hide only the duplicate lesson-header action. */
+body:is([data-fluenvia-classroom="shared"],[data-fluenvia-classroom="michael"]) header .header-right > #gostudyAccessSignout { display: none !important; }
