@@ -246,13 +246,21 @@
       throw new TypeError('Invalid assignment path');
     return value;
   }
+  function readAssignmentLink(link) {
+    return link?.dataset.assignmentPath || link?.getAttribute('href') || null;
+  }
+  function setAssignmentLink(link,type,value) {
+    const route = window.FluenviaStudentRoutes;
+    if (route?.mode === 'cabinet' && route.phase === 'cabinet' && link.dataset.assignmentPath) route.decorate(type,link,value);
+    else link.setAttribute('href',value);
+  }
   function assignmentSnapshot() {
     const hw = document.querySelector('#assignment');
     return Object.freeze({
-      lesson: assignmentCard.getAttribute('href'),
+      lesson: readAssignmentLink(assignmentCard),
       title: assignmentCard.querySelector('h2').textContent,
       label: assignmentCard.querySelector('.lesson-date')?.textContent || '',
-      homework: hw?.matches('a.homework-link') ? hw.getAttribute('href') : null,
+      homework: hw?.matches('a.homework-link') ? readAssignmentLink(hw) : null,
       homeworkTitle: hw?.matches('a.homework-link') ? hw.querySelector('.homework-subject')?.textContent || '' : ''
     });
   }
@@ -263,7 +271,7 @@
     const changesHomework = Object.hasOwn(patch,'homework');
     const homework = changesHomework && patch.homework != null && patch.homework !== '' ? assignmentPath(patch.homework) : null;
     const before = assignmentSnapshot();
-    if(lesson) assignmentCard.setAttribute('href',lesson);
+    if(lesson) setAssignmentLink(assignmentCard,'lesson',lesson);
     if(typeof patch.title === 'string') assignmentCard.querySelector('h2').textContent = patch.title;
     if(typeof patch.ariaLabel === 'string') assignmentCard.setAttribute('aria-label',patch.ariaLabel);
     else if(typeof patch.title === 'string') assignmentCard.setAttribute('aria-label','Открыть урок: '+patch.title);
@@ -310,7 +318,7 @@
         hw.replaceWith(replacement);
         hw = replacement;
       }
-      if(homework) hw.setAttribute('href',homework);
+      if(homework) setAssignmentLink(hw,'homework',homework);
     }
     if(hw?.matches('a.homework-link') && typeof patch.homeworkTitle === 'string'){
       const subject = hw.querySelector('.homework-subject');
