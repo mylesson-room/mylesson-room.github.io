@@ -2038,13 +2038,14 @@ async function main() {
           const guest = await browser.newPage();
           try {
             await guest.goto(origin+'/student-finance-b1.html');
-            await guest.getByRole('link',{name:'Открыть домашнее задание'}).click();
-            await guest.waitForURL('**/finance-b1-ai-20261118-homework-02.html');
+            const entry=guest.locator('#fluenviaCabinetReadiness');
+            await entry.getByRole('link',{name:'Войти',exact:true}).waitFor();
+            assert.equal(await guest.locator('.lesson-card-link').isVisible(),false,'Guest sees no placeholder lesson');
+            assert.equal(await guest.locator('.homework-link').isVisible(),false,'Guest sees no placeholder homework');
+            await guest.goto(origin+'/finance-b1-ai-20261118-homework-02.html');
             await guest.locator('#gostudyAccessGate').waitFor();
             assert.equal(await guest.locator('#lessonPages').count(),0);
-            await guest.goBack();
-            await guest.getByRole('link',{name:'Открыть урок',exact:true}).click();
-            await guest.waitForURL(url => url.pathname === expected);
+            await guest.goto(origin+expected);
             await guest.locator('#gostudyAccessGate').waitFor();
             assert.equal(await guest.locator('#lessonPages').count(),0);
           } finally {
