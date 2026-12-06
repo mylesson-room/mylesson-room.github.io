@@ -23,9 +23,16 @@ assert.equal(lesson.model.course,'sweden-a2');
 assert.equal(homework.model.course,'sweden-a2');
 assert.equal(lesson.model.preserve,'cloud');
 assert.equal(homework.model.preserve,'cloud');
-assert.equal(lesson.model.steps.length,7);
+assert.equal(lesson.model.steps.length,10);
+const bonus = lesson.model.steps.slice(7);
+assert.deepEqual(bonus.map(step => step.type), ['choice','write','gap']);
+assert.equal(bonus[0].items.length,10);
+assert.equal(bonus[1].source.filter((line,i) => line.startsWith((i+1)+'. ')).length,10);
+assert.equal(bonus[2].items.length,10);
+assert.ok(bonus[2].source.join(' ').trim().split(/\s+/).length >= 450, 'A2 reading should allow at least four minutes');
+assert.ok(bonus[1].teacherNotes.includes('10 is going to take'), 'Teacher answer key must cover all ten items');
 assert.equal(homework.model.steps.length,4);
-assert.equal(lesson.model.steps.reduce((sum,step)=>sum+step.minutes,0),50,'A2 lesson must fit 50 minutes');
+assert.equal(lesson.model.steps.slice(0,7).reduce((sum,step)=>sum+step.minutes,0),50,'Original core must still fit 50 minutes');
 assert.equal(homework.model.steps.reduce((sum,step)=>sum+step.minutes,0),18,'Homework must fit 15–20 min');
 const ids=new Set();
 for(const [kind,{html,model}] of [['lesson',lesson],['homework',homework]]){
@@ -78,4 +85,4 @@ const rubric={
 };
 const average=Object.values(rubric).reduce((a,b)=>a+b,0)/Object.keys(rubric).length;
 assert.ok(average>=9,'DO NOT PUBLISH below 9 / 10');
-console.log('OLGA SWEDEN LESSON3 METHOD AUDIT PASS: '+average.toFixed(2)+'/10; 50 minutes, 6 targets, 7 lesson steps + 18min HW; no duplicate keys; 100% valid answer indices.');
+console.log('OLGA SWEDEN LESSON3 METHOD AUDIT PASS: '+average.toFixed(2)+'/10; 50 minutes, 6 targets, 7 core steps + 3 extension exercises + 18min HW; no duplicate keys; 100% valid answer indices.');
