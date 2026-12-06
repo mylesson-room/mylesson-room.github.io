@@ -66,6 +66,13 @@
       <header class="ai-chat-header">
         <img src="/assets/fluenvia-ai-android-7.webp" alt="" width="40" height="40">
         <h2 id="fluenviaAiHeading">Чат с ИИ</h2>
+        <details class="ai-chat-data"><summary aria-label="О чате и данных" title="О чате и данных"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg></summary>
+          <div class="ai-chat-data-panel">
+          <p>История сохраняется только в этом браузере. Для ответа сообщение и недавняя переписка отправляются в OpenAI. Не отправляй пароли и личные данные.</p>
+          <p>Для проверки доступности чата сервер определяет страну по IP. <a href="https://db-ip.com" rel="noreferrer noopener" target="_blank">Данные IP-геолокации: DB-IP</a>.</p>
+          <button type="button" class="ai-chat-clear">Удалить историю на этом устройстве</button>
+          </div>
+        </details>
         <form method="dialog"><button aria-label="Закрыть" class="ai-chat-close" autofocus>×</button></form>
       </header>
       <div class="ai-chat-scroll">
@@ -74,17 +81,12 @@
       </div>
       <footer class="ai-chat-footer">
         <p role="status" id="fluenviaAiStatus"></p>
-        <form id="fluenviaAiForm">
+        <form id="fluenviaAiForm" novalidate>
           <textarea aria-label="Сообщение" id="fluenviaAiInput" placeholder="Напиши сообщение…" maxlength="800" rows="1" required></textarea>
-          <button class="ai-chat-send" aria-label="Отправить" type="submit">
+          <button class="ai-chat-send" aria-label="Отправить" type="submit" disabled>
             <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>
           </button>
         </form>
-        <details class="ai-chat-data"><summary>О чате и данных</summary>
-          <p>История сохраняется только в этом браузере. Для ответа сообщение и недавняя переписка отправляются в OpenAI. Не отправляй пароли и личные данные.</p>
-          <p>Для проверки доступности чата сервер определяет страну по IP. <a href="https://db-ip.com" rel="noreferrer noopener" target="_blank">Данные IP-геолокации: DB-IP</a>.</p>
-          <button type="button" class="ai-chat-clear">Удалить историю на этом устройстве</button>
-        </details>
       </footer>`;
     document.body.append(box);
     current.dialog = box;
@@ -95,9 +97,19 @@
     const form = box.querySelector('#fluenviaAiForm');
     const input = form.querySelector('textarea');
     const send = form.querySelector('button');
+    const info = box.querySelector('.ai-chat-data');
     const chips = box.querySelector('.ai-chat-chips');
     const clear = box.querySelector('.ai-chat-clear');
+    let checkingRegion = false;
+    const syncSend = () => { send.disabled = checkingRegion || current.regionDenied || current.running || !input.value.trim(); };
+    input.addEventListener('input', syncSend);
+    box.addEventListener('close', () => { info.open = false; });
+    box.addEventListener('click', event => { if (info.open && !info.contains(event.target)) info.open = false; });
+    info.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && info.open) { event.preventDefault(); event.stopPropagation(); info.open = false; info.querySelector('summary').focus(); }
+    });
     function render() {
+      syncSend();
       list.replaceChildren(...[
         ...(!current.messages.length && !current.pending ? [{role: 'assistant', content: greeting}] : []),
         ...current.messages, ...(current.pending ? [current.pending] : [])
@@ -116,6 +128,7 @@
       chip.textContent = label;
       chip.addEventListener('click', () => {
         input.value = value;
+        syncSend();
         current.mode = mode;
         input.focus();
         input.setSelectionRange(value.length, value.length);
@@ -138,16 +151,19 @@
       box.showModal();
       render();
       if (!current.regionDenied) return;
-      send.disabled = true;
+      checkingRegion = true;
+      syncSend();
       current.status.textContent = 'Проверяем доступ…';
       try {
         const result = await request(current, 'GET');
         if (!valid(current)) return;
         current.regionDenied = !(result?.ok && result?.data?.enabled === true);
         current.status.textContent = result?.ok && result?.data?.enabled === true ? '' : labelFor(result?.data?.error);
-        send.disabled = !(result?.ok && result?.data?.enabled === true);
       } catch {
         if (valid(current)) current.status.textContent = labelFor();
+      } finally {
+        checkingRegion = false;
+        if (valid(current)) syncSend();
       }
     };
     form.addEventListener('submit', async ev => {
@@ -162,7 +178,7 @@
       current.pending = user;
       current.running = true;
       input.value = '';
-      send.disabled = clear.disabled = true;
+      clear.disabled = true;
       current.status.textContent = 'Ждём ответ…';
       render();
       let accepted = false;
@@ -185,7 +201,6 @@
           if (!accepted && !input.value) input.value = content;
           current.pending = null;
           current.running = false;
-          send.disabled = Boolean(current.regionDenied);
           clear.disabled = false;
           render();
         }
