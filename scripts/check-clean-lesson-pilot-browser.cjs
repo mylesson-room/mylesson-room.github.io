@@ -123,8 +123,7 @@ const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while
 
  try {
   const clean='/cabinet/lesson/';
-  // The clean entry may replace two documents before history is updated.
-  // Assert the eventual URL, not a load event on an intermediate document.
+  // Legacy bookmark compatibility remains; direct canonical entry loads in place.
   const atClean=page=>waitFor(()=>new URL(page.url()).pathname===clean,'permanent lesson URL');
   const assertLesson=async (page,key=null)=>{
     // The initial redirect document already has the clean URL, but is not a lesson.
@@ -167,7 +166,7 @@ const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while
   assert.equal(new URL(legacy.page.url()).pathname,'/'+OLD,'Old links remain canonical without an entry intent');
   const loggedOut=await context(null);
   await loggedOut.page.goto(base+clean,{waitUntil:'commit'});
-  await loggedOut.page.waitForURL(url=>url.pathname==='/login.html');
+  await loggedOut.page.waitForURL(url=>url.pathname==='/login/');
   await loggedOut.page.locator('#unified-login').waitFor();
   assert.equal(await loggedOut.page.locator('#lessonPages').count(),0);
   const teacher=await context(TEACHER);

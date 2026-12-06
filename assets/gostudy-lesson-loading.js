@@ -2,7 +2,7 @@
 (() => {
   const active = new WeakSet();
   const isHomework = () => document.body.matches('[data-homework-only],[data-homework-layout],[data-vietnam-homework]')
-    || location.hash === '#homework' || /(?:^|[-/])homework(?:-[-\w]+)?\.html$/i.test(location.pathname);
+    || location.hash === '#homework' || /(?:^|[-/])homework(?:-[-\w]+)?\.html$/i.test((document.querySelector('meta[name="fluenvia-document-source"]')?.content || location.pathname));
 
   function show(status) {
     if (!status || isHomework() || status.hidden || active.has(status)) return;

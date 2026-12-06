@@ -9,6 +9,8 @@
   let timeout;
   function unavailable(login = false, retry = null) {
     if (!body.hasAttribute('data-fluenvia-cabinet-wait')) return;
+    if (window.FluenviaStudentRoutes?.phase === 'cabinet')
+      window.FluenviaStudentRoutes.status(login ? 'Нужно снова войти.' : 'Не удалось загрузить назначение.');
     clearTimeout(timeout);
     title.lang = 'ru';
     title.textContent = login ? 'Войдите в Fluenvia' : 'Не удалось загрузить назначение';

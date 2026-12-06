@@ -35,7 +35,7 @@
   function render(){
     let key='';
     try{
-      const url=new URL(card.getAttribute('href')||'',document.baseURI);
+      const url=new URL(card.dataset.assignmentPath||card.getAttribute('href')||'',document.baseURI);
       if(url.origin===location.origin)key=url.pathname.split('/').pop();
     }catch{}
     const cover=Object.hasOwn(covers,key)?covers[key]:null;
@@ -51,5 +51,5 @@
   render();
   // All existing course assignment adapters already update this exact href.
   // Observe only this attribute, rather than introducing another assignment store or network poll.
-  new MutationObserver(render).observe(card,{attributes:true,attributeFilter:['href']});
+  new MutationObserver(render).observe(card,{attributes:true,attributeFilter:['href','data-assignment-path']});
 })();

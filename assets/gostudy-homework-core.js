@@ -112,7 +112,7 @@
     document.head.append(css);
   }
   async function initLesson(config){
-    if(location.pathname.split('/').pop()!==lessonPage || !config?.exerciseManifest)return;
+    if((document.querySelector('meta[name="fluenvia-document-source"]')?.content || location.pathname).split('/').pop()!==lessonPage || !config?.exerciseManifest)return;
     style();
     let ctx;
     try{ctx=await identify();}catch(e){return;}
@@ -121,7 +121,7 @@
       document.body.classList.add('gostudy-homework-student');
       document.querySelector('#next')?.addEventListener('click',event=>{
         if(document.querySelector('.page.active')?.id==='page-6'){
-          event.preventDefault();event.stopImmediatePropagation();location.href=config.cabinet;
+          event.preventDefault();event.stopImmediatePropagation();location.href=window.FluenviaStudentRoutes ? '/cabinet/' : config.cabinet;
         }
       },true);
       return;

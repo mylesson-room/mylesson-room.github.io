@@ -144,6 +144,9 @@ jobs:
           node scripts/check-clean-lesson-pilot-browser.cjs
           GOSTUDY_BROWSER=webkit node scripts/check-clean-lesson-pilot-browser.cjs
           node scripts/check-clean-lesson-universal-browser.cjs
+          CHECK_HOMEWORK=1 node scripts/check-canonical-student-shells-browser.cjs
+          GOSTUDY_BROWSER=webkit CHECK_HOMEWORK=1 node scripts/check-canonical-student-shells-browser.cjs art-b1
+          FLUENVIA_CANONICAL_TEST=1 node scripts/check-fluenvia-teacher-workspace-browser.cjs
       - name: Anastasia lesson assignment, private content and shared classroom
         run: |
           GOSTUDY_CHROME="$(command -v google-chrome)"
@@ -165,7 +168,7 @@ jobs:
         if: github.ref == 'refs/heads/main'
         run: |
           mkdir _site
-          cp -R -- *.html assets cabinet .nojekyll _site/
+          cp -R -- *.html assets cabinet login teacher .nojekyll _site/
           git ls-files -z | python3 -c 'import sys,shutil,pathlib; root=pathlib.Path("_site"); files=sys.stdin.buffer.read().split(b"\0"); [(root/p).parent.mkdir(parents=True,exist_ok=True) or shutil.copy2(p,root/p) for p in map(lambda x:pathlib.Path(x.decode()),filter(None,files)) if p.suffix.lower() in {".mp3",".wav",".ogg",".m4a",".webp",".jpg",".jpeg",".png",".svg",".gif",".woff",".woff2",".mp4",".vtt"} and p.parts[0]!="assets"]'
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'

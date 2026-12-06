@@ -2,6 +2,13 @@
    remain authoritative. Never use the navigation intent to grant access. */
 (() => {
   'use strict';
+  if (window.FluenviaStudentRoutes) {
+    window.FluenviaCleanLessonRoute=Object.freeze({
+      confirmCabinet:(...args)=>window.FluenviaStudentRoutes.confirmCabinet(...args),
+      confirmLesson:()=>false,clearCabinet:()=>{}
+    });
+    return;
+  }
   const cleanPath = '/cabinet/lesson/';
   const cabinetPath = '/student-business-ai-finance.html';
   const pilotLessons = new Set([
