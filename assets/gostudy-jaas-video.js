@@ -323,7 +323,10 @@
   const hasSession = () => Boolean(getAuth()?.userId());
   let callStatus = message.textContent;
   let micWarning = null;
+  let phaseStarted = null;
   const status = (text, warning = null) => {
+    const code = /\((V[1-7])\)$/.exec(text)?.[1];
+    if (code && phaseStarted !== null) window.FluenviaDiagnostics?.report('video', code, meeting ? 0 : Date.now()-phaseStarted);
     micWarning = warning;
     if (!warning) callStatus = text;
     state.textContent = text;
@@ -477,6 +480,7 @@
   async function join() {
     if (busy || api) return;
     busy = true;
+    phaseStarted = Date.now();
     sync();
     status(oneClickPilot ? connectingLabel : 'Проверяем доступ к видеокомнате…');
     try {
@@ -522,6 +526,7 @@
         clearTimeout(timeout);
       }
       if (response.status === 401) throw Error('Сессия GoStudy истекла. Войдите заново. (V1)');
+      if (response.status >= 500) window.FluenviaDiagnostics?.report('video', 'V2', Date.now()-phaseStarted);
       if (!response.ok) throw Error(data.error || 'Нет доступа к видеокомнате.');
       if (!appIdFormat.test(data.appId) || !roomFormat.test(data.room) || typeof data.jwt !== 'string')
         throw Error('Неверный ответ сервиса видео.');

@@ -150,12 +150,17 @@ form?.addEventListener('submit',async event=>{
  const button=form.querySelector('[type=submit]');button.disabled=true;text('Проверяем данные…');
  const password=form.elements.password.value;
  form.elements.password.value='';
+ const start=Date.now();
  try{
   const result=await raw('/auth/v1/token?grant_type=password',{method:'POST',body:{email:form.elements.email.value.trim(),password}});
+  if(result.status>=500)window.FluenviaDiagnostics?.report('login','service',Date.now()-start);
   if(!result.ok||!result.data?.access_token){show(false);text('Неверный email или пароль.');return;}
   remember(result.data,false);
   if(await verify())form.reset();
- }catch(e){text('Не удалось подключиться к системе входа.');}
+ }catch(e){
+  window.FluenviaDiagnostics?.report('login',e?.name==='AbortError'?'timeout':'network',Date.now()-start);
+  text('Не удалось подключиться к системе входа.');
+ }
  finally{button.disabled=false;}
 });
 logout?.addEventListener('click',async()=>{
