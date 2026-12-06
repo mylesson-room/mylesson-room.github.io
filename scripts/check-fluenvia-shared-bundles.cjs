@@ -10,6 +10,11 @@ const cabinets=files.filter(path=>path.startsWith('student-')&&read(path).includ
 assert.ok(cabinets.length>0);
 const shells=new Set([...active,...videoPanelRollout.legacyCurrent,'business-ai-finance-b2-04.html']);
 const video='assets/gostudy-jaas-video.js';
+const composer=['assets/gostudy-classroom-composer.js','assets/gostudy-classroom-composer.css'];
+for(const file of shells) for(const path of composer)
+ assert.equal(read(file).split(stamp(path)).length,2,file+': should have exactly one '+path);
+for(const file of files.filter(file=>file.startsWith('student-')||file.includes('homework'))) for(const path of composer)
+ assert.ok(!read(file).includes(path),file+': classroom composer does not belong in cabinets or homework');
 const current=['assets/fluenvia-ai-pilot.js','assets/fluenvia-ai-pilot.css'];
 for(const file of cabinets) {
  const html=read(file);
