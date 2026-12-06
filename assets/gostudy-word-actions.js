@@ -72,6 +72,13 @@
     row.append(audio(word.en), text, remove(word, status, onRemove));
     return row;
   }
+  async function saveRoomWord(word) {
+    const live = window.FinanceLive;
+    if (!live?.connected()) throw Error('Словарь ещё подключается. Попробуйте снова.');
+    const pending = live.send('word', word, true);
+    if (!pending) throw Error('Словарь ещё подключается. Попробуйте снова.');
+    await pending;
+  }
   let privateCabinetRoom, cabinetReady;
   function connectCabinet(course, lesson) {
     const body = document.body;
@@ -99,9 +106,9 @@
   document.addEventListener('gostudy-private-authorized', () => {
     const body = document.body;
     if (!document.getElementById('cabinet-settings')) return;
-    if (body.hasAttribute('data-ielts-reading')) connectCabinet('ielts-reading','ielts-reading-04.html');
+    if (body.hasAttribute('data-ielts-reading')) connectCabinet('ielts-reading');
   });
   window.GoStudyWordActions = {
-    audio, buildRow, hidden, hide, restore, connectCabinet, cabinetReady: () => cabinetReady, cabinetRoom: () => privateCabinetRoom,
+    audio, buildRow, hidden, hide, restore, saveRoomWord, connectCabinet, cabinetReady: () => cabinetReady, cabinetRoom: () => privateCabinetRoom,
   };
 })();

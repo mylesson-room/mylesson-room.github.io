@@ -140,13 +140,14 @@ function storeWord(en,ru){
   renderWords();document.dispatchEvent(new Event('gostudy-vocabulary-updated'));return true;
  }catch{return false;}
 }
-function addWord(en,ru){
+async function addWord(en,ru){
  const word=window.GoStudyLessonControls.makeWord(en,ru);
  if(!word)return false;
- if(window.FinanceLive?.connected())return FinanceLive.send('word',word);
- if(isStudent())return storeWord(word.en,word.ru);
- const status=$('#finance-activity');if(status)status.textContent='Слово не отправлено. Дождитесь подключения к комнате.';
- return false;
+ await window.GoStudyWordActions.saveRoomWord(word);
+ return true;
+}
+function showWordFailure(error,target){
+ if(target){target.hidden=false;target.textContent='Слово не сохранено. '+error.message;}
 }
 function wordToast(word){
  const toast=$('#finance-toast');if(!toast)return;
@@ -194,7 +195,7 @@ function renderWords(){
    const b=document.createElement('strong');b.textContent=en;const info=document.createElement('p');info.textContent=ru;
    const button=document.createElement('button');button.type='button';
    const added=list.some(w=>normalize(w.en)===normalize(en));
-   button.textContent=added?'✓ Добавлено':'+ В словарь';button.disabled=added||(!isStudent()&&!liveReady);button.onclick=()=>addWord(en,ru);
+   button.textContent=added?'✓ Добавлено':'+ В словарь';button.disabled=added||(!isStudent()&&!liveReady);button.onclick=async()=>{button.disabled=true;try{await addWord(en,ru);}catch(error){showWordFailure(error,$('#ieltsWordError'));button.disabled=false;}};
    div.append(b,info,button);container.append(div);
   }
  }
@@ -254,10 +255,25 @@ function bind(){
  });
  const form=$('#dictionaryAddForm');
  form.hidden=!isStudent();
- form.addEventListener('submit',e=>{
+ const wordError=document.createElement('p');
+ wordError.id='dictionaryWordError';
+ wordError.setAttribute('role','status');
+ wordError.hidden=true;
+ const lessonWordError=wordError.cloneNode();lessonWordError.id='ieltsWordError';
+ form.after(wordError);
+ $('#reading-words')?.before(lessonWordError);
+ form.addEventListener('submit',async e=>{
   e.preventDefault();
-  const word=window.GoStudyLessonControls.makeWord($('#dictionarySource').value,$('#dictionaryTranslation').value);
-  if(word&&addWord(word.en,word.ru)){clearTimeout(translationTimer);translationRequest?.abort();translationSequence++;form.reset();}
+  const submit=form.querySelector('button[type=submit]');
+  if(submit.disabled)return;
+  wordError.hidden=true;
+  submit.disabled=true;
+  try{
+   if(await addWord($('#dictionarySource').value,$('#dictionaryTranslation').value)){
+    clearTimeout(translationTimer);translationRequest?.abort();translationSequence++;form.reset();
+   }
+  }catch(error){showWordFailure(error,wordError);}
+  finally{submit.disabled=false;}
  });
  const controls=window.GoStudyLessonControls;
  controls.bindDivider();

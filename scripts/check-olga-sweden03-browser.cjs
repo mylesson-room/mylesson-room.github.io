@@ -169,11 +169,20 @@ async function pageFor(browser,base,{file,mobile=false,role='student',assigned='
    const item=await pageFor(browser,base,{file:'student-sweden.html',assigned});
    try{
     await item.page.locator('a.lesson-card-link').waitFor({state:'visible',timeout:6000});
+    assert.equal(await item.page.locator('.lesson-card-link > small').textContent(),'Текущий урок');
     const expected=assigned==='sweden-a2-02.html' ? 'sweden-a2-02-michael.html' : assigned;
     await item.page.waitForFunction(path=>document.querySelector('a.lesson-card-link')?.getAttribute('href')===path,expected,{timeout:6000});
     assert.equal(await item.page.locator('a.lesson-card-link').getAttribute('href'),expected);
     assert.equal(await item.page.locator('a.homework-link').getAttribute('href'),expected.replace('.html','-homework.html'));
-    assert.equal(await item.page.locator('a.sweden-legacy-details,details.sweden-legacy-details a').count(),1,'preserved legacy access');
+    const archive=item.page.locator('#student-account-panel .sweden-legacy-details');
+    await archive.waitFor({state:'attached'});
+    assert.equal(await item.page.locator('main .sweden-legacy-details').count(),0,'no archive block in the dashboard');
+    assert.equal(await archive.isVisible(),false,'archive is behind the account menu');
+    await item.page.locator('.student-account-menu__trigger').click();
+    await archive.locator('summary').click();
+    const legacyLink=archive.getByRole('link');
+    await legacyLink.waitFor({state:'visible'});
+    assert.equal(await legacyLink.getAttribute('href'),'sweden-cabinet-legacy.html','preserved legacy access');
     console.log('OLGA CABINET PASS current lesson='+assigned);
    }finally{await item.context.close();}
   }

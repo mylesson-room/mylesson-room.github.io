@@ -3,12 +3,13 @@ const wordsDialog = document.querySelector('#words');
 const wordsList = document.querySelector('#wordsList');
 const practiceDialog = document.querySelector('#practiceDialog');
 let practiceWords = [], practiceDistractors = [], practiceIndex = 0;
-const masteryEnabled = document.body.hasAttribute('data-word-mastery');
+const masteryEnabled = Boolean(document.getElementById('cabinet-settings'));
 const mastery = new Map();
 const masteryKey = word => String(word?.en || '').trim().toLocaleLowerCase('en');
 const isLearned = word => masteryEnabled && (Boolean(word?.learned) || !!mastery.get(masteryKey(word))?.studied_at);
 const activeWords = () => loadSavedWords().filter(word => !isLearned(word));
-const practiceCandidates = () => loadSavedWords().filter(word => String(word.ru || '').trim());
+const wordsForTab = () => loadSavedWords().filter(word => !masteryEnabled || isLearned(word) === (wordTab === 'learned'));
+const practiceCandidates = () => wordsForTab().filter(word => String(word.ru || '').trim());
 let choosingPracticeWords = false;
 const selectedPracticeKeys = new Set();
 const practiceFromWords = document.querySelector('#practiceFromWords');
@@ -60,8 +61,9 @@ function updatePracticeFooter() {
   cancelSelection.hidden = !choosingPracticeWords;
   selectionHint.hidden = !choosingPracticeWords;
 }
+const masteryAuth=()=>[window.GoStudyPrivateAccess,window.GoStudyFinanceAuth].find(auth=>auth?.userId());
 async function masteryRequest(path,options={}) {
-  const auth=window.GoStudyFinanceAuth || window.GoStudyPrivateAccess;
+  const auth=masteryAuth();
   if(!auth?.userId())return null;
   const response=auth===window.GoStudyPrivateAccess ? await auth.request(path,options) : await auth.request(path,options,await auth.token());
   if(!response.ok)throw Error('Не удалось синхронизировать статус слов ('+response.status+').');
@@ -70,7 +72,7 @@ async function masteryRequest(path,options={}) {
 async function loadMastery() {
   if(!masteryEnabled)return;
   try {
-    const auth=window.GoStudyFinanceAuth || window.GoStudyPrivateAccess;
+    const auth=masteryAuth();
     if(!auth?.userId())return;
     const url='/rest/v1/gostudy_finance_word_progress?select=word_key,successful_count,studied_at&student_id=eq.'+encodeURIComponent(auth.userId());
     const records=await masteryRequest(url);
@@ -84,7 +86,7 @@ const solvedThisPractice=new Set();
 async function markLearned(word) {
   if(!masteryEnabled || !word?.en || isLearned(word))return;
   const key=masteryKey(word);
-  const auth=window.GoStudyFinanceAuth || window.GoStudyPrivateAccess;
+  const auth=masteryAuth();
   if(!auth?.userId())return;
   const row={student_id:auth.userId(),word_key:key,successful_count:Math.max(1,(mastery.get(key)?.successful_count||0)+1),studied_at:new Date().toISOString(),updated_at:new Date().toISOString()};
   try {
@@ -172,7 +174,7 @@ function updateVocabularyCount() {
   document.querySelector('#vocabCount').textContent = count ? count + ' ' + (count % 10 === 1 && count % 100 !== 11 ? 'слово' : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? 'слова' : 'слов') + ' сохранено' : 'Добавляйте слова из урока';
 }
 function openVocabulary() {
-  const words = masteryEnabled && !choosingPracticeWords ? loadSavedWords().filter(word=>wordTab==='learned' ? isLearned(word) : !isLearned(word)) : loadSavedWords();
+  const words = wordsForTab();
   wordsDialog.classList.toggle('fluenvia-vocab-selecting', choosingPracticeWords);
   if (masteryEnabled) document.querySelectorAll('[data-word-tab]').forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.wordTab === wordTab));
@@ -718,7 +720,7 @@ function setPracticeMode(mode) {
 function openPractice(selection = null) {
   practiceDistractors = practiceCandidates();
   practiceWords = selection ? practiceDistractors.filter(word => selection.has(masteryKey(word))) : practiceDistractors.slice();
-  if (selection && !practiceWords.length) {
+  if (!practiceWords.length) {
     openVocabulary();
     return;
   }
@@ -739,6 +741,8 @@ function refreshCabinetWords() {
     let timeout;
     const sources = Promise.allSettled([
       Promise.resolve().then(() => window.FluenviaCabinetAssignedWords?.refresh()),
+      Promise.resolve().then(() => window.GoStudyPrivateVocabulary?.refresh()),
+      Promise.resolve().then(loadMastery),
       Promise.resolve().then(async () => {
         if (document.body.dataset.cloudVocabulary === 'sweden-a2')
           return window.GoStudySwedenCloudWords?.refresh();
@@ -914,6 +918,7 @@ practiceEl('#nextWord').addEventListener('click',()=>{
 });
 practiceEl('#restartPractice').addEventListener('click',()=>{resetPracticeScore();practiceIndex=0;drawPractice();});
 window.addEventListener('pageshow',()=>{updateVocabularyCount();loadMastery();});
+document.addEventListener('gostudy-private-authorized',loadMastery);
 document.addEventListener('finance-ready',()=>{
   updateVocabularyCount();
   if(wordsDialog.open)openVocabulary();
@@ -921,6 +926,7 @@ document.addEventListener('finance-ready',()=>{
 });
 document.addEventListener('finance-word',()=>{updateVocabularyCount();if(wordsDialog.open)openVocabulary();});
 document.addEventListener('fluenvia-cabinet-words-updated',()=>{updateVocabularyCount();if(wordsDialog.open)openVocabulary();});
+document.addEventListener('gostudy-vocabulary-sync',()=>{updateVocabularyCount();if(wordsDialog.open)openVocabulary();});
 document.addEventListener('b1-vocabulary-updated',()=>{updateVocabularyCount();if(wordsDialog.open)openVocabulary();});
 window.addEventListener('storage',event => {if(event.key === WORDS_STORAGE_KEY){updateVocabularyCount();if(wordsDialog.open)openVocabulary();}});
 updateVocabularyCount();

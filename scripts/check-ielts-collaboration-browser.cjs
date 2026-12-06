@@ -31,8 +31,14 @@ const wait=async(fn,label)=>{for(let n=0;n<150;n++){if(await fn())return;await n
      if(id===teacher&&teacherPollingUnavailable)return json({message:'Temporary room connection failure'},503);
      return json(events.filter(e=>e.seq>Number((u.searchParams.get('seq')||'gt.0').slice(3))));
     }
+    if(p.endsWith('/gostudy_finance_word_progress')){
+     assert.equal(id,student);
+     assert.equal(u.searchParams.get('student_id'),'eq.'+student);
+     return json([{word_key:'lamps',successful_count:1,studied_at:'2026-01-01T00:00:00Z'}]);
+    }
     if(p.endsWith('/rpc/gostudy_classroom_send')){
      const b=req.postDataJSON();assert.equal(b.p_room,room);
+     if(b.p_kind==='word'&&b.p_payload.en==='rejected-word')return json(false);
      events.push({seq:++seq,actor:id,kind:b.p_kind,payload:b.p_payload});
      if(b.p_kind==='word'){const w=b.p_payload;words.set(w.en.toLowerCase(),{word_key:w.en.toLowerCase(),english:w.en,russian:w.ru});}
      return json(true);
@@ -56,8 +62,18 @@ const wait=async(fn,label)=>{for(let n=0;n<150;n++){if(await fn())return;await n
    await tp.goto(base+'/ielts-reading-04.html?classStudent='+student);await sp.goto(base+'/ielts-reading-04.html');
    for(const p of [tp,sp])await wait(()=>p.locator('#finance-live-status').textContent().then(text=>text==='Онлайн · общая комната'),'room connected');
    await wait(()=>Promise.resolve(events.some(e=>e.actor===student&&e.payload.action==='presence')),'student presence');
+   for(const p of [tp,sp]){
+    assert.equal(await p.locator('.header-right > #gostudyAccessSignout').isVisible(),false,'Remove duplicate exit action from shared lesson header');
+    assert.equal(await p.locator('.lesson-home-link').isVisible(),true,'Keep return to the appropriate cabinet');
+   }
    await sp.locator('#reading-hypothesis').fill('Preserve my existing answer');
    await tp.locator('#openLessonDictionary').click();await tp.locator('#dictionaryAddForm').waitFor();
+   await tp.locator('#dictionarySource').fill('rejected-word');
+   await tp.locator('#dictionaryTranslation').fill('не сохранится');
+   await tp.locator('#dictionaryAddForm button[type=submit]').click();
+   await tp.getByText(/Слово не сохранено/).waitFor();
+   assert.equal(await tp.locator('#dictionarySource').inputValue(),'rejected-word');
+   assert.equal(await tp.locator('#finance-toast').isVisible(),false);
    await tp.locator('#dictionarySource').fill('signal');await tp.locator('#dictionaryTranslation').fill('сигнал');
    await tp.locator('#dictionaryAddForm').locator('button[type=submit]').click();
    await wait(()=>Promise.resolve(words.has('signal')),'teacher cloud word');
@@ -102,7 +118,43 @@ const wait=async(fn,label)=>{for(let n=0;n<150;n++){if(await fn())return;await n
    assert.equal(await tp.locator('#selectionSave').textContent(),'✓');
    await tp.keyboard.press('Escape');
    // A second device has no classroom event history/local vocabulary and must still get cloud words in the cabinet.
-   const fresh=await context(student);try{const fp=await fresh.newPage();await fp.goto(base+'/student-ielts-reading.html');await fp.locator('#practiceCard').click();await fp.locator('#wordsList').getByText('lamps',{exact:true}).waitFor();await fp.locator('#wordsList').getByText('signal',{exact:true}).waitFor();}finally{await fresh.close();}
+   await sp.locator('#openLessonDictionary').click();
+   await sp.locator('#dictionarySource').fill('birdsong');
+   await sp.locator('#dictionaryTranslation').fill('пение птиц');
+   await sp.locator('#dictionaryAddForm button[type=submit]').click();
+   await sp.locator('#myWords').getByText('birdsong',{exact:true}).waitFor();
+   const fresh=await context(student);
+   try{
+    const fp=await fresh.newPage();
+    await fp.goto(base+'/student-ielts-reading.html');
+    await fp.locator('#practiceCard').click();
+    const dict=fp.locator('#wordsList');
+    await dict.getByText('signal',{exact:true}).waitFor();
+    await dict.getByText('birdsong',{exact:true}).waitFor();
+    assert.equal(await dict.getByText('lamps',{exact:true}).count(),0);
+    await fp.locator('[data-word-tab=learned]').click();
+    await dict.getByText('lamps',{exact:true}).waitFor();
+    assert.equal(await dict.locator('li').count(),1);
+    await fp.locator('#practiceFromWords').click();
+    await fp.locator('[data-practice-select]').click();
+    assert.deepEqual(await dict.locator('[data-practice-key]').evaluateAll(items=>items.map(x=>x.dataset.practiceKey)),['lamps']);
+    await dict.locator('[data-practice-key=lamps]').check();
+    await fp.locator('#practiceFromWords').click();
+    await fp.locator('#practiceDialog[open]').waitFor();
+    assert.match(await fp.locator('#practiceProgress').innerText(),/1\D+1/);
+    await fp.keyboard.press('Escape');
+    await fp.locator('#practiceCard').click();
+    await fp.locator('[data-word-tab=learned]').click();
+    await fp.locator('#practiceFromWords').click();
+    await fp.locator('[data-practice-all]').click();
+    await fp.locator('#practiceDialog[open]').waitFor();
+    assert.match(await fp.locator('#practiceProgress').innerText(),/1\D+1/);
+    await fp.keyboard.press('Escape');
+    await fp.locator('#practiceCard').click();
+    await fp.locator('#practiceFromWords').click();
+    await fp.locator('[data-practice-select]').click();
+    assert.deepEqual((await dict.locator('[data-practice-key]').evaluateAll(items=>items.map(x=>x.dataset.practiceKey))).sort(),['birdsong','signal']);
+   }finally{await fresh.close();}
    for(const p of [tp,sp])assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow');
    assert.deepEqual(errors,[]);console.log('DARIA COLLABORATION PASS '+(mobile?'mobile':'desktop')+': teacher manual/selection words, Google exact selection, cloud on new device, toast, presence/move and preserved learner answers');
   }finally{await tc.close();await sc.close();}

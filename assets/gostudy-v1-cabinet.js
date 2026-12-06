@@ -26,7 +26,7 @@
 <div class="hello"><h1 lang="en">Hi!</h1></div>
 <div class="cards">
 %%HOMEWORK_CARD%%
-<a class="card lesson-card lesson-card-link" %%LESSON_ATTR%% aria-label="%%LESSON_LABEL%%"><small>Текущий урок · %%COURSE%%</small><h2>%%TITLE%%</h2><span class="lesson-date">%%LESSON_NOTE%%</span><span class="tile-arrow" aria-hidden="true">›</span></a>
+<a class="card lesson-card lesson-card-link" %%LESSON_ATTR%% aria-label="%%LESSON_LABEL%%"><small>Текущий урок</small><h2>%%TITLE%%</h2><span class="lesson-date">%%LESSON_NOTE%%</span><span class="tile-arrow" aria-hidden="true">›</span></a>
 </div>
 
 <section class="vocabulary-home" aria-label="Тренировки и искусственный интеллект">
@@ -89,7 +89,7 @@
     ? '<a id="assignment" class="card homework homework-link" '+(waitForAssignment ? pendingLink : 'href="'+escape(settings.homework)+'"')+' aria-label="Открыть домашнее задание"><h2>Домашнее задание</h2><p class="homework-subject">'+escape(waitForAssignment ? 'Проверяем назначение…' : settings.homeworkTitle || settings.title)+'</p>'+(settings.duration?'<small>'+escape(settings.duration)+'</small>':'')+'<span class="tile-arrow" aria-hidden="true">›</span></a>'
     : '<div id="assignment" class="card homework homework--unavailable" aria-disabled="true" role="group" aria-label="Домашнее задание пока не назначено"><h2>Домашнее задание</h2><p class="homework-subject">Пока не назначено</p><span class="homework-hint">Преподаватель ещё не опубликовал задание</span></div>';
   const values = {
-    LESSON_LABEL:escape(settings.lessonLabel || "Открыть урок "+settings.course), CABINET:escape(settings.cabinet), COURSE:escape(settings.course), TITLE:escape(waitForAssignment ? 'Проверяем назначение…' : settings.title),
+    LESSON_LABEL:escape(settings.lessonLabel || "Открыть урок "+settings.course), CABINET:escape(settings.cabinet), TITLE:escape(waitForAssignment ? 'Проверяем назначение…' : settings.title),
     HOMEWORK_CARD:homeworkCard, LESSON_ATTR:waitForAssignment ? pendingLink : 'href="'+escape(settings.lesson)+'"', STUDENT:escape(settings.student || 'Ученик'),
     LESSON_NOTE:escape(waitForAssignment ? '' : settings.schedule || 'Открыть урок'),
     IMPORT_WORDS:settings.importWords ? '<button type="button" id="importFinanceWords" class="secondary" hidden>Перенести старые слова из этого браузера</button><p id="financeImportStatus" role="status"></p>' : '',
@@ -140,7 +140,7 @@
 
     const style = document.createElement('link');
     style.rel = 'stylesheet';
-    style.href = 'assets/fluenvia-student-account.css?v=lesson-balance-1';
+    style.href = 'assets/fluenvia-student-account.css?v=cabinet-archive-menu-1';
     document.head.append(style);
     const setOpen = (open, restoreFocus = false) => {
       panel.hidden = !open;
@@ -163,20 +163,18 @@
     });
   }
   mountStudentProfile();
-  if(document.body.hasAttribute('data-word-mastery') || document.body.hasAttribute('data-fluenvia-speech-practice')){
-    const navWords=document.querySelector('#openWords');
-    if(navWords)navWords.textContent='Словарь и тренировка слов';
-    const title=document.querySelector('.vocab-feature--practice .vocab-feature__copy strong');
-    if(title)title.textContent='Словарь и тренировка слов';
-    const dialogTitle=document.getElementById('wordsTitle');
-    if(dialogTitle)dialogTitle.textContent='Словарь и тренировка слов';
-    const start=document.getElementById('practiceFromWords');
-    if(start)start.textContent='Тренировать';
-    const card=document.querySelector('#practiceCard');
-    if(card){
-      card.setAttribute('aria-label','Словарь и тренировка слов — открыть список слов');
-      card.setAttribute('aria-controls','words');
-    }
+  const navWords=document.querySelector('#openWords');
+  if(navWords)navWords.textContent='Словарь и тренировка слов';
+  const title=document.querySelector('.vocab-feature--practice .vocab-feature__copy strong');
+  if(title)title.textContent='Словарь и тренировка слов';
+  const dialogTitle=document.getElementById('wordsTitle');
+  if(dialogTitle)dialogTitle.textContent='Словарь и тренировка слов';
+  const start=document.getElementById('practiceFromWords');
+  if(start)start.textContent='Тренировать';
+  const card=document.querySelector('#practiceCard');
+  if(card){
+    card.setAttribute('aria-label','Словарь и тренировка слов — открыть список слов');
+    card.setAttribute('aria-controls','words');
   }
 
   // Presentation opt-in only: retain the shared nodes, assignment selectors and listeners.
@@ -222,7 +220,6 @@
     main.append(layout);
     layout.append(document.querySelector('.cards'),document.querySelector('.vocabulary-home'));
     const lessonCard = document.querySelector('.lesson-card-link');
-    if (settings.cabinet === 'student-business-ai-finance.html') lessonCard.querySelector(':scope > small').textContent = 'Текущий урок';
     lessonCard.querySelector('.tile-arrow').remove();
     lessonCard.insertAdjacentHTML('beforeend','<span class="michael-enter">'+camera+'Войти в класс</span>');
     const homework = document.querySelector('#assignment');

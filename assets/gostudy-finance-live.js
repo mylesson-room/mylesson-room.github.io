@@ -9,8 +9,9 @@
   const sharedTeachers = privateRoom && ['english-placement', 'vietnam-a2', 'vietnam-a2-homework'].includes(course);
   const user = auth.userId();
   const selectedStudent = auth.classroomStudent;
-  const courseWordCabinet = Boolean(course && !privateRoom && !selectedStudent &&
-    document.body.hasAttribute('data-word-actions-course-room'));
+  const courseWordCabinet = Boolean(course && !selectedStudent &&
+    (document.body.hasAttribute('data-word-actions-course-room') ||
+      (privateRoom && !lesson && document.body.hasAttribute('data-word-actions-room'))));
   const classroomQuery = course && new URLSearchParams({
     select:"id,teacher_id,student_id,student_label",
     course:"eq."+course,

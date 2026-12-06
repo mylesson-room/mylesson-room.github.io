@@ -880,7 +880,9 @@ async function checkDariaPrivateRoom(browser,origin) {
     }
     if(path.endsWith('/gostudy_classroom_rooms')&&url.searchParams.get('course')==='eq.ielts-reading'){
       assert.equal(url.searchParams.get('student_id'),'eq.'+studentId);
-      assert.equal(url.searchParams.get('lesson_path'),'eq.ielts-reading-04.html');
+      if(req.frame().url().includes('student-ielts-reading.html') && url.searchParams.get('select')==='id,teacher_id,student_id,student_label')
+        assert.equal(url.searchParams.has('lesson_path'),false,'cabinet reads the course room independently of current lesson');
+      else assert.equal(url.searchParams.get('lesson_path'),'eq.ielts-reading-04.html');
       return respond(200,role==='outsider'?[]:[{id:roomId,student_id:studentId,teacher_id:teacherId}]);
     }
     if(path.endsWith('/gostudy_classroom_events')){
@@ -1044,9 +1046,15 @@ async function checkDariaPrivateRoom(browser,origin) {
     assert.equal(await page.locator('#reading-answer-1').inputValue(),'A','Saved answer was not restored');
     await openChat(page);
     await page.locator('#finance-messages').getByText('Ответ преподавателя',{exact:true}).waitFor();
-    await page.locator('#gostudyAccessSignout').click();
+    assert.equal(await page.locator('#gostudyAccessSignout').isVisible(),false,'Shared IELTS header has no duplicate exit');
+    await page.locator('.lesson-home-link').click();
+    await page.waitForURL('**/student-ielts-reading.html');
+    await page.locator('.student-account-menu__trigger').click();
+    await page.locator('#student-account-panel').getByRole('button',{name:'Выйти',exact:true}).click();
+    await page.waitForURL('**/login.html?entry=student-signout');
+    await page.goto(origin+'/ielts-reading-04.html');
     await page.locator('#gostudyAccessGate:visible').waitFor();
-    assert.equal(await page.locator('#finance-messages').count(),0,'Signing out should remove chat history from the page');
+    assert.equal(await page.locator('#finance-messages').count(),0,'Signing out removes access to chat history');
 
     const unrelated=await outsider.newPage();
     await unrelated.goto(origin+'/ielts-reading-04.html');
@@ -1140,6 +1148,10 @@ async function checkStudentWithoutCourse(browser, origin) {
     if (path.endsWith('/gostudy_students_without_course')) {
       assert.ok(isTeacher);
       return route.fulfill({json:student ? [{id:student.id,email:student.email}] : []});
+    }
+    if (path.endsWith('/gostudy_teacher_student_emails')) {
+      assert.ok(isTeacher);
+      return route.fulfill({json:assignedCourse ? [{id:student.id,email:student.email}] : []});
     }
     if (path.endsWith('/gostudy_travel_a2_teacher_view')) {
       const enrolled = [{id:'33333333-3333-4333-8333-333333333333',label:'Existing student'}];
@@ -1590,6 +1602,9 @@ async function main() {
                 steps:[{id:'test-choice',title:data.p_homework ? 'Homework' : 'What happened?',instruction:'Choose a reply.',type:'choice',items:[['What did they do?',['Changed dinner plans','Went home alone'],0]]}],
               }});
             }
+            if (action === 'gostudy_teacher_student_emails' && role==='teacher' && course==='general_english_b1_stories') {
+              return route.fulfill({json:[{id:studentId,email:'current-login@example.invalid'}]});
+            }
             const rows = url.endsWith('gostudy_' + course + '_teacher_view')
               ? [{ id: studentId, label: course==='general_english_b1_stories'?'Жанна':'Test student', ...(course==='general_english_b1_stories'?{email:'old-label@example.invalid'}:{}), words: [], assigned, progress: [...progress.values()].map(row => ({key:row.lesson_key, answers:row.state.answers})) }]
               : url.endsWith('gostudy_my_destinations')
@@ -1612,7 +1627,9 @@ async function main() {
           const row=tp.locator('.teacher-student-row').filter({hasText:'Жанна'});
           await row.locator('strong').getByText('Жанна',{exact:true}).waitFor();
           assert.equal(await row.locator('.teacher-avatar').textContent(),'Ж');
-          await tp.locator('#teacher-student-search').fill('old-label@example.invalid');
+          await row.getByText('current-login@example.invalid',{exact:true}).waitFor();
+          assert.equal(await row.getByText('old-label@example.invalid',{exact:true}).count(),0);
+          await tp.locator('#teacher-student-search').fill('current-login@example.invalid');
           await row.waitFor();
           await tp.locator('#teacher-student-search').fill('');
           await sp.getByRole('heading',{name:'Hi, Zhanna!',exact:true}).waitFor();

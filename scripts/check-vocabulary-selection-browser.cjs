@@ -14,6 +14,8 @@ const vocabulary = [
   { en: 'pursue', ru: 'преследовать' },
   { en: 'thorough', ru: 'тщательный' },
   { en: 'early warning sign', ru: 'ранний признак проблемы' },
+  { en: 'drawback', ru: 'недостаток' },
+  { en: 'resilient', ru: 'устойчивый' },
   { en: 'without translation', ru: '' },
 ];
 const server = http.createServer((req, res) => {
@@ -44,7 +46,7 @@ const server = http.createServer((req, res) => {
       const context = await browser.newContext(!testCase.mobile && testCase.mastery ? { viewport: { width: 1440, height: 960 } } :
         { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion:'reduce' });
       const masteryWrites = [];
-      const existingMastery = testCase.mastery ? [{ word_key: 'care', studied_at: '2026-01-01T00:00:00Z' }] : [];
+      const existingMastery = [{ word_key: 'care', studied_at: '2026-01-01T00:00:00Z' }];
       await context.addInitScript(({ key, words, id, localSpeech }) => {
         const auth = { access_token: id, refresh_token: 'synthetic', expires_at: Date.now() + 3600000, user: { id, email: 'vocabulary@example.test' } };
         localStorage.setItem('gostudy-student-session-v1', JSON.stringify(auth));
@@ -105,7 +107,7 @@ const server = http.createServer((req, res) => {
       await page.goto(base + testCase.entry + (testCase.paused ? '' : '?qa-live-speaking=1'));
       await page.locator('#practiceCard').click();
       assert.equal(await page.locator('.top .nav').isVisible(),false);
-      if (testCase.mastery) await page.waitForFunction(() => document.querySelector('#wordsTotal').textContent.endsWith('Изучено: 1'));
+      await page.waitForFunction(() => document.querySelector('#wordsTotal').textContent.endsWith('Изучено: 1'));
       const start = page.locator('#practiceFromWords');
       const prompt = page.locator('#fluenvia-vocab-choice');
       const practice = page.locator('#practiceDialog');
@@ -132,7 +134,7 @@ const server = http.createServer((req, res) => {
       const withoutTranslation = page.getByRole('checkbox', { name: /without translation/ });
       await withoutTranslation.waitFor();
       assert.ok(await withoutTranslation.isDisabled());
-      assert.ok(await page.getByRole('checkbox', { name: /care/ }).isEnabled(), 'previously studied words are selectable');
+      assert.equal(await page.getByRole('checkbox', { name: /care/ }).count(),0,'Learned words are not selectable in the Learning tab');
       assert.ok(await start.isDisabled(), 'cannot start without a selection');
       assert.equal(await start.innerText(), 'Продолжить');
       await page.getByRole('checkbox', { name: /pursue/ }).check();
@@ -194,7 +196,9 @@ const server = http.createServer((req, res) => {
       await page.getByRole('button', { name: 'Выбрать перевод' }).click();
       assert.equal(await page.locator('#practiceOptions button').count(), 4, 'single selected word still has distractors');
       const correctAnswer = page.getByRole('button', { name: 'преследовать', exact: true });
-      const wrongAnswer = page.getByRole('button', { name: 'забота', exact: true });
+      assert.equal(await page.getByRole('button', { name: 'забота', exact: true }).count(),0,'choices stay within current tab');
+      const wrongText=await page.locator('#practiceOptions button').filter({hasNotText:'преследовать'}).first().innerText();
+      const wrongAnswer = page.getByRole('button', { name: wrongText, exact: true });
       {
         const audio = practice.locator('#speakWord');
         assert.equal(await audio.innerText(), '');
@@ -283,11 +287,11 @@ const server = http.createServer((req, res) => {
         assert.equal(await practice.locator('#practiceResultScore').innerText(),'1 из 1','listen correct answer advances on the existing delay');
         assert.equal(await practice.locator('#restartPractice').isVisible(), true);
       }
-      if (testCase.mastery) {
-        await page.waitForFunction(() => document.querySelector('#vocabCount').textContent.includes('3 слова'));
+      {
+        await page.waitForFunction(() => document.querySelector('#vocabCount').textContent.includes('5 слов'));
         assert.equal(masteryWrites.length, 1);
         assert.equal(masteryWrites[0].word_key, 'pursue');
-      } else assert.deepEqual(masteryWrites, []);
+      }
       {
         await practice.getByRole('button', { name: 'Выбрать перевод' }).click();
         await correctAnswer.click();

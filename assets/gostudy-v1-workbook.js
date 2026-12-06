@@ -248,9 +248,7 @@ async function saveVocabulary(word){
  // Both roles in a live classroom write to the same server-backed dictionary
  // that the cabinet reads. A queued send is not a confirmed save.
  if(window.FinanceLive?.connected()){
-   const saved=window.FinanceLive.send('word',word,true);
-   if(!saved)throw Error('Словарь ещё подключается. Попробуйте снова.');
-   await saved;
+   await window.GoStudyWordActions.saveRoomWord(word);
    try {
      window.GoStudyWordActions?.restore(word,WORDS_KEY,stores);
      if(config.course === 'general-english-b1-stories' && !student) keepStoriesLegacyCopy(word);

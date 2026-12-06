@@ -908,7 +908,7 @@
           ? token().then(access => request('/rest/v1/rpc/gostudy_tiktok_a2_my_words',
               {method:'POST',body:{}},access)).then(result => result.ok ? result.data : null)
           : window.GoStudyWorkbookWords?.read());
-        await loadScript('assets/gostudy-v1-vocabulary.js?v=be2b8bb1677b');
+        await loadScript('assets/gostudy-v1-vocabulary.js?v=7d13cd45adbd');
         // Progress sync may finish after the initial cabinet render.
         setTimeout(()=>window.dispatchEvent(new Event('pageshow')),1200);
         finishEntryScreen();
@@ -1641,6 +1641,7 @@
           addStudentStatus.textContent = course
             ? 'Курс назначен. Ученику можно отправить общую ссылку на вход.'
             : 'Личный кабинет создан. Ученику можно отправить общую ссылку на вход.';
+          loginsCheckedAt = 0;
           refresh();
         } catch(error) {
           addStudentStatus.textContent = error.message;
@@ -1651,6 +1652,7 @@
     let centralAssignments = new Map();
     let students = [];
     let studentEmails = new Map();
+    let loginsCheckedAt = 0;
     let signature = '';
     let busy = false;
     let pollTimer;
@@ -1765,6 +1767,13 @@
       return assigned ? {...catalog,lessons:[...catalog.lessons,assigned]} : catalog;
     }
 
+    function rosterStudentLabel(student) {
+      const storedName = typeof student.label === 'string' ? student.label.trim() : '';
+      const email = typeof student.email === 'string' ? student.email.trim() : '';
+      return storedName && storedName.toLowerCase() !== email.toLowerCase() &&
+        !/^[^\s@]+@[^\s@]+$/.test(storedName) ? storedName : 'Ученик';
+    }
+
     function renderStudentList() {
       if (!studentList) return;
       const query = studentSearch.value.trim().toLowerCase();
@@ -1773,8 +1782,7 @@
       if (count) count.textContent = 'Количество учеников '+new Set(students.map(student=>student.id)).size;
       for (const student of students) {
         const email = typeof student.email === 'string' ? student.email.trim() : '';
-        const storedName = typeof student.label === 'string' ? student.label.trim() : '';
-        const label = storedName && storedName.toLowerCase() !== email.toLowerCase() ? storedName : 'Ученик';
+        const label = rosterStudentLabel(student);
         const catalog = activeCatalog(student);
         const course = catalog?.name || 'Без курса';
         if (!(label+' '+email+' '+course).toLowerCase().includes(query)) continue;
@@ -1837,8 +1845,8 @@
     function renderStudent() {
       renderStudentList();
       const student = students.find(row => row.selection === studentPicker.value);
-      document.getElementById('teacher-profile-name').textContent = student?.label || 'Карточка ученика';
-      mobilePicker.firstElementChild.textContent = student?.label || 'Выбрать ученика';
+      document.getElementById('teacher-profile-name').textContent = student ? rosterStudentLabel(student) : 'Карточка ученика';
+      mobilePicker.firstElementChild.textContent = student ? rosterStudentLabel(student) : 'Выбрать ученика';
       profileContent.hidden = !student;
       profileEmpty.hidden = !!student;
       wordForm.hidden = !student || student.course === withoutCourse || student.course === financeCourse || student.course === generalB2 || student.course === placement || ['travel_b2','art_b1','ielts_reading','sweden_a2','country_house','business_ai','general_english_b1','general_english_b1_stories','sports_b2','engineering_c1'].includes(student.course);
@@ -1946,10 +1954,18 @@
         const assignedOnly = !canProvision && destinations.some(row => row.course === 'teacher-assigned');
         if (addStudent) addStudent.hidden = !canProvision;
         const lookup = async () => {
-          if (studentEmails.size && students.every(student => student.course === financeCourse || student.course === placement || studentEmails.has(student.id))) return;
+          if (!canProvision) {
+            studentEmails.clear();
+            loginsCheckedAt = 0;
+            return;
+          }
+          // Refresh real Auth logins independently from lesson/answer polling.
+          if (Date.now() - loginsCheckedAt < 30_000) return;
+          studentEmails.clear();
           const response = await request('/rest/v1/rpc/gostudy_teacher_student_emails',{method:'POST',body:{}},access);
           if (!response.ok || !Array.isArray(response.data)) throw new Error('Не удалось загрузить почту учеников.');
           studentEmails = new Map(response.data.map(row => [row.id,row.email]));
+          loginsCheckedAt = Date.now();
         };
         const lookupWithoutCourse = async () => {
           const response = await request('/rest/v1/rpc/gostudy_students_without_course',{method:'POST',body:{}},access);
@@ -1979,7 +1995,7 @@
           }
           centralAssignments=next;
         };
-        const lookups = assignedOnly ? [] : [lookup(),lookupWithoutCourse(),readCentralAssignments()];
+        const lookups = [lookup(),...(canProvision ? [lookupWithoutCourse(),readCentralAssignments()] : [])];
         const results = await Promise.allSettled([...lookups,...Array.from(availableCourses, async ([course,label]) => {
           if (course === financeCourse) {
             const response = await request('/rest/v1/gostudy_finance_room?select=student_id&teacher_id=eq.' + encodeURIComponent(session.user.id), {}, access);
@@ -2028,9 +2044,9 @@
             } : undefined,
           })));
         })]);
-        const roster = Array.from(courses.keys()).flatMap(course => (rosterByCourse.get(course) || []).map(row => ({...row,email:row.email || studentEmails.get(row.id),centralAssignment:centralAssignments.get(row.selection)})));
+        const roster = Array.from(courses.keys()).flatMap(course => (rosterByCourse.get(course) || []).map(row => ({...row,email:canProvision ? studentEmails.get(row.id) : undefined,centralAssignment:centralAssignments.get(row.selection)})));
         const assigned = new Set(roster.map(student=>student.id));
-        roster.push(...(rosterByCourse.get(withoutCourse) || []).filter(student=>!assigned.has(student.id)));
+        if (canProvision) roster.push(...(rosterByCourse.get(withoutCourse) || []).filter(student=>!assigned.has(student.id)));
         const next = JSON.stringify(roster);
         if (signature !== next) {
           const selected = studentPicker.value || new URLSearchParams(location.search).get('selected');
@@ -2039,7 +2055,7 @@
           studentPicker.replaceChildren(...students.map(student => {
             const option = document.createElement('option');
             option.value = student.selection;
-            option.textContent = (student.label || student.email || 'Ученик')+' · '+(courses.get(student.course) || 'Без курса');
+            option.textContent = rosterStudentLabel(student)+' · '+(courses.get(student.course) || 'Без курса');
             return option;
           }));
           if (students.some(student => student.selection === selected)) studentPicker.value = selected;
