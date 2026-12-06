@@ -9,7 +9,8 @@ const {chromium} = require('playwright');
 const root = path.resolve(__dirname, '..');
 const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css'};
 const server = http.createServer((req,res) => {
-  const file = path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
+  const pathname = new URL(req.url,'http://localhost').pathname;
+  const file = path.resolve(root,'.'+pathname+(pathname.endsWith('/')?'index.html':''));
   if (!file.startsWith(root+path.sep)) return res.writeHead(403).end();
   try {
     const body = fs.readFileSync(file);
@@ -76,7 +77,8 @@ const server = http.createServer((req,res) => {
             return route.fulfill({status:200,headers,json});
           });
 
-          await page.goto(base+'/gostudy-teacher.html');
+          const target = process.env.FLUENVIA_CANONICAL_TEST === '1' ? '/teacher/students/' : '/gostudy-teacher.html';
+          await page.goto(base+target);
           await page.locator('#teacher-email').fill('teacher@example.test');
           await page.locator('#teacher-password').fill('fictional-password');
           await page.locator('#teacher-login button').click();
@@ -128,6 +130,7 @@ const server = http.createServer((req,res) => {
           assert.equal(await page.locator('#teacher-homework-panel').isVisible(),true);
           await page.locator('#teacher-words-tab').click();
           assert.equal(await page.locator('#teacher-words-panel').isVisible(),true);
+          assert.equal(new URL(page.url()).pathname,target,'teacher route remains stable after sign-in');
           assert.deepEqual(errors,[]);
           console.log('PASS '+(assigned?'assigned teacher':'primary teacher')+' at '+width+'px');
         }finally{await ctx.close();}
