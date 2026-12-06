@@ -52,13 +52,14 @@ console.log('Positive Thinking A2+: 50 min, 7 steps, 29 checkable items, video, 
 
 // Test the cabinet's signed-in assignment selection with synthetic outcomes.
 const vm=require('node:vm');
+const assignmentReader=fs.readFileSync('assets/gostudy-assignment-reader.js','utf8');
 const mount=sync.slice(sync.indexOf('  async function mountAssignedTravelPlan()'),sync.indexOf('  function classroomLink('));
 assert.ok(mount.includes('mountAssignedTravelPlan'));
 const student='fixture-student';
 const travelPlanLesson={title:'A Change of Plan',lesson:'travel-a2-change-of-plan.html',homework:'travel-a2-change-of-plan-homework.html',homeworkTitle:'A Rainy Sunday'};
-async function route({rpc,room,homework=true}) {
+async function route({rpc,room,centralRows=[],homework=true}) {
  const handlers=new Map(),attrs=new Map(),label={nodeType:3,textContent:'Войти в класс'};
- let patch, reloads=0, roomReads=0, pendingClick=false;
+ let patch, reloads=0, roomReads=0, centralReads=0, pendingClick=false;
  const link={
   querySelector:()=>({lastChild:label}),
   addEventListener:(name,fn)=>handlers.set(name,fn),
@@ -68,27 +69,45 @@ async function route({rpc,room,homework=true}) {
  };
  const context=vm.createContext({URLSearchParams,travelPlanLesson,session:{user:{id:student}},token:async()=>'mock',
   location:{reload:()=>reloads++},
-  document:{querySelector:selector=>selector==='.lesson-card-link'?link:homework?{}:null},
-  window:{FluenviaAssignmentReader:{read:async()=>{if(rpc==='unavailable')throw Error('offline');return rpc;}},
-   FluenviaAssignmentView:{apply:value=>{patch=value;}}},
+  document:{body:{dataset:{}},querySelector:selector=>selector==='.lesson-card-link'?link:homework?{}:null},
+  window:{FluenviaAssignmentView:{apply:value=>{patch=value;},read:()=>patch||{lesson:'positive-thinking-a2.html'}}},
   request:async(path,options,token)=>{
-   roomReads++;assert.match(path,/student_id=eq.fixture-student/);assert.equal(token,'mock');return room;
+   assert.equal(token,'mock');
+   if(path.includes('gostudy_current_cabinet_assignments?')){
+    assert.equal(roomReads,1,'Verify room membership before reading the current assignment');
+    centralReads++;
+    return {ok:true,data:centralRows};
+   }
+   if(path.includes('gostudy_assignment_overrides?')){
+    return rpc==='unavailable'?{ok:false}:{ok:true,data:rpc?[{...rpc,course:'travel-a2',source:'travel_plan_room'}]:[]};
+   }
+   roomReads++;assert.match(path,/student_id=eq.fixture-student/);return room;
   }
  });
+ vm.runInContext(assignmentReader,context);
  const work=vm.runInContext(mount+'\nmountAssignedTravelPlan()',context);
  handlers.get('click')?.({preventDefault:()=>{pendingClick=true;}});
  assert.equal(pendingClick,true,'Lesson must not open before assignment resolves');
  await work;
  assert.ok(!attrs.has('aria-busy'));
  handlers.get('click')?.({preventDefault:()=>{}});
- return {patch,roomReads,reloads,label:label.textContent};
+ return {patch,roomReads,centralReads,reloads,label:label.textContent};
 }
 (async()=>{
  const confirmed={student_id:student,lesson_path:travelPlanLesson.lesson};
  const own=await route({rpc:confirmed,room:{ok:true,data:[]},homework:false});
  assert.equal(own.patch.lesson,travelPlanLesson.lesson);
  assert.ok(!Object.hasOwn(own.patch,'homework'),'Do not replace independently assigned homework');
- assert.equal(own.roomReads,0);
+ assert.equal(own.roomReads,1);
+ assert.equal(own.centralReads,0);
+ const fixed={...confirmed,course:'travel-a2',source:'cabinet_assignment',lesson_path:'travel-a2-the-photo-in-the-book.html',
+  title:'The Photo in the Book',homework_path:travelPlanLesson.homework,homework_title:travelPlanLesson.homeworkTitle};
+ const current=await route({rpc:confirmed,room:{ok:true,data:[confirmed]},centralRows:[
+  {...confirmed,course:'travel-a2',source:'travel_plan_room'},fixed
+ ]});
+ assert.equal(current.patch.lesson,fixed.lesson_path);
+ assert.equal(current.patch.homework,travelPlanLesson.homework);
+ assert.equal(current.centralReads,1);
  const fallback=await route({rpc:'unavailable',room:{ok:true,data:[confirmed]}});
  assert.equal(fallback.patch.homework,travelPlanLesson.homework);
  assert.equal(fallback.label,'Войти в класс');
