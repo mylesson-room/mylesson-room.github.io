@@ -52,3 +52,7 @@
   border-bottom:1px solid #eeedf2;color:#202d46;font-size:14px;font-weight:750;
 }
 .student-account-menu__lessons svg { flex:none;color:#536582; }
+
+.student-account-menu .sweden-legacy-details { padding: 1px 12px; font-size: 13px; }
+.student-account-menu .sweden-legacy-details > summary { min-height: 44px; align-content: center; cursor: pointer; font-weight: 700; }
+.student-account-menu .sweden-legacy-details a { display: block; padding-block: 6px; }
