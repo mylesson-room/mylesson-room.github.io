@@ -874,7 +874,9 @@ async function checkDariaPrivateRoom(browser,origin) {
     }
     if(path.endsWith('/gostudy_classroom_rooms')&&url.searchParams.get('course')==='eq.ielts-reading'){
       assert.equal(url.searchParams.get('student_id'),'eq.'+studentId);
-      assert.equal(url.searchParams.get('lesson_path'),'eq.ielts-reading-04.html');
+      if(req.frame().url().includes('student-ielts-reading.html') && url.searchParams.get('select')==='id,teacher_id,student_id,student_label')
+        assert.equal(url.searchParams.has('lesson_path'),false,'cabinet reads the course room independently of current lesson');
+      else assert.equal(url.searchParams.get('lesson_path'),'eq.ielts-reading-04.html');
       return respond(200,role==='outsider'?[]:[{id:roomId,student_id:studentId,teacher_id:teacherId}]);
     }
     if(path.endsWith('/gostudy_classroom_events')){
