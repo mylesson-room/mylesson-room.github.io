@@ -5,7 +5,7 @@ const auth=window.GoStudyPrivateAccess;
 const key=document.body.dataset.vocabularyKey||'gostudy-ielts-reading-01-v1';
 const owner=document.body.dataset.vocabularyOwner;
 if(!auth||!owner)return;
-let initialized=false,busy=false,refreshing=false,uploadTimer=null;
+let initialized=false,busy=false,refreshing,uploadTimer=null;
 const liveVocabulary=document.body.hasAttribute('data-vocabulary-live');
 const norm=s=>String(s||'').trim().toLocaleLowerCase('en');
 const read=()=>{try{const record=JSON.parse(localStorage.getItem(key)||'{}')||{};return record;}catch{return {};}};
@@ -48,13 +48,13 @@ function schedule(){
  clearTimeout(uploadTimer);
  uploadTimer=setTimeout(push,700);
 }
-async function refresh(){
- if(!auth.userId()||refreshing||busy)return;
- refreshing=true;
- try{
+function refresh(){
+ if(!auth.userId())return;
+ if(!refreshing)refreshing=(async()=>{
   const result=await auth.request('/rest/v1/gostudy_vocabulary_items?select=word_key,english,russian&user_id=eq.'+encodeURIComponent(owner)+'&order=updated_at.desc');
   if(result.ok)merge(result.data||[]);
- }finally{refreshing=false;}
+ })().finally(()=>{refreshing=null;});
+ return refreshing;
 }
 async function open(){
  if(initialized||!auth.userId())return;initialized=true;
@@ -67,6 +67,7 @@ async function open(){
  }catch(error){console.warn('Vocabulary cloud unavailable, retaining local data:',error.message);}
 }
 window.GoStudyPrivateVocabulary = {
+ refresh,
  async remove(word) {
   if (auth.userId()!==owner) throw Error('Откройте свой словарь, чтобы удалить слово.');
   window.GoStudyWordActions.hide(word,key,localStorage);
