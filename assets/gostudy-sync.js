@@ -1628,6 +1628,7 @@
           addStudentStatus.textContent = course
             ? 'Курс назначен. Ученику можно отправить общую ссылку на вход.'
             : 'Личный кабинет создан. Ученику можно отправить общую ссылку на вход.';
+          loginsCheckedAt = 0;
           refresh();
         } catch(error) {
           addStudentStatus.textContent = error.message;
