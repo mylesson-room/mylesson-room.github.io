@@ -12,7 +12,7 @@ const root = path.resolve(__dirname, '..');
 const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp'};
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
-  const filename = path.resolve(root, url.pathname === '/' ? 'index.html' : '.' + url.pathname);
+  const filename = path.resolve(root,'.'+url.pathname+(url.pathname.endsWith('/')?'index.html':''));
   if (!filename.startsWith(root + path.sep)) return res.writeHead(404).end();
   try {
     const body = await readFile(filename);
@@ -52,7 +52,7 @@ const server = createServer(async (req, res) => {
       });
 
       await page.goto(origin + '/');
-      await page.waitForURL('**/login.html');
+      await page.waitForURL('**/login/');
       await page.locator('#unified-login').waitFor();
       assert.equal(await page.title(), 'Вход · Fluenvia');
       const verifyPalette = async () => {
@@ -104,7 +104,7 @@ const server = createServer(async (req, res) => {
       await page.locator('#forward').click();
       assert.match(await page.locator('#position').textContent(), /2\s*\/\s*15|2.*15/);
       await page.locator('.top-login').click();
-      await page.waitForURL('**/login.html');
+      await page.waitForURL('**/login/');
       await page.locator('#unified-login').waitFor();
       assert.deepEqual(errors, []);
       console.log('PASS public entry ' + viewport.width + 'px: root redirect, brand/palette, login/rejection, demo, quiz, landing links');
