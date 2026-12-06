@@ -151,6 +151,7 @@
       await pull(!caughtUp);
     },
     hasRemovedWord: en => removedWords.has(en.trim().toLowerCase()),
+    hasSharedWord: en => words.has(en.trim().toLowerCase()),
     removeWord(word) {
       if (!caughtUp) return Promise.reject(Error("Словарь ещё подключается."));
       return this.send("word", {en:word.en,ru:word.ru || word.en,removed:true}, true);
