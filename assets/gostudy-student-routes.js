@@ -23,16 +23,27 @@
   async function openTemplate(kind, value, stillCurrent=()=>true) {
     const path = documentPath(value);
     if (!path || location.search || location.hash) throw new Error('Этот адрес нельзя открыть.');
-    const get = url => fetch(url,{credentials:'same-origin',redirect:'error',cache:'no-cache',signal:AbortSignal.timeout(12000)});
-    const manifestResponse = await get(manifestPath);
-    if (!manifestResponse.ok) throw new Error('Не удалось загрузить сайт. Попробуйте ещё раз.');
-    const manifest = await manifestResponse.json();
+    async function get(url, read) {
+      // Older Safari lacks AbortSignal.timeout; time out the body read too.
+      const controller = new AbortController();
+      const timer = setTimeout(()=>controller.abort(),12000);
+      try {
+        const response = await fetch(url,{credentials:'same-origin',redirect:'error',cache:'no-cache',signal:controller.signal});
+        return await read(response);
+      } finally { clearTimeout(timer); }
+    }
+    const manifest = await get(manifestPath,response=>{
+      if (!response.ok) throw new Error('Не удалось загрузить сайт. Попробуйте ещё раз.');
+      return response.json();
+    });
     if (!Array.isArray(manifest[kind]) || !manifest[kind].includes(path)) throw new Error('Материалы ещё не готовы.');
-    const response = await get(path);
-    if (!response.ok || !response.headers.get('content-type')?.includes('text/html'))
-      throw new Error('Не удалось загрузить материалы. Попробуйте ещё раз.');
+    const contents = await get(path,response=>{
+      if (!response.ok || !response.headers.get('content-type')?.includes('text/html'))
+        throw new Error('Не удалось загрузить материалы. Попробуйте ещё раз.');
+      return response.text();
+    });
     if (!stillCurrent()) throw new Error('Сессия изменилась. Попробуйте снова.');
-    const doc = new DOMParser().parseFromString(await response.text(),'text/html');
+    const doc = new DOMParser().parseFromString(contents,'text/html');
     if (doc.querySelector('base,meta[name^="fluenvia-student-route-"],meta[name="fluenvia-document-source"]'))
       throw new Error('Не удалось проверить адрес материалов.');
     const base = doc.createElement('base');
