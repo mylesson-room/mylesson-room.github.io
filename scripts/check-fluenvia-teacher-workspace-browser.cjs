@@ -26,6 +26,8 @@ const server = http.createServer((req,res) => {
   const namedId = '10000000-0000-4000-8000-000000000002';
   const noEmailId = '10000000-0000-4000-8000-000000000003';
   const unassignedId = '10000000-0000-4000-8000-000000000004';
+  const financeId = '10000000-0000-4000-8000-000000000006';
+  const legacyId = '10000000-0000-4000-8000-000000000007';
   const assignedId = '10000000-0000-4000-8000-000000000005';
   const browser = await chromium.launch({executablePath:process.env.GOSTUDY_CHROME || undefined});
   try {
@@ -52,13 +54,24 @@ const server = http.createServer((req,res) => {
             let json=[];
             if(name==='token')json={user:{id:teacherId,email:'teacher@example.test'},access_token:'mock-teacher',refresh_token:'mock-refresh',expires_in:3600};
             else if(name==='gostudy_my_destinations')json=[{course:assigned?'teacher-assigned':'teacher'}];
-            else if(name==='gostudy_classroom_rooms'&&url.searchParams.get('course')===(assigned?'eq.english-placement':'eq.general-english-b2')){
-              json=assigned?[{student_id:assignedId,student_label:'Алла (тест)'}]:[
+            else if(name==='gostudy_classroom_rooms'&&url.searchParams.get('course')===('eq.english-placement')){
+              json=[{student_id:assignedId,student_label:'Алла (тест)'}];
+            }else if(name==='gostudy_classroom_rooms'&&url.searchParams.get('course')==='eq.general-english-b2'){
+              json=[
                 {student_id:namedId,student_label:'Ученик Имя'},
                 {student_id:noEmailId,student_label:'Имя без адреса'},
-                ...Array.from({length:15},(_,i)=>({student_id:'10000000-0000-4000-8001-'+String(i+1).padStart(12,'0'),student_label:'Тестовый ученик '+(i+1)}))
+                ...Array.from({length:12},(_,i)=>({student_id:'10000000-0000-4000-8001-'+String(i+1).padStart(12,'0'),student_label:'Тестовый ученик '+(i+1)}))
               ];
-            }else if(name==='gostudy_teacher_student_emails')json=[{id:namedId,email:'very-long-student-address@example.test'}];
+            }else if(name==='gostudy_finance_room')json=[{student_id:financeId}];
+            else if(name==='gostudy_legacy_teacher_view' && req.postDataJSON()?.p_course==='ielts_reading')json=[
+              {id:legacyId,label:'Legacy (test)',email:'obsolete@example.test'}
+            ];
+            else if(name==='gostudy_teacher_student_emails')json=[
+              {id:namedId,email:'very-long-student-address@example.test'},
+              {id:financeId,email:'finance-login@example.test'},
+              {id:assignedId,email:'placement-login@example.test'},
+              {id:legacyId,email:'new-login@example.test'}
+            ];
             else if(name==='gostudy_students_without_course')json=[{id:unassignedId,email:'no-name@example.test'}];
             return route.fulfill({status:200,headers,json});
           });
@@ -79,11 +92,15 @@ const server = http.createServer((req,res) => {
             assert.equal(called.has('gostudy_teacher_student_emails'),false,'assigned teacher keeps current permissions');
             assert.equal(called.has('gostudy_students_without_course'),false,'assigned teacher does not see owner-only students');
           } else {
-            const identity=rows.first().locator('.teacher-student-identity');
+            const identity=rows.filter({hasText:'Ученик Имя'}).locator('.teacher-student-identity');
             assert.equal(await identity.locator('strong').innerText(),'Ученик Имя');
             assert.equal(await identity.locator('small').innerText(),'very-long-student-address@example.test');
             assert.equal(await identity.evaluate(el=>el.querySelector('small').getBoundingClientRect().top>=el.querySelector('strong').getBoundingClientRect().bottom),true,'email below name');
-            assert.equal(await rows.nth(1).locator('.teacher-student-identity').innerText(),'Имя без адреса');
+            assert.equal(await rows.filter({hasText:'Имя без адреса'}).locator('.teacher-student-identity').innerText(),'Имя без адреса');
+            assert.equal(await rows.filter({hasText:'Михаил'}).locator('.teacher-student-email').innerText(),'finance-login@example.test');
+            assert.equal(await rows.filter({hasText:'Алла (тест)'}).locator('.teacher-student-email').innerText(),'placement-login@example.test');
+            assert.equal(await rows.filter({hasText:'Legacy (test)'}).locator('.teacher-student-email').innerText(),'new-login@example.test');
+            assert.equal(await page.getByText('obsolete@example.test').count(),0,'historical roster email is never shown as current login');
             assert.equal(await rows.last().locator('.teacher-student-identity strong').innerText(),'Ученик');
             assert.equal(await rows.last().locator('.teacher-student-email').innerText(),'no-name@example.test');
             assert.equal(await rows.last().locator('.teacher-student-no-course').innerText(),'Без курса');
