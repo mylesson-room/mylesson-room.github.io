@@ -41,35 +41,53 @@
     "positive-thinking-a2.html",
     "positive-thinking-a2-homework.html"
   ]);
-  const travelA2 = travelA2Pages.has(location.pathname.split('/').pop()) ||
+  const documentPath = document.querySelector('meta[name="fluenvia-document-source"]')?.content || location.pathname;
+  const studentRoutes = window.FluenviaStudentRoutes;
+  const studentResumeKey = 'fluenvia-student-clean-resume-v1';
+  const studentResumePaths = new Set(['/cabinet/','/cabinet/lesson/','/cabinet/homework/']);
+  const canonicalLogin = location.pathname === '/login/';
+  function studentResume(consume = false) {
+    try {
+      const path = sessionStorage.getItem(studentResumeKey);
+      if (consume || !studentResumePaths.has(path)) sessionStorage.removeItem(studentResumeKey);
+      return studentResumePaths.has(path) ? path : null;
+    } catch { return null; }
+  }
+  function loginForStudentRoute() {
+    try {
+      if (studentResumePaths.has(location.pathname)) sessionStorage.setItem(studentResumeKey,location.pathname);
+    } catch {}
+    location.replace('/login/');
+  }
+  const travelA2 = travelA2Pages.has(documentPath.split('/').pop()) ||
     new URLSearchParams(location.search).get('course') === 'travel-a2';
   const financePages = new Set(['student-finance-b1.html','finance-b1.html','finance-b1-homework.html','finance-b1-02.html','finance-b1-02-homework.html','finance-b1-ai-20261118.html','finance-b1-ai-20261118-homework.html']);
-  const financeB1 = financePages.has(location.pathname.split('/').pop()) ||
+  const financeB1 = financePages.has(documentPath.split('/').pop()) ||
     new URLSearchParams(location.search).get('course') === 'finance-b1';
   const financeKeys = ['gostudy-finance-b1-v1','gostudy-finance-b1-profile-v1','gostudy-finance-b1-homework-v1','gostudy-finance-b1-02-v1','gostudy-finance-b1-02-homework-v1','gostudy-finance-b1-ai-20261118-v1','gostudy-finance-b1-ai-20261118-homework-v1'];
   const feedPages = new Set(['student-feed-b2.html','feed-choice-b2.html','feed-b2-02.html','feed-b2-02-homework.html','feed-b2-03.html','feed-b2-03-homework.html','feed-b2-04.html','feed-b2-04-homework.html','korean-wave-b2-20261118.html','feed-b2-holiday-destination.html','feed-b2-beyond-tourist-trail.html']);
-  const feedB2 = feedPages.has(location.pathname.split('/').pop()) ||
+  const feedB2 = feedPages.has(documentPath.split('/').pop()) ||
     new URLSearchParams(location.search).get('course') === 'feed-b2';
   const feedKeys = ['gostudy-feed-b2-v1','gostudy-feed-b2-profile-v1','gostudy-feed-b2-02-v1','gostudy-feed-b2-02-homework-v1','gostudy-feed-b2-03-v1','gostudy-feed-b2-03-homework-v1','gostudy-feed-b2-04-v1','gostudy-feed-b2-04-homework-v1','gostudy-feed-b2-korean-wave-20261118-v1','gostudy-feed-b2-holiday-destination-v1','gostudy-feed-b2-beyond-tourist-trail-v1'];
   const salesPages = new Set(['student-first-sales.html','first-sales-c1.html','first-sales-c1-homework.html','first-sales-c1-02.html','first-sales-c1-02-homework.html','first-sales-c1-03.html']);
-  const firstSales = salesPages.has(location.pathname.split('/').pop()) ||
+  const firstSales = salesPages.has(documentPath.split('/').pop()) ||
     new URLSearchParams(location.search).get('course') === 'first-sales';
   const salesKeys = ['gostudy-first-sales-shared-v1','gostudy-first-sales-profile-v1','gostudy-first-sales-c1-v1','gostudy-first-sales-c1-homework-v1','gostudy-first-sales-c1-02-v1','gostudy-first-sales-c1-02-homework-v1','gostudy-first-sales-c1-03-v1'];
   const pharmaPages = new Set(['student-pharma.html','pharma-c1.html','pharma-c1-02.html','pharma-c1-02-homework.html','pharma-c1-03.html','pharma-c1-03-homework.html','pharma-ai-evidence-c1-20261118.html']);
-  const pharmaC1 = pharmaPages.has(location.pathname.split('/').pop()) ||
+  const pharmaC1 = pharmaPages.has(documentPath.split('/').pop()) ||
     new URLSearchParams(location.search).get('course') === 'pharma-c1';
   const pharmaKeys = ['gostudy-pharma-c1-v1','gostudy-pharma-profile-v1','gostudy-pharma-c1-02-v1','gostudy-pharma-c1-02-homework-v1','gostudy-pharma-c1-03-v1','gostudy-pharma-c1-03-homework-v1','gostudy-pharma-c1-ai-evidence-20261118-v1'];
   const tiktokPages = new Set(['student-tiktok-a2.html', 'tiktok-a2.html', 'tiktok-a2-homework.html']);
-  const tiktokA2 = tiktokPages.has(location.pathname.split('/').pop()) ||
+  const tiktokA2 = tiktokPages.has(documentPath.split('/').pop()) ||
     new URLSearchParams(location.search).get('course') === 'tiktok-a2';
   const tiktokKeys = ['gostudy-tiktok-a2-v1', 'gostudy-tiktok-a2-homework-v1', 'gostudy-tiktok-a2-words-v1'];
-  const currentPage = location.pathname.split('/').pop();
+  const currentPage = documentPath.split('/').pop();
   const countryHouse = ['student-country-house.html','country-house-a2.html','country-house-a2-02.html','country-house-a2-03.html','country-house-a2-04.html','country-house-a2-04-homework.html','country-house-travel-a2-05.html','country-house-travel-a2-05-homework.html','country-house-a2-homework.html','country-house-a2-02-homework.html','country-house-a2-03-homework.html'].includes(currentPage);
   const countryHouseKeys = ['gostudy-country-house-a2-03-homework-v1','gostudy-vocabulary-country-house-v1','gostudy-country-house-a2-03-v1','gostudy-country-house-a2-04-v1','gostudy-country-house-a2-04-homework-v1','gostudy-country-house-travel-a2-05-v1','gostudy-country-house-travel-a2-05-homework-v1'];
   const artB1 = ['student-art-b1.html','art-b1-03.html','art-b1-03-homework.html','art-b1-04.html','art-b1-04-homework.html','art-b1-05.html','art-b1-05-homework.html','art-b1-06.html','art-b1-06-homework.html'].includes(currentPage) || document.querySelector('meta[name=gostudy-course]')?.content === 'art-b1';
   const artB1Keys = ['gostudy-vocabulary-art-b1-v1','gostudy-art-b1-03-v1','gostudy-art-b1-03-homework-v1','gostudy-art-b1-04-v1','gostudy-art-b1-04-homework-v1','gostudy-art-b1-05-v1','gostudy-art-b1-05-homework-v1','gostudy-art-b1-06-v1','gostudy-art-b1-06-homework-v1'];
   const travelB2Cabinet = currentPage === 'student-travel-b2.html';
-  const businessAI = ['business-ai-b2c1-02.html','business-ai-b2c1-03.html','business-ai-b2c1-03-homework.html','student-business-ai.html'].includes(location.pathname.split('/').pop());
+  const businessAI = ['business-ai-b2c1-02.html','business-ai-b2c1-03.html','business-ai-b2c1-03-homework.html','student-business-ai.html'].includes(documentPath.split('/').pop());
   const businessAIKeys = ['gostudy-vocabulary-business-ai-v1','gostudy-business-ai-b2c1-02-v1','gostudy-business-ai-b2c1-03-v1','gostudy-business-ai-b2c1-03-homework-v1','gostudy-business-ai-b2c1-03-v2','gostudy-business-ai-b2c1-03-homework-v2','gostudy-business-ai-b2c1-03-v3','gostudy-business-ai-b2c1-03-homework-v3'];
   const sportsB2Pages = ['student-sports-b2.html','barcelona-appeal-b2-04.html','barcelona-appeal-b2-04-homework.html'].includes(currentPage) || document.querySelector('meta[name=gostudy-course]')?.content === 'sports-b2';
   const sportsB2Keys = ['gostudy-vocabulary-sports-b2-v1','gostudy-sports-b2-football-academies-04-v1','gostudy-sports-b2-football-academies-04-homework-v1'];
@@ -231,6 +249,9 @@
       if (unifiedLoginPage) {
         const teacher = savedSession(teacherSessionKey);
         const student = savedSession(studentSessionKey);
+        if (studentRoutes?.phase === 'bootstrap') {
+          return tabSession?.user?.id !== teacher?.user?.id ? (tabSession || student) : student;
+        }
         if (tabSession) {
           if (teacher?.user.id === tabSession.user.id) rememberedKey = teacherSessionKey;
           return tabSession;
@@ -265,8 +286,9 @@
     else location.reload();
   });
   function navigateFromStudentSignOut() {
+    studentResume(true);
     try { sessionStorage.setItem(studentLogoutMarker, '1'); } catch { /* The current redirect still works. */ }
-    location.replace('login.html?entry=student-signout');
+    location.replace(studentRoutes ? '/login/?entry=student-signout' : 'login.html?entry=student-signout');
   }
   function signOutStudent() {
     if (!session || teacherContext) return;
@@ -615,7 +637,18 @@
       rememberedKey = destination.path === 'gostudy-teacher.html' ? teacherSessionKey : studentSessionKey;
       localStorage.setItem(rememberedKey, JSON.stringify(session));
       navigating = true;
-      location.assign(destination.path);
+      if (canonicalLogin) {
+        const resume = studentResume(true);
+        if (destination.path === 'gostudy-teacher.html') location.assign('/teacher/students/');
+        else {
+          try { localStorage.setItem('fluenvia-student-route-course-v1:'+session.user.id,destination.path); } catch {}
+          location.assign(resume || '/cabinet/');
+        }
+      } else if (studentRoutes?.phase === 'bootstrap' && destination.path !== 'gostudy-teacher.html') {
+        const openingUser=session.user.id;
+        studentRoutes.remember(openingUser,destination.path);
+        try { await studentRoutes.openCabinet(destination.path,()=>session?.user?.id===openingUser); } catch (error) { navigating = false; throw error; }
+      } else location.assign(studentRoutes?.phase === 'bootstrap' ? '/teacher/students/' : destination.path);
     }
 
     async function run(action) {
@@ -632,6 +665,7 @@
           if (savedSession()?.user.id === session?.user.id) localStorage.removeItem(rememberedKey);
           storeTabSession(null);
           session = null;
+          if (studentRoutes?.phase === 'bootstrap') { navigating = true; loginForStudentRoute(); return; }
         }
         renderSession();
         status.textContent = error instanceof TypeError ? 'Не удалось подключиться. Попробуйте ещё раз.' : error.message;
@@ -654,6 +688,9 @@
       if (!options.length && session.user.app_metadata?.gostudy_without_course === true) {
         rememberedKey = studentSessionKey;
         localStorage.setItem(rememberedKey, JSON.stringify(session));
+        if (canonicalLogin || studentRoutes?.mode === 'lesson' || studentRoutes?.mode === 'homework') {
+          studentResume(true);navigating=true;location.replace('/cabinet/');return;
+        }
         document.title = 'Личный кабинет · Fluenvia';
         document.getElementById('unified-title').textContent = 'Личный кабинет';
         document.getElementById('unified-description').textContent = 'Преподаватель пока не назначил курс.';
@@ -661,8 +698,10 @@
         status.textContent = '';
         return;
       }
-      if (options.length === 1) {
-        await open(options[0]);
+      const preferred = studentRoutes?.phase === 'bootstrap'
+        ? options.find(entry=>entry.path === studentRoutes.preference(session.user.id)) : null;
+      if (preferred || options.length === 1) {
+        await open(preferred || options[0]);
         return;
       }
       list.replaceChildren(...options.map(destination => {
@@ -688,12 +727,14 @@
     });
     retry.addEventListener('click', () => run(loadDestinations));
     signout.addEventListener('click', () => {
+      studentResume(true);
       if (savedSession()?.user.id === session?.user.id) localStorage.removeItem(rememberedKey);
       storeTabSession(null);
       location.reload();
     });
     renderSession();
     if (session) run(loadDestinations);
+    else if (studentRoutes?.phase === 'bootstrap') loginForStudentRoute();
     else finishEntryScreen();
   }
 
@@ -861,7 +902,7 @@
       let signedOut = false;
       try { signedOut = !!sessionStorage.getItem(studentLogoutMarker); } catch {}
       if (signedOut) navigateFromStudentSignOut();
-      else location.replace('login.html');
+      else location.replace(studentRoutes ? '/login/' : 'login.html');
       return;
     }
     try {
@@ -1284,7 +1325,7 @@
   }
 
   function mountClassroom() {
-    const page = classroomPages.get(location.pathname.split('/').pop());
+    const page = classroomPages.get(documentPath.split('/').pop());
     const content = document.getElementById('content');
     if (!page || !content) return;
     const root = document.createElement('aside');
