@@ -1040,9 +1040,15 @@ async function checkDariaPrivateRoom(browser,origin) {
     assert.equal(await page.locator('#reading-answer-1').inputValue(),'A','Saved answer was not restored');
     await openChat(page);
     await page.locator('#finance-messages').getByText('Ответ преподавателя',{exact:true}).waitFor();
-    await page.locator('#gostudyAccessSignout').click();
+    assert.equal(await page.locator('#gostudyAccessSignout').isVisible(),false,'Shared IELTS header has no duplicate exit');
+    await page.locator('.lesson-home-link').click();
+    await page.waitForURL('**/student-ielts-reading.html');
+    await page.locator('.student-account-menu__trigger').click();
+    await page.locator('#student-account-panel').getByRole('button',{name:'Выйти',exact:true}).click();
+    await page.waitForURL('**/login.html?entry=student-signout');
+    await page.goto(origin+'/ielts-reading-04.html');
     await page.locator('#gostudyAccessGate:visible').waitFor();
-    assert.equal(await page.locator('#finance-messages').count(),0,'Signing out should remove chat history from the page');
+    assert.equal(await page.locator('#finance-messages').count(),0,'Signing out removes access to chat history');
 
     const unrelated=await outsider.newPage();
     await unrelated.goto(origin+'/ielts-reading-04.html');
