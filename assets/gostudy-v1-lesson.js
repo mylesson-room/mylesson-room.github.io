@@ -26,7 +26,7 @@
 <div class="video-actions"><a class="call-btn" href="https://telemost.yandex.ru/" target="_blank" rel="noopener noreferrer">↗ Open Telemost</a><span>Откроется отдельно</span></div>
 
 </div>
-<section class="finance-chat" aria-label="Чат урока"><h2>Чат урока</h2><p id="finance-live-status" role="status">Подключаемся…</p><a href="login.html" class="finance-login">Войти в GoStudy</a><p id="finance-activity" role="status"></p><ol id="finance-messages" role="log" aria-live="polite"></ol><form id="finance-chat-form"><input aria-label="Сообщение" maxlength="1000" placeholder="Сообщение" required disabled><button type="submit" disabled>Отправить</button></form></section>
+<section class="finance-chat" aria-label="Чат урока"><h2>Чат урока</h2><p id="finance-live-status" role="status">Подключаемся…</p><a href="login.html" class="finance-login">Войти в GoStudy</a><p id="finance-activity" role="status"></p><ol id="finance-messages" role="log" aria-live="polite"></ol><form id="finance-chat-form"><textarea data-lesson-chat-composer rows="2" enterkeyhint="send" aria-label="Сообщение" maxlength="1000" placeholder="Сообщение" required disabled></textarea><button type="submit" disabled>Отправить</button></form></section>
 <details class="lesson-section-menu"><summary>Разделы урока</summary><nav id="lessonSections" aria-label="Разделы урока"></nav></details>
 </aside>
 <div class="lesson-divider" id="lessonDivider" role="separator" tabindex="0" aria-label="Resize video and exercises" aria-orientation="vertical" aria-valuemin="22" aria-valuemax="55" aria-valuenow="33" aria-controls="lessonVideo"></div>
@@ -163,7 +163,7 @@
   function bindChat() {
     const $ = selector => document.querySelector(selector);
     document.addEventListener("finance-ready",()=>{
-      document.querySelectorAll("#finance-chat-form input,#finance-chat-form button").forEach(control=>{control.disabled=false});
+      document.querySelectorAll("#finance-chat-form textarea,#finance-chat-form button").forEach(control=>{control.disabled=false});
       $(".finance-login").hidden=true;
     });
     document.addEventListener("finance-event",event=>{
@@ -188,7 +188,8 @@
     });
     $("#finance-chat-form").addEventListener("submit",event=>{
       event.preventDefault();
-      const input=event.currentTarget.querySelector("input");
+      const input=event.currentTarget.querySelector("textarea");
+      if(input.disabled || event.currentTarget.querySelector("button").disabled)return;
       const value=input.value.trim();
       if(value && window.FinanceLive?.send("chat",{text:value,sentAt:new Date().toISOString()}))input.value="";
     });
