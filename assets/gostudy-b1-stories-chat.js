@@ -21,7 +21,7 @@
       <div class="b1-chat-messages" role="log" aria-label="Сообщения урока" aria-live="polite"></div>
       <p class="b1-chat-status" role="status" aria-live="polite"></p>
       <form class="b1-chat-form">
-        <input type="text" name="message" aria-label="Сообщение" placeholder="Сообщение" maxlength="1000" autocomplete="off" required>
+        <textarea data-lesson-chat-composer rows="2" enterkeyhint="send" name="message" aria-label="Сообщение" placeholder="Сообщение" maxlength="1000" autocomplete="off" required></textarea>
         <button type="submit" aria-label="Отправить сообщение">➤</button>
       </form>
     </div>`;
@@ -30,7 +30,7 @@
   const messages=chat.querySelector('.b1-chat-messages');
   const status=chat.querySelector('.b1-chat-status');
   const form=chat.querySelector('.b1-chat-form');
-  const input=form.querySelector('input');
+  const input=form.querySelector('textarea');
   const submit=form.querySelector('button');
   const badge=chat.querySelector('.b1-chat-unread');
   const known=new Set();
