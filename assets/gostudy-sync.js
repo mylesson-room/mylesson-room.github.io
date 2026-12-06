@@ -109,7 +109,10 @@
   }
   async function mountAssignedTravelPlan() {
     const link = document.querySelector('.lesson-card-link');
-    if (!link || !session) return;
+    if (!link || !session) {
+      window.FluenviaCabinetReadiness?.unavailable(!session);
+      return;
+    }
     const student = session.user.id;
     const openClass = link.querySelector('.michael-enter');
     const label = openClass?.lastChild;
@@ -136,7 +139,7 @@
       const authorized = roomResponse.ok && Array.isArray(roomResponse.data) &&
         roomResponse.data.some(row=>row.student_id===student);
       const current = authorized
-        ? await window.FluenviaAssignmentReader.readCurrent(readAssignment,student,'travel-a2').catch(()=>null)
+        ? await window.FluenviaAssignmentReader.readCurrent(readAssignment,student,'travel-a2')
         : null;
       const central = window.FluenviaAssignmentReader.fixedPatch(current);
       if (central) {
@@ -147,6 +150,7 @@
         setLabel(defaultLabel);
         link.removeEventListener('click', guard);
         link.removeEventListener('auxclick', guard);
+        window.FluenviaCabinetReadiness?.ready();
         return;
       }
       let assigned = false;
@@ -163,6 +167,7 @@
           throw Error('Не удалось проверить назначение');
         }
       }
+      if (verifiedAssignment === undefined && !assigned) throw Error('Не удалось проверить назначение');
       if (assigned) {
         const patch = {lesson:travelPlanLesson.lesson,title:travelPlanLesson.title,
           ariaLabel:'Открыть урок '+travelPlanLesson.title};
@@ -180,11 +185,13 @@
       setLabel(defaultLabel);
       link.removeEventListener('click', guard);
       link.removeEventListener('auxclick', guard);
+      window.FluenviaCabinetReadiness?.ready();
     } catch {
       // A failed lookup must not silently send the student to the wrong room.
       unavailable = true;
       link.setAttribute('aria-label','Не удалось проверить урок. Повторить загрузку');
       setLabel('Повторить загрузку');
+      window.FluenviaCabinetReadiness?.unavailable();
     } finally {
       link.removeAttribute('aria-busy');
     }
@@ -400,11 +407,16 @@
       if(accepted && session?.user?.id===studentId && !teacherPage && !classroomStudent){
         window.FluenviaCleanLessonRoute?.confirmCabinet(studentId,window.FluenviaAssignmentView.read().lesson,()=>session?.user?.id);
       }
+      if (session?.user?.id===studentId) window.FluenviaCabinetReadiness?.ready();
     }
-    catch(error){console.warn('Cabinet assignment read:',error.message);}
+    catch(error){
+      window.FluenviaCabinetReadiness?.unavailable();
+      console.warn('Cabinet assignment read:',error.message);
+    }
   }
   const centralCourse=document.body?.dataset.centralAssignmentCourse;
   if(centralCourse&&document.body.hasAttribute('data-finance-live')){
+    if (!session) window.FluenviaCabinetReadiness?.unavailable(true);
     let authorizedStudent=null;
     document.addEventListener('finance-ready',event=>{
       const room=event.detail;
@@ -924,6 +936,7 @@
       if (error.message === 'Срок входа истёк. Войдите снова.') storeTabSession(null);
       (status.querySelector('span') || status).textContent = error.message;
       status.hidden = false;
+      window.FluenviaCabinetReadiness?.ready();
       finishEntryScreen();
     }
   }
