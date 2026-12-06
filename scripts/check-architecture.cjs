@@ -173,7 +173,7 @@ for (const file of ['student-general-english-b1.html','student-tiktok-a2.html'])
 }
 must(read('assets/gostudy-sync.js'),"((storiesCabinet || generalB1Cabinet)",'Gated general B1 shared cabinet');
 must(read('assets/gostudy-sync.js'),"data-unified-course-cabinet",'Gated TikTok shared cabinet');
-must(read('assets/gostudy-v1-vocabulary.js'),"data-unified-course-cabinet",'TikTok shared word adapter');
+must(read('assets/gostudy-v1-vocabulary.js'),'FluenviaCabinetAssignedWords?.words()', 'Shared cabinet word adapter');
 must(read('assets/gostudy-v1-workbook.js'),"document.body.dataset.translateEngine === 'google-web-pilot'",'Google dictionary form');
 console.log('General B1 and TikTok shared cabinet / Google dictionary guards passed.');
 

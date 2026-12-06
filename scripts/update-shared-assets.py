@@ -183,6 +183,17 @@ def enable_clean_route(path, html):
                   ('\n' + include if include else ''), html, count=1)
 
 
+# Stamp the vocabulary loaded after cabinet authorization before hashing its
+# parent script into the HTML. No hand-maintained version can lag a release.
+sync_script = ROOT / 'assets/gostudy-sync.js'
+sync_source = sync_script.read_text()
+vocab_loader = re.compile(r'(assets/gostudy-v1-vocabulary\.js)(?:\?v=[\w-]+)?(?=[\"\'])')
+sync_updated, vocab_count = vocab_loader.subn(lambda match: f'{match[1]}?v={digest(match[1])}', sync_source)
+if vocab_count != 1:
+    raise SystemExit('Expected exactly one dynamic cabinet vocabulary loader')
+if sync_updated != sync_source:
+    sync_script.write_text(sync_updated)
+
 for path in sorted(ROOT.glob('*.html')):
     original = path.read_text()
     html = enable_student_ai(path, enable_clean_route(path, input_styles(startup_screen(path, lesson_entry_loading(path, classroom_controls(original))))))

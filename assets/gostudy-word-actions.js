@@ -68,10 +68,10 @@
     row.append(audio(word.en), text, remove(word, status, onRemove));
     return row;
   }
-  let privateCabinetRoom;
+  let privateCabinetRoom, cabinetReady;
   function connectCabinet(course, lesson) {
     const body = document.body;
-    if (body.hasAttribute('data-word-actions-room')) return;
+    if (body.hasAttribute('data-word-actions-room')) return cabinetReady;
     if (window.GoStudyFinanceAuth) {
       body.dataset.liveCourse = course;
       if (lesson) body.dataset.classroomLesson = lesson;
@@ -85,12 +85,12 @@
     body.setAttribute('data-word-actions-room','');
     const transport = document.createElement('script');
     transport.src = liveScript;
-    const loaded = new Promise(resolve => {
+    cabinetReady = new Promise(resolve => {
       transport.addEventListener('load',()=>resolve(true),{once:true});
       transport.addEventListener('error',()=>resolve(false),{once:true});
     });
     document.head.append(transport);
-    return loaded;
+    return cabinetReady;
   }
   document.addEventListener('gostudy-private-authorized', () => {
     const body = document.body;
@@ -98,6 +98,6 @@
     if (body.hasAttribute('data-ielts-reading')) connectCabinet('ielts-reading','ielts-reading-04.html');
   });
   window.GoStudyWordActions = {
-    audio, buildRow, hidden, hide, restore, connectCabinet, cabinetRoom: () => privateCabinetRoom,
+    audio, buildRow, hidden, hide, restore, connectCabinet, cabinetReady: () => cabinetReady, cabinetRoom: () => privateCabinetRoom,
   };
 })();
