@@ -150,6 +150,10 @@
       const next = settings.nextPrivateLesson;
       if (next) {
         const row = await window.FluenviaAssignmentReader.read(path=>auth.request(path),privateRoom.student,'english-placement').catch(()=>undefined);
+        if(row===undefined || (row && row.lesson_path!==next.slug+'.html')){
+          window.FluenviaCabinetReadiness?.unavailable();
+          return;
+        }
         if (row?.lesson_path === next.slug+'.html') {
           window.FluenviaAssignmentView.apply({lesson:next.slug+'.html',title:next.title,
             ariaLabel:'Открыть урок · '+next.title});
@@ -159,6 +163,7 @@
           window.FluenviaCleanLessonRoute?.confirmCabinet(privateRoom.student,verified,auth.userId);
         }
       }
+      window.FluenviaCabinetReadiness?.ready();
       return;
     }
 

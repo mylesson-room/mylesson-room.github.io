@@ -108,7 +108,10 @@ function mount(){
 }
 async function refresh(){
  if(busy||document.hidden)return;
- const a=auth();if(!a?.userId())return;
+ const a=auth();if(!a?.userId()){
+   if(studentPage)window.FluenviaCabinetReadiness?.unavailable(true);
+   return;
+ }
  try{
   if(!room){
    const rows=await api(spec.roomQuery);
@@ -116,7 +119,7 @@ async function refresh(){
    if(!room)return;
   }
   const row=await window.FluenviaAssignmentReader.read(async path=>a.request(path,{},await a.token()),room.student_id,spec.profileCourse.replaceAll('_','-'));
-  const openingCabinet = studentPage && document.body.hasAttribute('data-cabinet-loading');
+  const openingCabinet = studentPage && (document.body.hasAttribute('data-cabinet-loading') || document.body.hasAttribute('data-fluenvia-cabinet-wait'));
   // A successful read with no override confirms the configured default.
   const selectedPath = row?.lesson_path || (openingCabinet ? OLD : null);
   if(!selectedPath||!Object.hasOwn(catalog,selectedPath))throw Error('Назначение не найдено.');
@@ -124,8 +127,11 @@ async function refresh(){
   if(studentPage && a.userId()===room.student_id){
    window.FluenviaCleanLessonRoute?.confirmCabinet(room.student_id,selectedPath,()=>auth()?.userId());
   }
-  if(openingCabinet)document.dispatchEvent(new Event('fluenvia-cabinet-assignment-ready'));
- }catch(error){if(status)status.textContent=error.message;else console.warn('Lesson selection:',error.message);}
+  if(openingCabinet){
+   window.FluenviaCabinetReadiness?.ready();
+   document.dispatchEvent(new Event('fluenvia-cabinet-assignment-ready'));
+  }
+ }catch(error){if(studentPage)window.FluenviaCabinetReadiness?.unavailable();if(status)status.textContent=error.message;else console.warn('Lesson selection:',error.message);}
 }
 const start=()=>{
  refresh();const timer=setInterval(refresh,5000);

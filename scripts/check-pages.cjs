@@ -249,7 +249,6 @@ async function checkGeneralB2Room(browser, origin) {
 
 
 async function checkMigratedRooms(browser, origin) {
-  const studentId = '33333333-3333-4333-8333-333333333333';
   const teacherId = '44444444-4444-4444-8444-444444444444';
   const roomId = '55555555-5555-4555-8555-555555555555';
   for (const lesson of [
@@ -275,6 +274,7 @@ async function checkMigratedRooms(browser, origin) {
     "title": "The Price of a Bad Decision: AI and Business Choices"
   }
 ]) {
+    const studentId = lesson.course==='art-b1' ? 'd4f4980a-e17b-4bf6-9541-425c48fc2c0e' : '33333333-3333-4333-8333-333333333333';
     const events = [];
     const student = await browser.newContext();
     const teacher = await browser.newContext();
@@ -294,7 +294,7 @@ async function checkMigratedRooms(browser, origin) {
           // This fixture supplies only the room under test, not Anastasia's roster.
           if (url.searchParams.get('course') === 'eq.art-b1' &&
               url.searchParams.get('select') === 'student_id,teacher_id')
-            return route.fulfill({json:[]});
+            return route.fulfill({json:role==='student' ? [{student_id:studentId,teacher_id:teacherId}] : []});
             if (!url.searchParams.has('lesson_path')) return route.fulfill({json:[]});
             assert.equal(url.searchParams.get('course'),'eq.'+lesson.course);
             assert.equal(url.searchParams.get('student_id'),'eq.'+studentId);
@@ -310,6 +310,12 @@ async function checkMigratedRooms(browser, origin) {
             assert.equal(event.p_room,roomId);
             events.push({actor:id,seq:events.length+1,kind:event.p_kind,payload:event.p_payload});
             return route.fulfill({json:true});
+          }
+          if (url.pathname.endsWith('/gostudy_current_cabinet_assignments') && role === 'student' && lesson.course === 'art-b1') {
+            assert.equal(url.searchParams.get('p_student_id'),studentId);
+            return route.fulfill({json:[{student_id:studentId,course:'art-b1',source:'cabinet_assignment',
+              title:'Which Mural Belongs Here?',lesson_path:'art-b1-06.html',homework_path:'art-b1-06-homework.html',
+              homework_title:'Which Mural Belongs Here? · Homework'}]});
           }
           const action = url.pathname.split('/').at(-1);
           if (role === 'teacher' && (action === 'gostudy_'+lesson.course.replaceAll('-','_')+'_teacher_view' ||
@@ -2032,13 +2038,14 @@ async function main() {
           const guest = await browser.newPage();
           try {
             await guest.goto(origin+'/student-finance-b1.html');
-            await guest.getByRole('link',{name:'Открыть домашнее задание'}).click();
-            await guest.waitForURL('**/finance-b1-ai-20261118-homework-02.html');
+            const entry=guest.locator('#fluenviaCabinetReadiness');
+            await entry.getByRole('link',{name:'Войти',exact:true}).waitFor();
+            assert.equal(await guest.locator('.lesson-card-link').isVisible(),false,'Guest sees no placeholder lesson');
+            assert.equal(await guest.locator('.homework-link').isVisible(),false,'Guest sees no placeholder homework');
+            await guest.goto(origin+'/finance-b1-ai-20261118-homework-02.html');
             await guest.locator('#gostudyAccessGate').waitFor();
             assert.equal(await guest.locator('#lessonPages').count(),0);
-            await guest.goBack();
-            await guest.getByRole('link',{name:'Открыть урок',exact:true}).click();
-            await guest.waitForURL(url => url.pathname === expected);
+            await guest.goto(origin+expected);
             await guest.locator('#gostudyAccessGate').waitFor();
             assert.equal(await guest.locator('#lessonPages').count(),0);
           } finally {

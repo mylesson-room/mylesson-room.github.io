@@ -14,6 +14,10 @@ const server=http.createServer((req,res)=>{
  const base=process.env.DESIGN_BASE||'http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({executablePath:process.env.GOSTUDY_CHROME||undefined,headless:true,args:['--no-sandbox']});
  const errors=[];let selected='business-ai-finance-b2-02.html', holdAssignment=null;
+ const financeAssignment={source:'cabinet_assignment',course:'finance-b1',student_id:STUDENT,
+  lesson_path:'finance-b1-exchange-rate.html',title:'The Payment That Changed Without Changing',
+  homework_path:'finance-b1-ai-20261118-homework-02.html',homework_title:'Two Alerts, One Real Risk'};
+ let financeRoomConfirmed=false;
  try{
   fs.mkdirSync(OUTPUT,{recursive:true});
   const ctx=await browser.newContext();
@@ -28,6 +32,16 @@ const server=http.createServer((req,res)=>{
    let data=[];
    if(url.pathname==='/auth/v1/user')data={id:STUDENT};
    if(url.pathname.endsWith('/gostudy_finance_room'))data=[{student_id:STUDENT,teacher_id:TEACHER,student_label:'Михаил'}];
+   if(url.pathname.endsWith('/gostudy_classroom_rooms')&&url.searchParams.get('course')==='eq.finance-b1'){
+    assert.equal(url.searchParams.get('student_id'),'eq.'+STUDENT);
+    financeRoomConfirmed=true;
+    data=[{id:'10000000-0000-4000-8000-000000000002',student_id:STUDENT,teacher_id:TEACHER}];
+   }
+   if(url.pathname.endsWith('/rpc/gostudy_current_cabinet_assignments')){
+    assert.equal(url.searchParams.get('p_student_id'),STUDENT);
+    assert.ok(financeRoomConfirmed,'Finance assignment is requested only after room access');
+    data=[financeAssignment];
+   }
    if(url.pathname.endsWith('/rpc/gostudy_assignment_overrides')){
     assert.equal(url.searchParams.get('p_student_id'),STUDENT);
     if(holdAssignment) await holdAssignment;
@@ -169,6 +183,8 @@ const server=http.createServer((req,res)=>{
   // The shared v2 design must also render for a cabinet outside the original pilot.
   await page.goto(base+'/student-finance-b1.html');
   await page.locator('main').waitFor();
+  await page.waitForFunction(()=>document.body.dataset.assignmentSource==='cabinet_assignment');
+  assert.equal(await page.locator('.lesson-card-link h2').textContent(),financeAssignment.title);
   assert.equal(await page.locator('body.fluenvia-cabinet-v2').count(),1);
   assert.equal(await page.locator('body.michael-approved').count(),0);
   assert.equal(await page.locator('header .nav').isVisible(),false);

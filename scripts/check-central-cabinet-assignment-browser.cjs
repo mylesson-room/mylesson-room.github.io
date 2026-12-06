@@ -46,6 +46,8 @@ const server=http.createServer((req,res)=>{
    const student=html.match(/data-vocabulary-owner="([^"]+)"/)?.[1]||syntheticStudent;
    const ctx=await browser.newContext({viewport:{width:390,height:844}});
    let reads=0,authorized=false;
+   let allowFirstRead;
+   const firstRead=new Promise(resolve=>{allowFirstRead=resolve;});
    const initialRow={student_id:student,course,source:'cabinet_assignment',lesson_path:settings.lesson,title:'Central fixture: '+settings.title,
      homework_path:settings.homework||null,homework_title:settings.homework?(settings.homeworkTitle||settings.title):null,
      label:settings.schedule||'Открыть урок',aria_label:settings.lessonLabel||'Открыть урок '+settings.course,duration:settings.duration?String(settings.duration):null};
@@ -70,6 +72,7 @@ const server=http.createServer((req,res)=>{
      assert.ok(authorized,course+': assignment read before access check');
      assert.equal(req.method(),'GET');assert.equal(url.searchParams.get('p_student_id'),student);
      reads++;
+     await firstRead;
      return respond([initialRow]);
     }
     return respond([]);
@@ -77,6 +80,12 @@ const server=http.createServer((req,res)=>{
    const page=await ctx.newPage();
    try{
     await page.goto(base+'/student-'+file+'.html',{waitUntil:'domcontentloaded'});
+    const loader=page.locator(':is(#fluenviaCabinetReadiness,#fluenviaEntryLoading):visible');
+    await loader.waitFor({state:'visible'});
+    assert.equal(await page.locator('.lesson-card-link').isVisible(),false,course+': fallback visible during read');
+    assert.match(await loader.innerText(),/Getting ready/);
+    allowFirstRead();
+    await loader.waitFor({state:'hidden'});
     await page.waitForFunction(()=>document.body.dataset.assignmentSource==='cabinet_assignment',null,{timeout:16000});
     assert.ok(reads>0,course+': no authenticated read');
     const shown=await page.evaluate(()=>window.FluenviaAssignmentView.read());
@@ -143,7 +152,7 @@ const server=http.createServer((req,res)=>{
      assert.deepEqual(result,{absent:false,dynamic:false,bad:true,denied:true,unchanged:true});
     }
     console.log('PASS '+course+' central assignment and homework');
-   }finally{await ctx.close();}
+   }finally{allowFirstRead();await ctx.close();}
   }
   console.log('PASS: all 13 central assignment readers; existing auth first; independent homework; invalid, missing and denied responses preserve assignment.');
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

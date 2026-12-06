@@ -65,6 +65,30 @@ def startup_screen(path, html):
     return re.sub(r'<body(?=\s|>)[^>]*>', lambda m: m[0][:-1]+pending+'>'+screen+watchdog, html, count=1, flags=re.I)
 
 
+def cabinet_assignment_loading(path, html):
+    if not path.name.startswith('student-') or 'id="fluenviaCabinetReadiness"' in html:
+        return html
+    # Michael already has an assignment-aware Getting ready gate.
+    if path.name == 'student-business-ai-finance.html':
+        return html
+    if 'data-central-assignment-course=' not in html and path.name not in {
+        'student-travel-a2.html', 'student-sweden.html', 'student-art-b1.html', 'student-english-placement.html'
+    }:
+        return html
+    if 'assets/gostudy-entry-loading.css' not in html:
+        style = 'assets/gostudy-entry-loading.css'
+        html = html.replace('</head>', f'<link rel="stylesheet" href="{style}">\n</head>', 1)
+    screen = ('<div id="fluenviaCabinetReadiness" role="status">'
+              '<span class="lesson-loading-brand" aria-hidden="true">Fluenvia</span>'
+              '<span class="lesson-loading-title" lang="en">Getting ready…</span>'
+              '<span class="lesson-loading-track" aria-hidden="true"></span>'
+              '<a href="login.html" hidden>Войти</a></div>'
+              '<script src="assets/gostudy-cabinet-readiness.js"></script>')
+    return re.sub(r'<body(?=\s|>)[^>]*>',
+                  lambda m: m[0][:-1]+' data-fluenvia-cabinet-wait>'+screen,
+                  html, count=1, flags=re.I)
+
+
 def classroom_controls(html):
     dictionary = any(name in html for name in (
         'gostudy-v1-lesson.js', 'gostudy-v1-workbook.js', 'gostudy-v1-vocabulary.js',
@@ -201,6 +225,7 @@ if sync_updated != sync_source:
 for path in sorted(ROOT.glob('*.html')):
     original = path.read_text()
     html = enable_student_ai(path, enable_clean_route(path, input_styles(startup_screen(path, lesson_entry_loading(path, classroom_controls(original))))))
+    html = cabinet_assignment_loading(path, html)
     diag = 'assets/gostudy-temporary-diagnostics.js'
     if diag not in html and any(asset in html for asset in (
         'gostudy-sync.js', 'gostudy-private-access.js', 'gostudy-jaas-video.js',
