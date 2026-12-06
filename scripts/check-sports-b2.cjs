@@ -220,7 +220,7 @@ async function createContext(browser,id){
 
   assert.equal(await sp.locator('input[name="academy-04-real-world:0"][value="0"]').isChecked(),true);
   await openChat(sp);
-  await sp.locator('#finance-chat-form input').fill('Football academy: protect education');
+  await sp.locator('#finance-chat-form textarea').fill('Football academy: protect education');
   await sp.locator('#finance-chat-form button').click();
   await openChat(tp);
   await tp.locator('#finance-messages li').filter({hasText:'Football academy: protect education'}).waitFor({timeout:12000});
