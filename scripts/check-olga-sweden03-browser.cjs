@@ -124,6 +124,26 @@ async function pageFor(browser,base,{file,mobile=false,role='student',assigned='
       await page.locator('#page-2.active').waitFor({state:'visible',timeout:4000});
       await page.locator('#page-2 .sweden-listening').waitFor({state:'visible',timeout:4000});
       assert.equal(await page.locator('#page-2 details summary').first().textContent(),'Transcript','listening transcript missing');
+      for(const [index,title] of [[7,'Choose the right form'],[8,'Fix the travel messages'],[9,'The yellow bag']]){
+       await page.evaluate(i=>document.querySelectorAll('#lessonSections button')[i]?.click(),index);
+       const active=page.locator('#page-'+index+'.active');
+       await active.waitFor({state:'visible',timeout:4000});
+       assert.ok((await active.locator('h2').textContent()).includes(title));
+       assert.equal(await active.locator('[data-exercise-field]').count(),[30,1,10][index-7]);
+       if(index===7) {
+        await active.getByText('buys',{exact:true}).first().click();
+        assert.equal(await active.locator('input:checked').count(),1);
+       }
+       if(index===8) {
+        await active.locator('textarea').fill('Leo takes the train to work every Monday.');
+        assert.match(await active.locator('textarea').inputValue(),/Leo takes/);
+       }
+       if(index===9) {
+        assert.equal(await active.locator('article p').count(),6);
+        assert.ok(await active.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'reading page must not overflow');
+       }
+      }
+
      } else {
       assert.equal(await page.locator('#lessonVideo').isVisible(),false,'homework must hide video, chat and lesson sections');
       assert.equal(await page.locator('#lessonDivider').isVisible(),false,'homework must hide the sidebar divider');
