@@ -131,7 +131,11 @@ async function verify(){
   const centralStudent=room?.student||document.body.dataset.vocabularyOwner||u.id;
   if(centralCourse&&window.FluenviaAssignmentReader){
     const refreshAssignment=()=>window.FluenviaAssignmentReader.refreshFixed(path=>request(path),centralStudent,centralCourse)
-      .catch(error=>console.warn('Cabinet assignment read:',error.message));
+      .then(() => { if (user?.id===u.id) window.FluenviaCabinetReadiness?.ready(); })
+      .catch(error=>{
+        window.FluenviaCabinetReadiness?.unavailable();
+        console.warn('Cabinet assignment read:',error.message);
+      });
     refreshAssignment();
   }
   return true;
@@ -171,6 +175,7 @@ logout?.addEventListener('click',async()=>{
 show(false);
 try { session=getStored(); } catch { session=null; }
 const completeInitialCheck = ok => {
+ if(!ok)window.FluenviaCabinetReadiness?.ready();
  if(document.body.hasAttribute('data-fluenvia-entry-pending')){
   document.body.removeAttribute('data-fluenvia-entry-pending');
   const loading=document.querySelector('#gostudyLessonLoad,#vietnam-loading');
