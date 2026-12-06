@@ -19,12 +19,14 @@
     const id = typeof api?.userId === 'function' ? api.userId() : api?.userId;
     return typeof id === 'string' && id && id.length <= 160 ? id : null;
   };
+  const clock = new Intl.DateTimeFormat(undefined, {hour:'2-digit', minute:'2-digit'});
+  const validStamp = value => Number.isSafeInteger(value) && value > 0 && value <= Date.now();
   const load = id => {
     try {
       const parsed = JSON.parse(localStorage.getItem(key(id)) || '[]');
       const entries = Array.isArray(parsed) ? parsed.filter(m => m && ['user', 'assistant'].includes(m.role)
         && typeof m.content === 'string' && m.content.trim() && m.content.length <= maxEntry)
-        .slice(-maxHistory).map(({role, content}) => ({role, content})) : [];
+        .slice(-maxHistory).map(({role, content, sentAt}) => ({role, content, ...(role === 'user' && validStamp(sentAt) ? {sentAt} : {})})) : [];
       return entries.length % 2 === 0 && entries.every((m, i) => m.role === (i % 2 ? 'assistant' : 'user')) ? entries : [];
     } catch { return []; }
   };
@@ -77,6 +79,7 @@
       </header>
       <div class="ai-chat-scroll">
         <ol aria-label="Переписка" id="fluenviaAiMessages" aria-live="polite"></ol>
+        <p class="ai-chat-typing" role="status" lang="en" hidden>Typing…</p>
         <div class="ai-chat-chips"></div>
       </div>
       <footer class="ai-chat-footer">
@@ -99,10 +102,16 @@
     const send = form.querySelector('button');
     const info = box.querySelector('.ai-chat-data');
     const chips = box.querySelector('.ai-chat-chips');
+    const typing = box.querySelector('.ai-chat-typing');
     const clear = box.querySelector('.ai-chat-clear');
     let checkingRegion = false;
     const syncSend = () => { send.disabled = checkingRegion || current.regionDenied || current.running || !input.value.trim(); };
     input.addEventListener('input', syncSend);
+    input.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey || event.isComposing || event.keyCode === 229) return;
+      event.preventDefault();
+      if (!send.disabled && !event.repeat) form.requestSubmit(send);
+    });
     box.addEventListener('close', () => { info.open = false; });
     box.addEventListener('click', event => { if (info.open && !info.contains(event.target)) info.open = false; });
     info.addEventListener('keydown', event => {
@@ -113,12 +122,29 @@
       list.replaceChildren(...[
         ...(!current.messages.length && !current.pending ? [{role: 'assistant', content: greeting}] : []),
         ...current.messages, ...(current.pending ? [current.pending] : [])
-      ].map(({role, content}) => {
+      ].map(({role, content, sentAt}, index) => {
         const bubble = document.createElement('li');
         bubble.dataset.role = role;
         bubble.textContent = content;
+        if (role === 'user' && validStamp(sentAt)) {
+          const meta = document.createElement('span');
+          meta.className = 'ai-chat-message-meta';
+          const time = document.createElement('time');
+          time.dateTime = new Date(sentAt).toISOString();
+          time.textContent = clock.format(sentAt);
+          meta.append(time);
+          // The endpoint confirms processing only when the AI reply arrives.
+          if (index < current.messages.length) {
+            const receipt = document.createElement('span');
+            receipt.lang = 'en';
+            receipt.textContent = 'Read';
+            meta.append(receipt);
+          }
+          bubble.append(meta);
+        }
         return bubble;
       }));
+      typing.hidden = !current.running;
       chips.hidden = current.messages.length > 0 || current.running;
       scroll.scrollTop = scroll.scrollHeight;
     }
@@ -170,8 +196,8 @@
       ev.preventDefault();
       const content = input.value.trim().slice(0, 800);
       if (!content || current.running || send.disabled || !valid(current)) return;
-      const user = {role: 'user', content};
-      const messages = [...current.messages.slice(-6).map(m => ({role: m.role, content: m.content.slice(0, 800)})), user];
+      const user = {role: 'user', content, sentAt: Date.now()};
+      const messages = [...current.messages.slice(-6).map(m => ({role: m.role, content: m.content.slice(0, 800)})), {role:user.role, content:user.content}];
       const mode = current.mode || 'practice';
       const bodySize = () => new TextEncoder().encode(JSON.stringify({messages, mode})).length;
       while (messages.length > 1 && bodySize() > 7900) messages.splice(0, 2);
@@ -179,7 +205,7 @@
       current.running = true;
       input.value = '';
       clear.disabled = true;
-      current.status.textContent = 'Ждём ответ…';
+      current.status.textContent = '';
       render();
       let accepted = false;
       try {
