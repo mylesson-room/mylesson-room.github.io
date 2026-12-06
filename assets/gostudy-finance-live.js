@@ -189,7 +189,8 @@
     let initial = true;
     const poll = async () => { await pull(initial); if (caughtUp) initial = false; };
     poll();
-    setInterval(poll, status ? 1000 : 4000);
+    const polling = setInterval(poll, status ? 1000 : 4000);
+    window.addEventListener('pagehide',event=>{if(!event.persisted)clearInterval(polling);},{once:true});
   } else {
     show("Войдите в GoStudy для совместного урока.");
   }
