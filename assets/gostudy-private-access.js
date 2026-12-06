@@ -62,10 +62,11 @@ function clearStudentSession(){
 function signOutStudent(){
  if(clearStudentSession()){
   try{sessionStorage.setItem('fluenvia-student-signed-out-v1','1');}catch{}
-  location.replace('login.html?entry=student-signout');
+  try { sessionStorage.removeItem('fluenvia-student-clean-resume-v1'); } catch {}
+  location.replace(window.FluenviaStudentRoutes ? '/login/?entry=student-signout' : 'login.html?entry=student-signout');
  }
 }
-if(location.pathname.split('/').pop().startsWith('student-')){
+if((document.querySelector('meta[name="fluenvia-document-source"]')?.content || location.pathname).split('/').pop().startsWith('student-')){
  window.addEventListener('storage',event=>{
   if(event.key!==studentKey || event.newValue!==null || !event.oldValue || !session)return;
   if(json(event.oldValue)?.user?.id!==session.user.id)return;
