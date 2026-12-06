@@ -32,8 +32,12 @@
     } catch { return {}; }
   }
   function hidden(word, key, store = window.GoStudyStorage || localStorage) {
-    return Boolean(window.FinanceLive?.hasRemovedWord?.(word.en)) ||
-      Boolean(key && record(key, store).removed?.includes(wordKey(word.en)));
+    const room = window.FinanceLive;
+    if (room?.hasRemovedWord?.(word.en)) return true;
+    // A later, confirmed classroom re-add supersedes this browser's old
+    // local removal marker. Legacy-only words still respect local removal.
+    if (room?.hasSharedWord?.(word.en)) return false;
+    return Boolean(key && record(key, store).removed?.includes(wordKey(word.en)));
   }
   function hide(word, key, store = window.GoStudyStorage || localStorage) {
     const before = record(key, store);

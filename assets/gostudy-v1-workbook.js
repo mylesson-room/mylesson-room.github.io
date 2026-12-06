@@ -209,65 +209,82 @@ function drawWords(){
     return GoStudyWordActions.buildRow(word,text,status,removeLessonWord);
   }));
 }
-window.addWord=i=>{
-  if(document.body.dataset.cloudVocabulary==='sweden-a2'){
-    const word=VOCAB[i];
-    if(word)window.GoStudySwedenCloudWords?.save({en:word[0],ru:word[2]})
-      .catch(error=>{console.warn('Sweden word save:',error.message); alert(error.message)});
-    return;
-  }
-  const word = VOCAB[i];
-  if (!word) return;
-  const entry = {en:word[0],ru:word[2]};
-  const words = readStoredWords();
-  window.GoStudyWordActions?.restore(entry,WORDS_KEY,stores);
-  if (window.FinanceLive?.send("word",entry) || document.body.dataset.classroomCourse) return;
-  if (!words.some(item => item.en.toLowerCase() === entry.en.toLowerCase())) {
-    try {
-      const record = JSON.parse(localStorage.getItem(WORDS_KEY) || '{}');
-      record.words = [...words,entry];
-      localStorage.setItem(WORDS_KEY,JSON.stringify(record));
-    } catch { alert("Vocabulary saving unavailable"); }
-  }
-  drawWords();
+window.addWord=async i=>{
+  const word=VOCAB[i];
+  if(!word)return;
+  try { await saveVocabulary({en:word[0],ru:word[2]}); }
+  catch(error) { showVocabularyFailure(error); }
 };
 
-
+function showVocabularyFailure(error,form){
+  const message='Слово не сохранено: '+error.message;
+  if(form){
+    const status=document.querySelector('#wordSaveError') || document.createElement('p');
+    status.id='wordSaveError';
+    status.setAttribute('role','status');
+    status.textContent=message;
+    if(!status.isConnected)form.after(status);
+    return;
+  }
+  const toast=$('#finance-toast');
+  toast.textContent=message;
+  toast.hidden=false;
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{toast.hidden=true;},5000);
+}
 
 const {makeWord} = window.GoStudyLessonControls;
-function saveVocabulary(word){
+function keepStoriesLegacyCopy(word){
+ const legacy=JSON.parse(stores.getItem(WORDS_KEY)||'{}')||{};
+ const words=Array.isArray(legacy.words)?legacy.words:[];
+ const match=words.findIndex(w=>String(w.en||'').toLowerCase()===word.en.toLowerCase());
+ if(match<0)words.push(word);else words[match]=word;
+ stores.setItem(WORDS_KEY,JSON.stringify({...legacy,words}));
+}
+async function saveVocabulary(word){
  if(!word)return false;
+ if(document.body.dataset.cloudVocabulary==='sweden-a2')
+   return window.GoStudySwedenCloudWords?.save(word) || Promise.reject(Error('Облачный словарь недоступен.'));
+ // Both roles in a live classroom write to the same server-backed dictionary
+ // that the cabinet reads. A queued send is not a confirmed save.
+ if(window.FinanceLive?.connected()){
+   const saved=window.FinanceLive.send('word',word,true);
+   if(!saved)throw Error('Словарь ещё подключается. Попробуйте снова.');
+   await saved;
+   try {
+     window.GoStudyWordActions?.restore(word,WORDS_KEY,stores);
+     if(config.course === 'general-english-b1-stories' && !student) keepStoriesLegacyCopy(word);
+   } catch(error) { console.warn('Vocabulary legacy copy:',error.message); }
+   // Old Stories resources still read the legacy source. Mirror only after the
+   // shared save; a legacy error cannot invalidate an already-persisted word.
+   if(config.course === 'general-english-b1-stories' && student) {
+     void window.GoStudyWorkbookWords?.add(word.en,word.ru).catch(error=>console.warn('Vocabulary legacy copy:',error.message));
+   }
+   drawWords();
+   return true;
+ }
+ if(config.privateRoom || document.body.dataset.classroomCourse)
+   throw Error('Словарь ещё подключается. Попробуйте снова.');
  window.GoStudyWordActions?.restore(word,WORDS_KEY,stores);
  if(config.course === 'general-english-b1-stories'){
-   // One word must appear in Michael's lesson AND the existing B1 cabinet.
-   // Student words keep the original synced-progress key. Teacher-assigned
-   // words keep the existing authenticated course RPC and its seven records.
+   // B1 Stories materials without a live classroom keep their legacy storage.
+   // The active lesson uses the shared room path above.
    if(student) {
      return (async()=>{
        if(!window.GoStudyWorkbookWords?.add)throw Error('Назначение слова пока недоступно.');
        await window.GoStudyWorkbookWords.add(word.en,word.ru);
        window.GoStudyB1AssignedWords=await window.GoStudyWorkbookWords.read();
-       window.FinanceLive?.send('word',word);
        drawWords();
        return true;
      })();
    }
    try{
-     const legacy=JSON.parse(stores.getItem(WORDS_KEY)||'{}')||{};
-     const words=Array.isArray(legacy.words)?legacy.words:[];
-     const match=words.findIndex(w=>String(w.en||'').toLowerCase()===word.en.toLowerCase());
-     if(match<0)words.push(word);else words[match]=word;
-     stores.setItem(WORDS_KEY,JSON.stringify({...legacy,words}));
-     window.FinanceLive?.send('word',word);
+     keepStoriesLegacyCopy(word);
      drawWords();
      return true;
    }catch(error){console.warn('B1 vocabulary save:',error.message);return false;}
  }
 
- if(document.body.dataset.cloudVocabulary==='sweden-a2')
-   return window.GoStudySwedenCloudWords?.save(word) || Promise.reject(Error('Облачный словарь недоступен.'));
- if(window.FinanceLive?.send("word",word))return true;
- if(config.privateRoom || document.body.dataset.classroomCourse)return false;
  try{
   const data=JSON.parse(localStorage.getItem(WORDS_KEY)||"{}");
   data.words=Array.isArray(data.words)?data.words:[];
@@ -313,14 +330,13 @@ async function translateVocabulary(source,signal){
   e.preventDefault();
   const form=$("#dictionaryAddForm"),submit=form.querySelector('button[type=submit],button:not([type])');
   if(submit)submit.disabled=true;
+  $('#wordSaveError')?.remove();
   try{
     if(!await saveVocabulary(makeWord(source.value,translation.value)))return;
     source.value="";translation.value="";edited=false;seq++;controller?.abort();clearTimeout(timer);source.focus();
   }catch(error){
     console.warn('Vocabulary save:',error.message);
-    const status=document.querySelector('#selectionStatus');
-    if(status)status.textContent='Слово не сохранено: '+error.message;
-    else alert('Слово не сохранено: '+error.message);
+    showVocabularyFailure(error,form);
   }finally{if(submit)submit.disabled=false;}
  });
 }
