@@ -19,12 +19,14 @@
     const id = typeof api?.userId === 'function' ? api.userId() : api?.userId;
     return typeof id === 'string' && id && id.length <= 160 ? id : null;
   };
+  const clock = new Intl.DateTimeFormat(undefined, {hour:'2-digit', minute:'2-digit'});
+  const validStamp = value => Number.isSafeInteger(value) && value > 0 && value <= Date.now();
   const load = id => {
     try {
       const parsed = JSON.parse(localStorage.getItem(key(id)) || '[]');
       const entries = Array.isArray(parsed) ? parsed.filter(m => m && ['user', 'assistant'].includes(m.role)
         && typeof m.content === 'string' && m.content.trim() && m.content.length <= maxEntry)
-        .slice(-maxHistory).map(({role, content}) => ({role, content})) : [];
+        .slice(-maxHistory).map(({role, content, sentAt}) => ({role, content, ...(role === 'user' && validStamp(sentAt) ? {sentAt} : {})})) : [];
       return entries.length % 2 === 0 && entries.every((m, i) => m.role === (i % 2 ? 'assistant' : 'user')) ? entries : [];
     } catch { return []; }
   };
@@ -66,25 +68,28 @@
       <header class="ai-chat-header">
         <img src="/assets/fluenvia-ai-android-7.webp" alt="" width="40" height="40">
         <h2 id="fluenviaAiHeading">Чат с ИИ</h2>
+        <details class="ai-chat-data"><summary aria-label="О чате и данных" title="О чате и данных"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg></summary>
+          <div class="ai-chat-data-panel">
+          <p>История сохраняется только в этом браузере. Для ответа сообщение и недавняя переписка отправляются в OpenAI. Не отправляй пароли и личные данные.</p>
+          <p>Для проверки доступности чата сервер определяет страну по IP. <a href="https://db-ip.com" rel="noreferrer noopener" target="_blank">Данные IP-геолокации: DB-IP</a>.</p>
+          <button type="button" class="ai-chat-clear">Удалить историю на этом устройстве</button>
+          </div>
+        </details>
         <form method="dialog"><button aria-label="Закрыть" class="ai-chat-close" autofocus>×</button></form>
       </header>
       <div class="ai-chat-scroll">
         <ol aria-label="Переписка" id="fluenviaAiMessages" aria-live="polite"></ol>
+        <p class="ai-chat-typing" role="status" lang="en" hidden>Typing…</p>
         <div class="ai-chat-chips"></div>
       </div>
       <footer class="ai-chat-footer">
         <p role="status" id="fluenviaAiStatus"></p>
-        <form id="fluenviaAiForm">
+        <form id="fluenviaAiForm" novalidate>
           <textarea aria-label="Сообщение" id="fluenviaAiInput" placeholder="Напиши сообщение…" maxlength="800" rows="1" required></textarea>
-          <button class="ai-chat-send" aria-label="Отправить" type="submit">
+          <button class="ai-chat-send" aria-label="Отправить" type="submit" disabled>
             <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>
           </button>
         </form>
-        <details class="ai-chat-data"><summary>О чате и данных</summary>
-          <p>История сохраняется только в этом браузере. Для ответа сообщение и недавняя переписка отправляются в OpenAI. Не отправляй пароли и личные данные.</p>
-          <p>Для проверки доступности чата сервер определяет страну по IP. <a href="https://db-ip.com" rel="noreferrer noopener" target="_blank">Данные IP-геолокации: DB-IP</a>.</p>
-          <button type="button" class="ai-chat-clear">Удалить историю на этом устройстве</button>
-        </details>
       </footer>`;
     document.body.append(box);
     current.dialog = box;
@@ -95,18 +100,51 @@
     const form = box.querySelector('#fluenviaAiForm');
     const input = form.querySelector('textarea');
     const send = form.querySelector('button');
+    const info = box.querySelector('.ai-chat-data');
     const chips = box.querySelector('.ai-chat-chips');
+    const typing = box.querySelector('.ai-chat-typing');
     const clear = box.querySelector('.ai-chat-clear');
+    let checkingRegion = false;
+    const syncSend = () => { send.disabled = checkingRegion || current.regionDenied || current.running || !input.value.trim(); };
+    input.addEventListener('input', syncSend);
+    input.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey || event.isComposing || event.keyCode === 229) return;
+      event.preventDefault();
+      if (!send.disabled && !event.repeat) form.requestSubmit(send);
+    });
+    box.addEventListener('close', () => { info.open = false; });
+    box.addEventListener('click', event => { if (info.open && !info.contains(event.target)) info.open = false; });
+    info.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && info.open) { event.preventDefault(); event.stopPropagation(); info.open = false; info.querySelector('summary').focus(); }
+    });
     function render() {
+      syncSend();
       list.replaceChildren(...[
         ...(!current.messages.length && !current.pending ? [{role: 'assistant', content: greeting}] : []),
         ...current.messages, ...(current.pending ? [current.pending] : [])
-      ].map(({role, content}) => {
+      ].map(({role, content, sentAt}, index) => {
         const bubble = document.createElement('li');
         bubble.dataset.role = role;
         bubble.textContent = content;
+        if (role === 'user' && validStamp(sentAt)) {
+          const meta = document.createElement('span');
+          meta.className = 'ai-chat-message-meta';
+          const time = document.createElement('time');
+          time.dateTime = new Date(sentAt).toISOString();
+          time.textContent = clock.format(sentAt);
+          meta.append(time);
+          // The endpoint confirms processing only when the AI reply arrives.
+          if (index < current.messages.length) {
+            const receipt = document.createElement('span');
+            receipt.lang = 'en';
+            receipt.textContent = 'Read';
+            meta.append(receipt);
+          }
+          bubble.append(meta);
+        }
         return bubble;
       }));
+      typing.hidden = !current.running;
       chips.hidden = current.messages.length > 0 || current.running;
       scroll.scrollTop = scroll.scrollHeight;
     }
@@ -116,6 +154,7 @@
       chip.textContent = label;
       chip.addEventListener('click', () => {
         input.value = value;
+        syncSend();
         current.mode = mode;
         input.focus();
         input.setSelectionRange(value.length, value.length);
@@ -138,32 +177,35 @@
       box.showModal();
       render();
       if (!current.regionDenied) return;
-      send.disabled = true;
+      checkingRegion = true;
+      syncSend();
       current.status.textContent = 'Проверяем доступ…';
       try {
         const result = await request(current, 'GET');
         if (!valid(current)) return;
         current.regionDenied = !(result?.ok && result?.data?.enabled === true);
         current.status.textContent = result?.ok && result?.data?.enabled === true ? '' : labelFor(result?.data?.error);
-        send.disabled = !(result?.ok && result?.data?.enabled === true);
       } catch {
         if (valid(current)) current.status.textContent = labelFor();
+      } finally {
+        checkingRegion = false;
+        if (valid(current)) syncSend();
       }
     };
     form.addEventListener('submit', async ev => {
       ev.preventDefault();
       const content = input.value.trim().slice(0, 800);
       if (!content || current.running || send.disabled || !valid(current)) return;
-      const user = {role: 'user', content};
-      const messages = [...current.messages.slice(-6).map(m => ({role: m.role, content: m.content.slice(0, 800)})), user];
+      const user = {role: 'user', content, sentAt: Date.now()};
+      const messages = [...current.messages.slice(-6).map(m => ({role: m.role, content: m.content.slice(0, 800)})), {role:user.role, content:user.content}];
       const mode = current.mode || 'practice';
       const bodySize = () => new TextEncoder().encode(JSON.stringify({messages, mode})).length;
       while (messages.length > 1 && bodySize() > 7900) messages.splice(0, 2);
       current.pending = user;
       current.running = true;
       input.value = '';
-      send.disabled = clear.disabled = true;
-      current.status.textContent = 'Ждём ответ…';
+      clear.disabled = true;
+      current.status.textContent = '';
       render();
       let accepted = false;
       try {
@@ -185,7 +227,6 @@
           if (!accepted && !input.value) input.value = content;
           current.pending = null;
           current.running = false;
-          send.disabled = Boolean(current.regionDenied);
           clear.disabled = false;
           render();
         }
