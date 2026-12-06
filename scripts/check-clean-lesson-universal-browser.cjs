@@ -127,11 +127,13 @@ const server=http.createServer((req,res)=>{
     console.log('PASS direct and cabinet '+course+' to exact clean path with visible lesson and no video');
     if(course==='business-ai'){
       multiCourse=true;
+      await page.evaluate(()=>localStorage.removeItem('fluenvia-student-route-course-v1:'+
+        JSON.parse(localStorage.getItem('gostudy-student-session-v1')).user.id));
       await page.goto(base+'/cabinet/lesson/',{waitUntil:'commit'});
       const destinations=page.locator('#unified-destinations button');
       await destinations.last().waitFor();
       assert.equal(await destinations.count(),2);
-      assert.equal(new URL(page.url()).pathname,'/login.html','Must not guess the course');
+      assert.equal(new URL(page.url()).pathname,'/cabinet/lesson/','Must not guess the course or expose legacy path');
       await destinations.filter({hasText:'Business AI'}).click();
       await page.locator('#lessonPages .page.active').waitFor();
       await page.waitForFunction(()=>location.pathname==='/cabinet/lesson/',null,{timeout:5000});
@@ -145,7 +147,7 @@ const server=http.createServer((req,res)=>{
     const page=await signedOut.newPage();
     await page.goto(base+'/cabinet/lesson/',{waitUntil:'commit'});
     await page.locator('#unified-login').waitFor();
-    assert.equal(new URL(page.url()).pathname,'/login.html');
+    assert.equal(new URL(page.url()).pathname,'/login/');
     assert.equal(await page.locator('#lessonPages').count(),0);
   }finally{await signedOut.close();}
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
