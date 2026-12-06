@@ -208,7 +208,7 @@
       const cta = document.createElement('span');
       cta.className = 'fluenvia-ai-cta';
       cta.setAttribute('aria-hidden', 'true');
-      cta.innerHTML = '<span>Начать чат</span><svg viewBox="0 0 24 24" fill="none" focusable="false" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      cta.innerHTML = '<svg viewBox="0 0 24 24" fill="none" focusable="false" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       copy.append(cta);
     }
 
