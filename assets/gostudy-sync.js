@@ -488,9 +488,17 @@
   }
 
   async function authenticate(email, password) {
-    const response = await request('/auth/v1/token?grant_type=password', {
-      method: 'POST', body: {email, password},
-    });
+    const start = Date.now();
+    let response;
+    try {
+      response = await request('/auth/v1/token?grant_type=password', {
+        method: 'POST', body: {email, password},
+      });
+    } catch (error) {
+      window.FluenviaDiagnostics?.report('login', error?.name === 'AbortError' ? 'timeout' : 'network', Date.now()-start);
+      throw error;
+    }
+    if (response.status >= 500) window.FluenviaDiagnostics?.report('login', 'service', Date.now()-start);
     if (!response.ok) throw new Error('Не удалось войти. Проверьте почту и пароль.');
     saveSession(response.data);
   }
@@ -888,7 +896,7 @@
           ? token().then(access => request('/rest/v1/rpc/gostudy_tiktok_a2_my_words',
               {method:'POST',body:{}},access)).then(result => result.ok ? result.data : null)
           : window.GoStudyWorkbookWords?.read());
-        await loadScript('assets/gostudy-v1-vocabulary.js?v=1c99f65ddb6a');
+        await loadScript('assets/gostudy-v1-vocabulary.js?v=be2b8bb1677b');
         // Progress sync may finish after the initial cabinet render.
         setTimeout(()=>window.dispatchEvent(new Event('pageshow')),1200);
         finishEntryScreen();

@@ -42,6 +42,7 @@
       retry.href = location.href;
       retry.textContent = 'Попробовать снова';
       status.replaceChildren('Не удалось завершить загрузку урока. ', retry);
+      window.FluenviaDiagnostics?.report('lesson', 'timeout', 12000);
       finish();
     }, 12000);
     return finish;

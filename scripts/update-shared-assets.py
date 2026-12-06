@@ -57,6 +57,10 @@ def startup_screen(path, html):
                 'const link=document.createElement("a");link.href=location.href;link.textContent="Попробовать снова";'
                 'screen.querySelector(".lesson-loading-title").textContent="Не удалось завершить загрузку.";' 
                 'screen.querySelector(".lesson-loading-track").hidden=true;retry.replaceChildren(link)},45000)</script>')
+    stage = ('homework' if homework_loader else 'cabinet' if path.name.startswith('student-') else
+             'lesson' if protected else 'startup')
+    watchdog = watchdog.replace('retry.replaceChildren(link)',
+                                f'retry.replaceChildren(link);window.FluenviaDiagnostics?.report("{stage}","timeout",45000)')
     pending = ' data-fluenvia-starting' + (' data-fluenvia-starting-workbook' if homework_loader else '')
     return re.sub(r'<body(?=\s|>)[^>]*>', lambda m: m[0][:-1]+pending+'>'+screen+watchdog, html, count=1, flags=re.I)
 
@@ -197,6 +201,12 @@ if sync_updated != sync_source:
 for path in sorted(ROOT.glob('*.html')):
     original = path.read_text()
     html = enable_student_ai(path, enable_clean_route(path, input_styles(startup_screen(path, lesson_entry_loading(path, classroom_controls(original))))))
+    diag = 'assets/gostudy-temporary-diagnostics.js'
+    if diag not in html and any(asset in html for asset in (
+        'gostudy-sync.js', 'gostudy-private-access.js', 'gostudy-jaas-video.js',
+    )):
+        html = re.sub(r'<head(?=\s|>)[^>]*>', lambda m: m[0] +
+                      f'\n<script src="{diag}"></script>', html, count=1, flags=re.I)
     if path.name in {'student-business-ai-finance.html','business-ai-finance-b2-02.html',
                      'business-ai-finance-b2-02-new.html','business-ai-finance-b2-03.html','business-ai-finance-b2-04.html'}:
         clean_entry = 'assets/gostudy-clean-lesson-entry.js'
