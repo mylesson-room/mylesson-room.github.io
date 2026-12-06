@@ -125,8 +125,18 @@
     setLabel('Проверяем урок…');
     try {
       const access = await token();
+      // Confirm membership through the existing room before reading the cabinet assignment.
+      const query = new URLSearchParams({
+        select:'student_id,lesson_path',course:'eq.travel-a2',
+        lesson_path:'eq.'+travelPlanLesson.lesson,student_id:'eq.'+student
+      });
+      const roomResponse = await request('/rest/v1/gostudy_classroom_rooms?'+query,{},access);
       const readAssignment = path=>request(path,{},access);
-      const current = await window.FluenviaAssignmentReader.readCurrent(readAssignment,student,'travel-a2').catch(()=>null);
+      const authorized = roomResponse.ok && Array.isArray(roomResponse.data) &&
+        roomResponse.data.some(row=>row.student_id===student);
+      const current = authorized
+        ? await window.FluenviaAssignmentReader.readCurrent(readAssignment,student,'travel-a2').catch(()=>null)
+        : null;
       const central = window.FluenviaAssignmentReader.fixedPatch(current);
       if (central) {
         if (session?.user?.id!==student) throw Error('Сессия изменилась.');
@@ -145,13 +155,7 @@
         assigned = verifiedAssignment?.lesson_path === travelPlanLesson.lesson;
       } catch { /* Use the same authorized room lookup as the teacher view. */ }
       if (!assigned) {
-        // Verify only the signed-in student's own existing room. This is the
-        // same explicit A Change of Plan assignment used by the teacher view.
-        const query = new URLSearchParams({
-          select:'student_id,lesson_path',course:'eq.travel-a2',
-          lesson_path:'eq.'+travelPlanLesson.lesson,student_id:'eq.'+student
-        });
-        const response = await request('/rest/v1/gostudy_classroom_rooms?'+query,{},access);
+        const response = roomResponse;
         if (response.ok && Array.isArray(response.data)) {
           assigned = response.data.some(row=>row.student_id===student && row.lesson_path===travelPlanLesson.lesson);
         } else {
