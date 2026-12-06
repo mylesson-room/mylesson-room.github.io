@@ -1137,6 +1137,10 @@ async function checkStudentWithoutCourse(browser, origin) {
       assert.ok(isTeacher);
       return route.fulfill({json:student ? [{id:student.id,email:student.email}] : []});
     }
+    if (path.endsWith('/gostudy_teacher_student_emails')) {
+      assert.ok(isTeacher);
+      return route.fulfill({json:assignedCourse ? [{id:student.id,email:student.email}] : []});
+    }
     if (path.endsWith('/gostudy_travel_a2_teacher_view')) {
       const enrolled = [{id:'33333333-3333-4333-8333-333333333333',label:'Existing student'}];
       if (assignedCourse) enrolled.push({id:student.id,label:student.email});
