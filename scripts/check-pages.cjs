@@ -1596,6 +1596,9 @@ async function main() {
                 steps:[{id:'test-choice',title:data.p_homework ? 'Homework' : 'What happened?',instruction:'Choose a reply.',type:'choice',items:[['What did they do?',['Changed dinner plans','Went home alone'],0]]}],
               }});
             }
+            if (action === 'gostudy_teacher_student_emails' && role==='teacher' && course==='general_english_b1_stories') {
+              return route.fulfill({json:[{id:studentId,email:'current-login@example.invalid'}]});
+            }
             const rows = url.endsWith('gostudy_' + course + '_teacher_view')
               ? [{ id: studentId, label: course==='general_english_b1_stories'?'Жанна':'Test student', ...(course==='general_english_b1_stories'?{email:'old-label@example.invalid'}:{}), words: [], assigned, progress: [...progress.values()].map(row => ({key:row.lesson_key, answers:row.state.answers})) }]
               : url.endsWith('gostudy_my_destinations')
@@ -1618,7 +1621,9 @@ async function main() {
           const row=tp.locator('.teacher-student-row').filter({hasText:'Жанна'});
           await row.locator('strong').getByText('Жанна',{exact:true}).waitFor();
           assert.equal(await row.locator('.teacher-avatar').textContent(),'Ж');
-          await tp.locator('#teacher-student-search').fill('old-label@example.invalid');
+          await row.getByText('current-login@example.invalid',{exact:true}).waitFor();
+          assert.equal(await row.getByText('old-label@example.invalid',{exact:true}).count(),0);
+          await tp.locator('#teacher-student-search').fill('current-login@example.invalid');
           await row.waitFor();
           await tp.locator('#teacher-student-search').fill('');
           await sp.getByRole('heading',{name:'Hi, Zhanna!',exact:true}).waitFor();
