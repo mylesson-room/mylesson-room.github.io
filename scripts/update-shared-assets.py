@@ -308,3 +308,8 @@ for path in sorted(ROOT.glob('*.html')):
             html = html.replace('</head>', f'<link rel="stylesheet" href="{css}?v={digest(css)}">\n</head>', 1)
         if html != path.read_text():
             path.write_text(html)
+
+# Build all clean entry points from the exact final templates after asset hashes.
+import runpy
+runpy.run_path(str(ROOT / 'scripts/build-fluenvia-clean-aliases.py'))
+runpy.run_path(str(ROOT / 'scripts/build-fluenvia-student-shells.py'))
