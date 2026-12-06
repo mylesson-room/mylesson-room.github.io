@@ -14,7 +14,7 @@ const mapping={
  'general-english-b1':'general-english-b1','general-english-b1-stories':'general-english-b1-stories','pharma':'pharma-c1',
  'sports-b2':'sports-b2','tiktok-a2':'tiktok-a2','engineering-c1':'engineering-c1','feed-b2':'feed-b2','general-english-b2':'general-english-b2'
 };
-const targets={'art-b1':'art-b1-06.html','sweden-a2':'sweden-a2-03.html','travel-a2':'travel-a2-change-of-plan.html','english-placement':'my-trip-to-vietnam-a2.html','ielts-reading':'ielts-reading-04.html'};
+const targets={'art-b1':'art-b1-06.html','sweden-a2':'sweden-a2-03.html','travel-a2':'travel-a2-the-photo-in-the-book.html','english-placement':'my-trip-to-vietnam-a2.html','ielts-reading':'ielts-reading-04.html'};
 const teacher='10000000-0000-4000-8000-000000000001';
 const room='10000000-0000-4000-8000-000000000002';
 const syntheticStudent='10000000-0000-4000-8000-000000000003';
@@ -73,6 +73,7 @@ const server=http.createServer((req,res)=>{
      assert.ok(authorized,course+': assignment read before access check');
      assert.equal(req.method(),'GET');assert.equal(url.searchParams.get('p_student_id'),student);
      reads++;
+     if(course==='travel-a2') return respond([{student_id:student,course,lesson_path:'travel-a2-change-of-plan.html',source:'travel_plan_room'},initialRow]);
      return respond([initialRow]);
     }
     if(course==='ielts-reading' && url.pathname.endsWith('/gostudy_private_lessons'))return respond([{lesson_payload:{
