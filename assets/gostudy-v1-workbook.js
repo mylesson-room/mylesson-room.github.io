@@ -234,6 +234,13 @@ function showVocabularyFailure(error,form){
 }
 
 const {makeWord} = window.GoStudyLessonControls;
+function keepStoriesLegacyCopy(word){
+ const legacy=JSON.parse(stores.getItem(WORDS_KEY)||'{}')||{};
+ const words=Array.isArray(legacy.words)?legacy.words:[];
+ const match=words.findIndex(w=>String(w.en||'').toLowerCase()===word.en.toLowerCase());
+ if(match<0)words.push(word);else words[match]=word;
+ stores.setItem(WORDS_KEY,JSON.stringify({...legacy,words}));
+}
 async function saveVocabulary(word){
  if(!word)return false;
  if(document.body.dataset.cloudVocabulary==='sweden-a2')
@@ -244,7 +251,15 @@ async function saveVocabulary(word){
    const saved=window.FinanceLive.send('word',word,true);
    if(!saved)throw Error('Словарь ещё подключается. Попробуйте снова.');
    await saved;
-   window.GoStudyWordActions?.restore(word,WORDS_KEY,stores);
+   try {
+     window.GoStudyWordActions?.restore(word,WORDS_KEY,stores);
+     if(config.course === 'general-english-b1-stories' && !student) keepStoriesLegacyCopy(word);
+   } catch(error) { console.warn('Vocabulary legacy copy:',error.message); }
+   // Old Stories resources still read the legacy source. Mirror only after the
+   // shared save; a legacy error cannot invalidate an already-persisted word.
+   if(config.course === 'general-english-b1-stories' && student) {
+     void window.GoStudyWorkbookWords?.add(word.en,word.ru).catch(error=>console.warn('Vocabulary legacy copy:',error.message));
+   }
    drawWords();
    return true;
  }
@@ -264,11 +279,7 @@ async function saveVocabulary(word){
      })();
    }
    try{
-     const legacy=JSON.parse(stores.getItem(WORDS_KEY)||'{}')||{};
-     const words=Array.isArray(legacy.words)?legacy.words:[];
-     const match=words.findIndex(w=>String(w.en||'').toLowerCase()===word.en.toLowerCase());
-     if(match<0)words.push(word);else words[match]=word;
-     stores.setItem(WORDS_KEY,JSON.stringify({...legacy,words}));
+     keepStoriesLegacyCopy(word);
      drawWords();
      return true;
    }catch(error){console.warn('B1 vocabulary save:',error.message);return false;}
