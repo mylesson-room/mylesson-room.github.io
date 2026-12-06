@@ -1,7 +1,7 @@
 /* Shared teacher lesson selection. Michael is the default pilot; other courses opt in through settings. */
 (() => {
 'use strict';
-const teacherPage=location.pathname.endsWith('/gostudy-teacher.html');
+const teacherPage=(document.querySelector('meta[name="fluenvia-document-source"]')?.content || location.pathname).endsWith('/gostudy-teacher.html');
 const defaults={
  id:'michael',name:'Михаил',toName:'Михаилу',ofName:'Михаила',profileCourse:'business_ai_finance',
  cabinet:'student-business-ai-finance.html',roomQuery:'/rest/v1/gostudy_finance_room?select=student_id,teacher_id',
@@ -16,7 +16,7 @@ const defaults={
 let extras=[];try{extras=JSON.parse(document.querySelector('#lesson-assignment-settings')?.textContent||'[]');}catch{}
 for(const spec of [defaults,...(Array.isArray(extras)?extras:[])]){
  if(!/^[a-z][a-z0-9-]*$/.test(spec.id)||!/^gostudy_[a-z_]+_lesson_selection$/.test(spec.table))continue;
- const studentPage=location.pathname.endsWith('/'+spec.cabinet);
+ const studentPage=(document.querySelector('meta[name="fluenvia-document-source"]')?.content || location.pathname).endsWith('/'+spec.cabinet);
  if(!teacherPage&&!studentPage)continue;
  const OLD=spec.initial,catalog=spec.lessons;
 let busy=false,room=null,current=OLD,form=null,status=null,ready=false;
