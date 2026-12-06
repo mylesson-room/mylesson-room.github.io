@@ -100,7 +100,7 @@ async function create(browser,base,id,mobile){
     await tutor.page.waitForFunction(()=>document.querySelector('input[type=radio][name="sweden-02-v1-2:0"][value="1"]')?.checked===true,null,{timeout:15000});
     console.log('OLGA TWO ROLES PASS: real exercise click arrives in teacher workbook');
     await learner.page.getByRole('tab',{name:'Chat'}).click();
-    const input=learner.page.locator('#finance-chat-form input');
+    const input=learner.page.locator('#finance-chat-form textarea');
     await input.fill('Hello from synthetic Olga');
     await learner.page.locator('#finance-chat-form button').click();
     await tutor.page.waitForFunction(()=>document.querySelector('#finance-messages')?.textContent.includes('Hello from synthetic Olga'),null,{timeout:15000});

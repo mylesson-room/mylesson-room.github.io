@@ -1384,7 +1384,7 @@ async function checkVietnamA2PrivateClassroom(browser,origin){
     await sp.locator('#page-0.active').waitFor();
     await openChat(sp);
     await openChat(tp);
-    await sp.locator('#finance-chat-form input').fill('Test Vietnam A2 class message');
+    await sp.locator('#finance-chat-form textarea').fill('Test Vietnam A2 class message');
     await sp.locator('#finance-chat-form button').click();
     await tp.locator('#finance-messages').getByText('Test Vietnam A2 class message',{exact:true}).waitFor();
     await tp.locator('#openLessonDictionary').click();
@@ -1713,7 +1713,7 @@ async function main() {
           for(const page of [sp,tp]){
             await openChat(page);
           }
-          await sp.locator('#finance-chat-form input').fill('Shared migration chat');
+          await sp.locator('#finance-chat-form textarea').fill('Shared migration chat');
           await sp.locator('#finance-chat-form button').click();
           await tp.locator('#finance-messages').getByText('Shared migration chat',{exact:true}).waitFor();
           console.log(course+': Michael shell, old progress key, exercises and media, teacher/student answers, chat and explicit page move verified');
@@ -1784,7 +1784,7 @@ async function main() {
           await sp.locator('#page-2 #fs3-match-1 button[data-choice="D"]').click();
           await sp.locator('#page-2 .feedback.good').first().filter({hasText:'Correct'}).waitFor();
           await Promise.all([sp,tp].map(openApprovedLessonChat));
-          await sp.locator('#finance-chat-form input').fill('First Sales C1 continuation test');
+          await sp.locator('#finance-chat-form textarea').fill('First Sales C1 continuation test');
           await sp.locator('#finance-chat-form button').click();
           await tp.locator('#finance-messages').getByText('First Sales C1 continuation test',{exact:true}).waitFor();
           await tp.locator('#openLessonDictionary').click();
@@ -1896,7 +1896,7 @@ async function main() {
           await sp.locator('#back').click();
           await sp.locator('#page-3.active').waitFor();
           await Promise.all([sp,tp].map(openApprovedLessonChat));
-          await sp.locator('#finance-chat-form input').fill('Pharma C1 evidence review test');
+          await sp.locator('#finance-chat-form textarea').fill('Pharma C1 evidence review test');
           await sp.locator('#finance-chat-form button').click();
           await tp.locator('#finance-messages').getByText('Pharma C1 evidence review test',{exact:true}).waitFor();
           await tp.locator('#openLessonDictionary').click();
@@ -1993,7 +1993,7 @@ async function main() {
           await choice.getByRole('button',{name:/break into the mainstream/}).click();
           await sp.locator('#page-2 .feedback').first().filter({hasText:'Correct'}).waitFor();
           await Promise.all([sp,tp].map(openApprovedLessonChat));
-          await sp.locator('#finance-chat-form input').fill('Korean Wave classroom test');
+          await sp.locator('#finance-chat-form textarea').fill('Korean Wave classroom test');
           await sp.locator('#finance-chat-form button').click();
           await tp.locator('#finance-messages').getByText('Korean Wave classroom test',{exact:true}).waitFor();
           await tp.locator('#openLessonDictionary').click();
@@ -2104,7 +2104,7 @@ async function main() {
           await sp.getByRole('button',{name:'Check answers'}).click();
           await sp.getByText('1 / 6 correct',{exact:true}).waitFor();
           await Promise.all([sp,tp].map(openApprovedLessonChat));
-          await sp.locator('#finance-chat-form input').fill('Finance B1 test chat');
+          await sp.locator('#finance-chat-form textarea').fill('Finance B1 test chat');
           await sp.locator('#finance-chat-form button').click();
           await tp.locator('#finance-messages').getByText('Finance B1 test chat',{exact:true}).waitFor();
           await tp.locator('#openLessonDictionary').click();

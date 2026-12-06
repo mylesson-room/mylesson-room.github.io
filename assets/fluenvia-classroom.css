@@ -68,7 +68,7 @@ body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premi
 body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) #finance-messages li{width:fit-content;max-width:90%;padding:9px 12px;background:#eaf0ff;border:0;border-radius:13px;margin:0 auto 10px 0;color:#1c3265;font-size:14px;overflow-wrap:anywhere}
 body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) #finance-messages .chat-own{margin-inline:auto 0;background:#efedf2;color:var(--ink)}
 body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) #finance-chat-form{display:flex;gap:8px;margin-top:12px}
-body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) #finance-chat-form input{width:100%;min-width:0;border:1px solid var(--stroke);border-radius:13px;padding:10px 12px;background:#fff;color:var(--ink);font-size:14px}
+body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) #finance-chat-form textarea{width:100%;min-width:0;border:1px solid var(--stroke);border-radius:13px;padding:10px 12px;background:#fff;color:var(--ink);font-size:14px}
 body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) #finance-chat-form button{display:grid;place-items:center;flex:none;width:44px;min-height:44px;margin:0;border:0;border-radius:11px;background:var(--primary);color:#fff;padding:0}
 body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) .dictionary-add-form input{border-color:var(--stroke);border-radius:13px;background:#fff;color:var(--ink);font-size:14px}
 body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) .dictionary-translation-row button{background:var(--class-dark);border-radius:13px}
@@ -259,7 +259,7 @@ body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premi
 
 /* Chrome keeps :focus-visible on clicked text fields. Use a quiet inset
    indicator on those fields while retaining keyboard focus on controls. */
-body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) #finance-chat-form input:focus {
+body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) #finance-chat-form textarea:focus {
   outline:none;border-color:#858da0;box-shadow:inset 0 0 0 1px #858da0;
 }
 body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) #lessonVideo .video-workspace.fluenvia-call-layout:not(.jaas-on-call) {

@@ -287,3 +287,24 @@ if clean_lesson_entry.exists():
     updated = ASSET.sub(lambda match: f'{match[1]}?v={digest(match[1])}', html)
     if updated != html:
         clean_lesson_entry.write_text(updated)
+
+# Human lesson chat only; keep the composer and line-break styles in one bundle.
+for path in sorted(ROOT.glob('*.html')):
+    html = path.read_text()
+    composer = 'assets/gostudy-classroom-composer.js'
+    human_chat = (any(asset in html for asset in (
+        'assets/gostudy-v1-lesson.js', 'assets/gostudy-v1-classroom.js',
+        'assets/gostudy-b1-stories-chat.js', 'assets/fluenvia-michael-light-loader.js',
+        'assets/gostudy-ielts-reading.js', 'assets/gostudy-placement.js',
+        'assets/gostudy-vietnam-a2.js',
+    )) and not any(marker in html for marker in (
+        'data-homework-layout', 'data-homework-only', 'data-vietnam-homework', 'data-placement-cabinet',
+    )))
+    if human_chat and 'homework' not in path.stem:
+        css = 'assets/gostudy-classroom-composer.css'
+        if composer not in html:
+            html = html.replace('</head>', f'<script src="{composer}?v={digest(composer)}"></script>\n</head>', 1)
+        if css not in html:
+            html = html.replace('</head>', f'<link rel="stylesheet" href="{css}?v={digest(css)}">\n</head>', 1)
+        if html != path.read_text():
+            path.write_text(html)

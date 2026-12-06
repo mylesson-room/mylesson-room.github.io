@@ -130,7 +130,7 @@ const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while
   await closeDictionary(student.page);
   await openChat(teacher.page);
   await openChat(student.page);
-  await teacher.page.locator('#finance-chat-form input').fill('Please describe the pattern.');
+  await teacher.page.locator('#finance-chat-form textarea').fill('Please describe the pattern.');
   await teacher.page.locator('#finance-chat-form button').click();
   await waitFor(()=>student.page.locator('#finance-messages').textContent().then(t=>t.includes('Please describe the pattern.')),'shared chat');
   // A legacy page event must not navigate a scoped lesson.

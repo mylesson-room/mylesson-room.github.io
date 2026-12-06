@@ -11,7 +11,7 @@ const server=createServer(async(req,res)=>{const name=decodeURIComponent(new URL
  catch{res.writeHead(404).end()}
 });
 async function contextFor(browser,id,isStudent){
- const context=await browser.newContext({viewport:isStudent?{width:390,height:844}:{width:1350,height:820}});
+ const context=await browser.newContext({viewport:isStudent?{width:390,height:844}:{width:1350,height:820},isMobile:isStudent,hasTouch:isStudent});
  await context.addInitScript(({id})=>sessionStorage.setItem('gostudy-cloud-session-v1',JSON.stringify({user:{id},access_token:'test-'+id,expires_at:Date.now()+3600000})),{id});
  await context.route('https://*.supabase.co/**',route=>{
   const url=new URL(route.request().url()),name=url.pathname,method=route.request().method(),body=method==='GET'?{}:(route.request().postDataJSON()||{});
@@ -54,15 +54,57 @@ async function contextFor(browser,id,isStudent){
   await Promise.all([studentChat.waitFor(),teacherChat.waitFor()]);
   await Promise.all([sp,tp].map(p=>p.waitForFunction(()=>document.querySelector('#finance-live-status')?.textContent?.trim()==='Онлайн · общая комната' && window.FinanceLive?.connected()===true)));
   await studentChat.click();
-  await sp.locator('#finance-chat-form input').fill('Hello from the student');
-  await sp.locator('#finance-chat-form button').click();
-  await sp.locator('#finance-messages li').filter({hasText:'Hello from the student'}).waitFor({timeout:12000});
+  const studentInput=sp.locator('#finance-chat-form textarea');
+  const teacherInput=tp.locator('#finance-chat-form textarea');
+  const chatEvents=()=>events.filter(e=>e.kind==='chat');
+  async function compose(input,first,second,checkIme=false) {
+    await input.fill(first);
+    await input.press('End');
+    await input.press('Shift+Enter');
+    await input.press(second[0]);
+    await input.fill(await input.inputValue()+second.slice(1));
+    const expected=first+'\n'+second;
+    assert.equal(await input.inputValue(),expected,'Shift+Enter inserts a real newline');
+    if(checkIme){
+      await input.evaluate(el=>{
+        el.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));
+        el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+        el.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true}));
+        el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',isComposing:true,bubbles:true,cancelable:true}));
+        el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',keyCode:229,bubbles:true,cancelable:true}));
+        el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',repeat:true,bubbles:true,cancelable:true}));
+      });
+      assert.equal(await input.inputValue(),expected,'IME confirmation/repeated Enter does not submit');
+    }
+    return expected;
+  }
+  async function saw(page,message){
+    const body=page.locator('#finance-messages li > span').filter({hasText:message.split('\n')[0]});
+    await body.waitFor({timeout:12000});
+    assert.equal(await body.textContent(),message,'Newline survives transport and history rendering');
+    assert.equal(await body.evaluate(el=>getComputedStyle(el).whiteSpace),'pre-wrap');
+  }
+  const fromStudent=await compose(studentInput,'Hello from the student','another line',true);
+  assert.equal(chatEvents().length,0,'Composition had no outgoing messages');
+  await studentInput.press('Enter');
+  await studentInput.press('Enter');
+  await saw(sp,fromStudent);
+  assert.equal(chatEvents().length,1);
+  assert.equal(chatEvents()[0].payload.text,fromStudent);
   await teacherChat.locator('.fluenvia-chat-unread:not([hidden])').waitFor({timeout:12000});
   await teacherChat.click();
-  await tp.locator('#finance-messages li').filter({hasText:'Hello from the student'}).waitFor({timeout:12000});
-  await tp.locator('#finance-chat-form input').fill('Hello from the teacher');
-  await tp.locator('#finance-chat-form button').click();
-  await sp.locator('#finance-messages li').filter({hasText:'Hello from the teacher'}).waitFor({timeout:12000});
+  await saw(tp,fromStudent);
+  const fromTeacher=await compose(teacherInput,'Hello from the teacher','second line');
+  assert.equal(chatEvents().length,1);
+  await teacherInput.press('Enter');
+  await teacherInput.press('Enter');
+  await saw(sp,fromTeacher);
+  assert.equal(chatEvents().length,2);
+  assert.equal(chatEvents()[1].payload.text,fromTeacher);
+  await studentInput.fill('Sent with the mobile button');
+  await sp.locator('#finance-chat-form button').tap();
+  await saw(tp,'Sent with the mobile button');
+  assert.equal(chatEvents().length,3);
   // The original answer ID remains unchanged and is seen by the teacher.
   await sp.locator('#next').click();
   await sp.locator('input[name="newhome-nora:0"][value="1"]').check();
