@@ -21,8 +21,10 @@
     const response = await request('/rest/v1/rpc/gostudy_current_cabinet_assignments?'+new URLSearchParams({p_student_id:studentId}));
     if(!response?.ok || !Array.isArray(response.data)) throw Error('Не удалось прочитать назначение.');
     const rows=response.data.filter(row=>row.student_id===studentId&&row.course===course);
-    if(rows.length>1) throw Error('Неоднозначное назначение.');
-    return rows[0]||null;
+    const fixed=rows.filter(row=>row.source==='cabinet_assignment');
+    const candidates=fixed.length ? fixed : rows;
+    if(candidates.length>1) throw Error('Неоднозначное назначение.');
+    return candidates[0]||null;
   }
   function fixedPatch(row) {
     if(!row || row.source!=='cabinet_assignment') return null;

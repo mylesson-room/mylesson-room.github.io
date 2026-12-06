@@ -125,10 +125,23 @@
     setLabel('Проверяем урок…');
     try {
       const access = await token();
+      const readAssignment = path=>request(path,{},access);
+      const current = await window.FluenviaAssignmentReader.readCurrent(readAssignment,student,'travel-a2').catch(()=>null);
+      const central = window.FluenviaAssignmentReader.fixedPatch(current);
+      if (central) {
+        if (session?.user?.id!==student) throw Error('Сессия изменилась.');
+        window.FluenviaAssignmentView.apply(central);
+        document.body.dataset.assignmentSource='cabinet_assignment';
+        window.FluenviaCleanLessonRoute?.confirmCabinet(student,central.lesson,()=>session?.user?.id);
+        setLabel(defaultLabel);
+        link.removeEventListener('click', guard);
+        link.removeEventListener('auxclick', guard);
+        return;
+      }
       let assigned = false;
       let verifiedAssignment;
       try {
-        verifiedAssignment = await window.FluenviaAssignmentReader.read(path=>request(path,{},access),student,'travel-a2');
+        verifiedAssignment = await window.FluenviaAssignmentReader.read(readAssignment,student,'travel-a2');
         assigned = verifiedAssignment?.lesson_path === travelPlanLesson.lesson;
       } catch { /* Use the same authorized room lookup as the teacher view. */ }
       if (!assigned) {
@@ -1714,10 +1727,11 @@
       const catalog = teacherCatalog[student.course];
       const central=student.centralAssignment;
       if(catalog&&central){
-        const existing=catalog.lessons.find(lesson=>lesson.lesson.split(/[?#]/)[0]===central.lesson);
+        const lessons=student.travelPlanAssigned ? [...catalog.lessons,travelPlanLesson] : catalog.lessons;
+        const existing=lessons.find(lesson=>lesson.lesson.split(/[?#]/)[0]===central.lesson);
         const active={...existing,title:central.title,lesson:central.lesson,
           homework:central.homework,homeworkTitle:central.homeworkTitle};
-        return {...catalog,lessons:[...catalog.lessons.filter(lesson=>lesson!==existing),active]};
+        return {...catalog,lessons:[...lessons.filter(lesson=>lesson!==existing),active]};
       }
       const assigned = student.travelPlanAssigned ? travelPlanLesson : student.swedenLesson || student.placementLesson;
       return assigned ? {...catalog,lessons:[...catalog.lessons,assigned]} : catalog;

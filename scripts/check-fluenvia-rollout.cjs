@@ -58,9 +58,16 @@ for (const route of newProtectedMichaelLessons) {
  assert.ok(body.includes('data-fluenvia-classroom="michael"') && !body.includes('data-homework-only'),route+' canonical lesson, not homework');
  assert.ok(source.includes('id="gostudyAccessGate"') && source.includes('gostudy-finance-private-lesson.js'),route+' protected private workbook');
 }
+const newProtectedSharedLessons = new Set(['travel-a2-the-photo-in-the-book.html']);
+for (const route of newProtectedSharedLessons) {
+ const source=fs.readFileSync(route,'utf8');
+ const body=source.match(/<body[^>]*>/)[0];
+ assert.ok(body.includes('data-fluenvia-classroom="shared"') && body.includes('data-room-auth-only') && !body.includes('data-homework-only'),route+' shared protected lesson');
+ assert.ok(source.includes('id="gostudyAccessGate"') && source.includes('gostudy-finance-private-lesson.js'),route+' protected private workbook');
+}
 for(const route of fs.readdirSync('.').filter(name=>name.endsWith('.html'))){
  const source=fs.readFileSync(route,'utf8');
- assert.equal(/<body[^>]* data-fluenvia-video-panel-pilot(?:[ >])/.test(source),sharedVideoActive.has(route)||newProtectedMichaelLessons.has(route),
+ assert.equal(/<body[^>]* data-fluenvia-video-panel-pilot(?:[ >])/.test(source),sharedVideoActive.has(route)||newProtectedMichaelLessons.has(route)||newProtectedSharedLessons.has(route),
    route+' panel rollout scope (never activate it in homework or archived lessons)');
 }
 console.log('All 18 rollout lesson routes accounted for.'+(exact?' Source verified: 17 opt-ins only; homework and Michael unchanged.':''));
