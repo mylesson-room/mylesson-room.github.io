@@ -39,11 +39,13 @@
   const detail=document.createElement('details');
   detail.className='sweden-legacy-details';
   const summary=document.createElement('summary');
-  summary.textContent='Сохранённые материалы из старого кабинета';
+  summary.textContent='Архив';
   const message=document.createElement('p');
   message.textContent='Старые слова и ответы не удалены. Открывайте этот раздел с того же устройства, на котором Вы занимались раньше.';
   const old=document.createElement('a');old.href='sweden-cabinet-legacy.html';old.textContent='Открыть старый кабинет для проверки сохранённых ответов';
-  detail.append(summary,message,old);status.after(detail);
+  detail.append(summary,message,old);
+  // Keep archived browser data reachable without rendering an extra cabinet card.
+  document.querySelector('#student-account-panel .student-account-menu__logout')?.before(detail);
   let liveLoadedFor=null;
   let verified=null;
   let pending=null;
