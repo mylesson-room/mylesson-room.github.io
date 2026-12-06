@@ -6,7 +6,7 @@
     video.innerHTML = '<strong>Видеосвязь</strong><a href="https://telemost.yandex.ru/" target="_blank" rel="noopener noreferrer">Открыть Телемост ↗</a>';
     const chat = document.createElement('section');
     chat.className = 'finance-chat';
-    chat.innerHTML = '<h2>Чат урока</h2><p id="finance-live-status" role="status">Подключаемся…</p><div class="v1-room-messages" role="log" aria-label="Сообщения"></div><form id="finance-chat-form"><input aria-label="Сообщение" maxlength="1000" required><button>Отправить</button></form>';
+    chat.innerHTML = '<h2>Чат урока</h2><p id="finance-live-status" role="status">Подключаемся…</p><div class="v1-room-messages" role="log" aria-label="Сообщения"></div><form id="finance-chat-form"><textarea data-lesson-chat-composer rows="2" enterkeyhint="send" aria-label="Сообщение" maxlength="1000" required></textarea><button type="submit">Отправить</button></form>';
     sidebar.prepend(video, chat);
     const dictionary = header.querySelector('#dictBtn');
     if (dictionary) dictionary.setAttribute('aria-label','Dictionary');
@@ -31,11 +31,12 @@
 
     const send = (kind, payload) => window.FinanceLive?.send(kind, payload);
     const messages = chat.querySelector('[role=log]');
-    const message = chat.querySelector('input');
+    const message = chat.querySelector('textarea');
     const submit = chat.querySelector('button');
     submit.disabled = true;
     chat.querySelector('form').onsubmit = event => {
       event.preventDefault();
+      if (submit.disabled) return;
       const text = message.value.trim();
       if (text && send('chat',{text})) message.value = '';
     };
