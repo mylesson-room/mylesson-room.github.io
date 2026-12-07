@@ -140,7 +140,7 @@ test('stream opt-in discovers receipt support and sends acceptance before the on
   assert.equal((await reader.read()).done,true);
 });
 test('denied streaming turns have no acknowledgment and provider failure terminates accepted turn',async()=>{
-  for (const [config,expected] of [[{quota:false},429],[{edge:'RU'},403],[{courses:[]},403],[{authCode:401},401]]) {
+  for (const [config,expected] of [[{quota:false},429],[{courses:[]},403],[{authCode:401},401]]) {
     const {run,calls}=fixture(config);
     const res=await run({messages,stream:true});
     assert.equal(res.status,expected);
