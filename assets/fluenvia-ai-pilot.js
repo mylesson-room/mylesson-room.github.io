@@ -19,14 +19,51 @@
     const id = typeof api?.userId === 'function' ? api.userId() : api?.userId;
     return typeof id === 'string' && id && id.length <= 160 ? id : null;
   };
-  const clock = new Intl.DateTimeFormat(undefined, {hour:'2-digit', minute:'2-digit'});
-  const validStamp = value => Number.isSafeInteger(value) && value > 0 && value <= Date.now();
+  async function parseTurn(response, onAccepted) {
+    if (!response.ok || !response.headers.get('content-type')?.startsWith('application/x-ndjson')) {
+      return {ok: response.ok, status: response.status, data: await response.json().catch(() => null)};
+    }
+    if (!response.body) return {ok:false, data:null};
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let pending = '', received = 0, accepted = false, result;
+    try {
+      for (;;) {
+        const {value, done} = await reader.read();
+        if (done) break;
+        received += value.byteLength;
+        if (received > 8192) throw Error('oversized chat stream');
+        pending += decoder.decode(value,{stream:true});
+        for (let end; (end = pending.indexOf('\n')) >= 0;) {
+          const event = JSON.parse(pending.slice(0,end));
+          pending = pending.slice(end+1);
+          if (event.type === 'accepted' && !accepted && !result) {
+            accepted = true;
+            onAccepted();
+          } else if (accepted && !result && event.type === 'reply' && typeof event.reply === 'string') {
+            result = {ok:true, data:{reply:event.reply}};
+          } else if (accepted && !result && event.type === 'error') {
+            result = {ok:false, data:{error:event.error}};
+          } else {
+            throw Error('unexpected chat stream event');
+          }
+        }
+      }
+      if (pending.trim() || !result) throw Error('incomplete chat stream');
+      return result;
+    } catch {
+      await reader.cancel().catch(() => {});
+      return {ok:false, data:null};
+    } finally {
+      reader.releaseLock();
+    }
+  }
   const load = id => {
     try {
       const parsed = JSON.parse(localStorage.getItem(key(id)) || '[]');
       const entries = Array.isArray(parsed) ? parsed.filter(m => m && ['user', 'assistant'].includes(m.role)
         && typeof m.content === 'string' && m.content.trim() && m.content.length <= maxEntry)
-        .slice(-maxHistory).map(({role, content, sentAt}) => ({role, content, ...(role === 'user' && validStamp(sentAt) ? {sentAt} : {})})) : [];
+        .slice(-maxHistory).map(({role, content}) => ({role, content})) : [];
       return entries.length % 2 === 0 && entries.every((m, i) => m.role === (i % 2 ? 'assistant' : 'user')) ? entries : [];
     } catch { return []; }
   };
@@ -36,16 +73,19 @@
   let nextProbe = 0;
   const watchedTiles = new WeakSet();
   const chooseTile = () => document.querySelector('.vocab-feature--ai');
-  async function request(current, method, body) {
+  async function request(current, method, body, onAccepted) {
     const {api, id} = current;
     const token = await (typeof api.token === 'function' ? api.token() : api.token);
     if (!token || !valid(current)) return null;
-    return api.request(endpoint, {method, ...(body ? {body} : {})}, token);
+    const wantsStream = onAccepted && current.canStream && api.supportsResponseStream === true && typeof ReadableStream === 'function';
+    const url = method === 'GET' && api.supportsResponseStream === true ? endpoint + '?readReceipts=1' : endpoint;
+    return api.request(url, {method, ...(body ? {body: wantsStream ? {...body, stream:true} : body} : {}),
+      ...(wantsStream ? {onResponse: response => parseTurn(response, onAccepted)} : {})}, token);
   }
   const valid = current => state === current && auth() === current.api && identity(current.api) === current.id;
-  const save = current => {
+  const save = (current, messages = current.messages) => {
     if (!valid(current)) return;
-    try { localStorage.setItem(key(current.id), JSON.stringify(current.messages.slice(-maxHistory))); }
+    try { localStorage.setItem(key(current.id), JSON.stringify(messages.slice(-maxHistory))); }
     catch { current.status.textContent = 'Не удалось сохранить переписку в этом браузере.'; }
   };
 
@@ -122,29 +162,24 @@
       list.replaceChildren(...[
         ...(!current.messages.length && !current.pending ? [{role: 'assistant', content: greeting}] : []),
         ...current.messages, ...(current.pending ? [current.pending] : [])
-      ].map(({role, content, sentAt}, index) => {
-        const bubble = document.createElement('li');
-        bubble.dataset.role = role;
+      ].map(({role, content}, index) => {
+        const row = document.createElement('li');
+        row.dataset.role = role;
+        const bubble = document.createElement('div');
+        bubble.className = 'ai-chat-bubble';
         bubble.textContent = content;
-        if (role === 'user' && validStamp(sentAt)) {
-          const meta = document.createElement('span');
-          meta.className = 'ai-chat-message-meta';
-          const time = document.createElement('time');
-          time.dateTime = new Date(sentAt).toISOString();
-          time.textContent = clock.format(sentAt);
-          meta.append(time);
-          // The endpoint confirms processing only when the AI reply arrives.
-          if (index < current.messages.length) {
-            const receipt = document.createElement('span');
-            receipt.lang = 'en';
-            receipt.textContent = 'Read';
-            meta.append(receipt);
-          }
-          bubble.append(meta);
+        row.append(bubble);
+        // A completed exchange, or an actual successful reply waiting to be revealed.
+        if (role === 'user' && (index < current.messages.length || current.pendingRead)) {
+          const receipt = document.createElement('span');
+          receipt.className = 'ai-chat-receipt';
+          receipt.lang = 'en';
+          receipt.textContent = 'Read';
+          row.append(receipt);
         }
-        return bubble;
+        return row;
       }));
-      typing.hidden = !current.running;
+      typing.hidden = !current.typing;
       chips.hidden = current.messages.length > 0 || current.running;
       scroll.scrollTop = scroll.scrollHeight;
     }
@@ -184,6 +219,7 @@
         const result = await request(current, 'GET');
         if (!valid(current)) return;
         current.regionDenied = !(result?.ok && result?.data?.enabled === true);
+        current.canStream = result?.data?.readReceipts === true;
         current.status.textContent = result?.ok && result?.data?.enabled === true ? '' : labelFor(result?.data?.error);
       } catch {
         if (valid(current)) current.status.textContent = labelFor();
@@ -196,7 +232,8 @@
       ev.preventDefault();
       const content = input.value.trim().slice(0, 800);
       if (!content || current.running || send.disabled || !valid(current)) return;
-      const user = {role: 'user', content, sentAt: Date.now()};
+      const startedAt = performance.now();
+      const user = {role: 'user', content};
       const messages = [...current.messages.slice(-6).map(m => ({role: m.role, content: m.content.slice(0, 800)})), {role:user.role, content:user.content}];
       const mode = current.mode || 'practice';
       const bodySize = () => new TextEncoder().encode(JSON.stringify({messages, mode})).length;
@@ -208,8 +245,21 @@
       current.status.textContent = '';
       render();
       let accepted = false;
+      let receiptTimer, typingTimer;
+      function showReceipt() {
+        receiptTimer = setTimeout(() => {
+          if (!valid(current) || current.pending !== user) return;
+          current.pendingRead = true;
+          render();
+          typingTimer = setTimeout(() => {
+            if (!valid(current) || current.pending !== user) return;
+            current.typing = true;
+            render();
+          }, 120);
+        }, Math.max(0, 1200 - (performance.now() - startedAt)));
+      }
       try {
-        const result = await request(current, 'POST', {messages, mode});
+        const result = await request(current, 'POST', {messages, mode}, showReceipt);
         if (!valid(current)) return;
         if (!result?.ok || typeof result.data?.reply !== 'string' || !result.data.reply.trim()) {
           current.regionDenied = result?.data?.error === 'region_unavailable';
@@ -217,15 +267,19 @@
           return;
         }
         accepted = true;
-        current.messages = [...current.messages, user, {role: 'assistant', content: result.data.reply.slice(0, maxEntry)}].slice(-maxHistory);
+        current.messages = [...current.messages, user, {role:'assistant', content:result.data.reply.slice(0,maxEntry)}].slice(-maxHistory);
         current.status.textContent = '';
         save(current);
       } catch {
         if (valid(current)) current.status.textContent = labelFor();
       } finally {
+        clearTimeout(receiptTimer);
+        clearTimeout(typingTimer);
         if (valid(current)) {
           if (!accepted && !input.value) input.value = content;
           current.pending = null;
+          current.pendingRead = false;
+          current.typing = false;
           current.running = false;
           clear.disabled = false;
           render();
@@ -286,6 +340,7 @@
       const probe = await request(current, 'GET');
       if (!valid(current) || captured !== generation) return;
       const enabled = probe?.ok && probe.data?.enabled === true;
+      current.canStream = probe?.data?.readReceipts === true;
       current.regionDenied = probe?.data?.error === 'region_unavailable';
       if (!enabled && !current.regionDenied) {
         state = null;

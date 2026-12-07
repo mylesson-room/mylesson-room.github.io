@@ -79,6 +79,7 @@ async function raw(path,opts={},bearer){
  const timeout=setTimeout(()=>controller.abort(),14000);
  try{
   const response=await fetch(project+path,{method:opts.method||'GET',headers,body:opts.body!==undefined?JSON.stringify(opts.body):undefined,signal:controller.signal});
+  if(typeof opts.onResponse === 'function') return await opts.onResponse(response);
   const data=response.status===204?null:await response.json().catch(()=>null);
   return {ok:response.ok,status:response.status,data};
  }finally{
@@ -148,7 +149,7 @@ function finishEntry() {
  document.body.removeAttribute('data-fluenvia-starting');
 }
 const api=window.GoStudyPrivateAccess={
- ready,finishEntry,room:()=>room,userId:()=>user?.id||null,token,request,getUser:()=>user,signOutStudent
+ ready,finishEntry,supportsResponseStream:true,room:()=>room,userId:()=>user?.id||null,token,request,getUser:()=>user,signOutStudent
 };
 form?.addEventListener('submit',async event=>{
  event.preventDefault();
