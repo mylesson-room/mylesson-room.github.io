@@ -14,7 +14,7 @@ const refundFixture=process.env.FLUENVIA_REFUND_FIXTURE
  : {...fixture,title:'The €60 Refund',hero:'The €60 Refund',key:'gostudy-finance-refund-b2-v1',answerNamespace:'finance4:',
   steps:Array.from({length:7},(_,i)=>({id:'fixture-refund-'+i,title:'Stage '+(i+1),type:'write',minutes:i===0?8:7}))};
 
-let selected=OLD,seq=0,events=[];
+let selected=OLD,seq=0,events=[],holdRefund;
 const server=http.createServer((req,res)=>{
  let rel=decodeURIComponent(new URL(req.url,'http://local').pathname).replace(/^\//,'')||'index.html';
  if(rel.endsWith('/'))rel+='index.html';
@@ -39,11 +39,15 @@ const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while
   },{user,TEACHER});
   await ctx.route('**/*',async route=>{
    const url=new URL(route.request().url());
-   if(url.origin===base)return route.continue();
+   if(url.origin===base){
+    if(holdRefund && url.pathname==='/'+REFUND) await holdRefund;
+    return route.continue();
+   }
    if(!url.hostname.endsWith('.supabase.co'))return route.abort();
    const req=route.request(),actor=(req.headers().authorization||'').replace('Bearer ','');
    const json=(body,status=200)=>route.fulfill({status,json:body});
    if(url.pathname==='/auth/v1/user')return json(actor?{id:actor,email:'fixture@example.test'}:{},actor?200:401);
+   if(url.pathname.endsWith('/rpc/gostudy_my_destinations'))return json(actor===STUDENT?[{course:'business-ai-finance'}]:actor===TEACHER?[{course:'teacher'}]:[]);
    if(url.pathname.endsWith('/gostudy_finance_room'))return json([TEACHER,STUDENT].includes(actor)?[{student_id:STUDENT,teacher_id:TEACHER}]:[]);
    if(url.pathname.endsWith('/rpc/gostudy_assignment_overrides')){
     assert.equal(req.method(),'GET');assert.equal(url.searchParams.get('p_student_id'),STUDENT);
@@ -225,6 +229,22 @@ const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while
     await page.locator('#lessonPages .page.active').waitFor();
     await page.waitForURL(base+'/cabinet/lesson/');
     assert.equal(await page.locator('#lessonPages>.page').count(),7);
+    let resume;
+    holdRefund = new Promise(resolve=>{resume=resolve;});
+    try{
+      await page.reload({waitUntil:'commit'});
+      const gate=page.locator('#fluenviaStudentAssignmentGate');
+      await gate.getByText('Getting ready…',{exact:true}).waitFor();
+      await page.locator('.michael-dashboard').waitFor({state:'attached'});
+      assert.equal(await gate.locator(':is(.cards,.vocabulary-home,.michael-dashboard)').count(),0,'Michael’s intermediate cabinet must stay out of the loader');
+      assert.equal(await page.evaluate(()=>document.querySelector('.michael-dashboard').closest('main').id),'main');
+      assert.deepEqual(await page.evaluate(() => {
+        const element=document.getElementById('fluenviaStudentAssignmentGate');
+        return [element.tagName, document.body.inert, getComputedStyle(document.body).opacity, element.offsetWidth===innerWidth];
+      }), ['DIV',true,'0',true]);
+    }finally{resume();holdRefund=undefined;}
+    await page.locator('#lessonPages>.page.active').waitFor();
+    assert.equal(await page.locator('#fluenviaStudentAssignmentGate').count(),0);
   }
   await teacher.page.locator('[data-enter-current]').click();
   await teacher.page.locator('#lessonPages .page.active').waitFor();
