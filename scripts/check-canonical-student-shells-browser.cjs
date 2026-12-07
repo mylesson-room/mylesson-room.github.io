@@ -39,7 +39,7 @@ const server=http.createServer((req,res)=>{
    const student=html.match(/data-vocabulary-owner="([^"]+)"/)?.[1]||html.match(/"studentId":"([^"]+)"/)?.[1]||syntheticStudent;
    const ctx=await browser.newContext({viewport:{width:390,height:844}});
    let reads=0,authorized=false;
-   let denied=false;
+   let denied=false, releaseLesson;
    const initialRow={student_id:student,course,source:'cabinet_assignment',lesson_path:targets[course]||settings.lesson,title:'Central fixture: '+settings.title,
      homework_path:settings.homework||null,homework_title:settings.homework?(settings.homeworkTitle||settings.title):null,
      label:settings.schedule||'Открыть урок',aria_label:settings.lessonLabel||'Открыть урок '+settings.course,duration:settings.duration?String(settings.duration):null};
@@ -51,7 +51,10 @@ const server=http.createServer((req,res)=>{
    },{student});
    await ctx.route('**/*',async route=>{
     const req=route.request(),url=new URL(req.url());
-    if(url.origin===base)return route.continue();
+    if(url.origin===base){
+     if(releaseLesson && url.pathname==='/'+initialRow.lesson_path) await releaseLesson.promise;
+     return route.continue();
+    }
     if(!url.hostname.endsWith('.supabase.co'))return route.abort();
     const respond=(data,status=200)=>route.fulfill({status,json:data});
     assert.equal(req.headers().authorization,'Bearer synthetic-assignment-session');
@@ -117,10 +120,29 @@ const server=http.createServer((req,res)=>{
     assert.equal(new URL(page.url()).pathname,'/cabinet/lesson/');
     assert.ok(navigations.every(p=>['/cabinet/','/cabinet/lesson/'].includes(p)),navigations.join(','));
     assert.equal(await page.locator('body > iframe').count(),0);
-    await page.reload({waitUntil:'commit'});
+    if (course==='art-b1') {
+      let resolve;
+      releaseLesson={promise:new Promise(done=>{resolve=done;})};
+      try{
+        await page.reload({waitUntil:'commit'});
+        const gate=page.locator('#fluenviaStudentAssignmentGate');
+        await gate.getByText('Getting ready…',{exact:true}).waitFor();
+        await page.locator('.lesson-card-link').waitFor({state:'attached'});
+        assert.equal(await gate.locator(':is(.cards,.vocabulary-home)').count(),0,
+          'the loading screen must never adopt the hidden cabinet cards');
+        assert.equal(await page.evaluate(()=>getComputedStyle(document.body).opacity),'0');
+        assert.equal(await page.locator('body').getAttribute('inert'),'');
+        assert.deepEqual(await gate.evaluate(el=>{
+          const r=el.getBoundingClientRect();
+          return [r.x,r.y,r.width,r.height,innerWidth,innerHeight];
+        }).then(([x,y,w,h,vw,vh])=>[x,y,w===vw,h===vh]),[0,0,true,true]);
+      }finally{resolve();releaseLesson=null;}
+    } else await page.reload({waitUntil:'commit'});
     await mounted('lesson');
     await page.locator('#lessonPages .page.active').waitFor({timeout:12000});
     assert.equal(new URL(page.url()).pathname,'/cabinet/lesson/');
+    assert.equal(await page.locator('#fluenviaStudentAssignmentGate').count(),0);
+    assert.equal(await page.locator('body').getAttribute('inert'),null);
     if(initialRow.homework_path && process.env.CHECK_HOMEWORK){
       await page.goto(base+'/cabinet/homework/',{waitUntil:'commit'});
       await mounted('homework');
