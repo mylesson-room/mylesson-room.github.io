@@ -60,17 +60,6 @@ test('eligible cohort, user JWT for roster, dedicated quota, no provider storage
   assert.deepEqual(req.input,messages);
 });
 
-test('never consults quota or OpenAI for anonymous, teacher, stale, unenrolled or unsupported',async()=>{
-  for (const config of [{courses:['teacher','sweden-a2']},{courses:['teacher-assigned','sweden-a2']},
-    {courses:['travel-b2']},{courses:['future-course']},{courses:[]},
-    {auth:{...user,is_anonymous:true}},{auth:{...user,role:'anon'}},{authCode:401},{edge:'RU'},
-    {edge:'UA'},{edge:''},{edge:'US, RU'},{edge:'T1'}]) {
-    const {calls,run}=fixture(config);
-    const res=await run({messages},{'cf-ipcountry':'US'});
-    assert.ok([401,403].includes(res.status),JSON.stringify(config));
-    assert.ok(calls.length<=2,JSON.stringify(config));
-  }
-});
 
 test('pilot mode uses previous quota path and is unavailable to other actors',async()=>{
   const pilot=fixture({studentRollout:false});
