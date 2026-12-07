@@ -84,11 +84,11 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
       const country = edgeCountry(req);
       const eligibleRegion = country === null ? await edgeIpAllowed(req) : supportedCountrySet.has(country);
       if (!eligibleRegion) return json({error:'region_unavailable'},403);
-      if (req.method==='GET') return json({enabled:true});
+      if (req.method==='GET') return json({enabled:true,...(new URL(req.url).searchParams.get('readReceipts') === '1' ? {readReceipts:true} : {})});
       if (!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||'')) return json({error:'invalid'},400);
-      let messages, mode;
-      try { ({messages,mode='practice'}=await readBody(req)); } catch { return json({error:'invalid'},400); }
-      if (typeof mode !== 'string' || !Object.hasOwn(modes,mode) || !Array.isArray(messages) || !messages.length || messages.length>7 || messages.length%2===0 ||
+      let messages, mode, stream;
+      try { ({messages,mode='practice',stream=false}=await readBody(req)); } catch { return json({error:'invalid'},400); }
+      if (typeof stream !== 'boolean' || typeof mode !== 'string' || !Object.hasOwn(modes,mode) || !Array.isArray(messages) || !messages.length || messages.length>7 || messages.length%2===0 ||
           messages.some((m,i)=>m?.role!==(i%2?'assistant':'user')||typeof m.content!=='string'||!m.content.trim()||m.content.length>800)) return json({error:'invalid'},400);
       const quotaRpc = studentRollout ? 'fluenvia_ai_take_student_turn' : 'fluenvia_ai_take_turn';
       const quota = await fetcher(base+'/rest/v1/rpc/'+quotaRpc,{
@@ -97,16 +97,38 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
       });
       if (!quota.ok) return json({error:'unavailable'},503);
       if (await quota.json()!==true) return json({error:'daily_limit'},429);
-      const response=await fetcher('https://api.openai.com/v1/responses',{
-        method:'POST',headers:{authorization:'Bearer '+api,'content-type':'application/json'},
-        body:JSON.stringify({model,instructions:tutor+' '+modes[mode],input:messages.map(m=>({role:m.role,content:m.content.trim()})),store:false,max_output_tokens:280}),
-        signal:AbortSignal.timeout(8000)
+      const modelReply = async signal => {
+        const response=await fetcher('https://api.openai.com/v1/responses',{
+          method:'POST',headers:{authorization:'Bearer '+api,'content-type':'application/json'},
+          body:JSON.stringify({model,instructions:tutor+' '+modes[mode],input:messages.map(m=>({role:m.role,content:m.content.trim()})),store:false,max_output_tokens:280}),
+          signal: signal
+        });
+        if (!response.ok) throw Error('provider');
+        const result=await response.json();
+        const reply=result.output?.flatMap(item=>item.type==='message'?(item.content||[]):[])
+          .filter(item=>item.type==='output_text').map(item=>item.text).join('\n').trim();
+        if (!reply) throw Error('empty');
+        return reply.slice(0,800);
+      };
+      if (!stream) return json({reply:await modelReply(AbortSignal.timeout(8000))});
+      // A receipt only follows the same checks as legacy mode, including quota
+      // reservation. The provider result remains a separate, terminal event.
+      const encoder = new TextEncoder(), cancellation = new AbortController();
+      const readSignal = AbortSignal.any([cancellation.signal, req.signal, AbortSignal.timeout(8000)]);
+      const events = new ReadableStream({
+        start(controller) {
+          const emit = event => { if (!cancellation.signal.aborted) controller.enqueue(encoder.encode(JSON.stringify(event) + '\n')); };
+          emit({type:'accepted'});
+          void (async () => {
+            try { emit({type:'reply',reply:await modelReply(readSignal)}); }
+            catch { emit({type:'error',error:'unavailable'}); }
+            finally { if (!cancellation.signal.aborted) controller.close(); }
+          })();
+        },
+        cancel() { cancellation.abort(); }
       });
-      if (!response.ok) return json({error:'unavailable'},503);
-      const result=await response.json();
-      const reply=result.output?.flatMap(item=>item.type==='message'?(item.content||[]):[])
-        .filter(item=>item.type==='output_text').map(item=>item.text).join('\n').trim();
-      return reply ? json({reply:reply.slice(0,800)}) : json({error:'unavailable'},503);
+      return new Response(events,{headers:{...cors,'content-type':'application/x-ndjson; charset=utf-8',
+        'cache-control':'no-store, no-transform','x-accel-buffering':'no'}});
     } catch { return json({error:'unavailable'},503); }
   };
 }
