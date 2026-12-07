@@ -15,7 +15,7 @@ const messages = [{role:'user',content:'Help me practise'}];
 const env = {SUPABASE_URL:base,SUPABASE_ANON_KEY:'anon-key',SUPABASE_SERVICE_ROLE_KEY:'service-key',FLUENVIA_OPENAI_API_KEY:'api-key'};
 
 function fixture({studentRollout=true, edge='VN', auth=user, authCode=200,
-  courses=['sweden-a2'], fallback=()=>false, quota=true, rosterCode=200, pilot=pilotDigest}={}) {
+  courses=['sweden-a2'], fallback=()=>false, quota=true, rosterCode=200, pilot=pilotDigest, provider}={}) {
   const calls=[];
   const handler=makeHandler({get:key=>env[key],pilotDigest:pilot,studentRollout,
     edgeCountry:()=>edge, edgeIpAllowed:fallback, fetcher:async(url,opts)=>{
@@ -23,10 +23,10 @@ function fixture({studentRollout=true, edge='VN', auth=user, authCode=200,
       if (url.endsWith('/auth/v1/user')) return Response.json(auth,{status:authCode});
       if (url.endsWith('/gostudy_my_destinations')) return Response.json(courses.map(course=>({course})),{status:rosterCode});
       if (url.includes('/rpc/fluenvia_ai_take_')) return Response.json(quota);
-      if (url==='https://api.openai.com/v1/responses') return Response.json({output:[{type:'message',content:[{type:'output_text',text:'Hi there!'}]}]});
+      if (url==='https://api.openai.com/v1/responses') return provider ? provider(opts) : Response.json({output:[{type:'message',content:[{type:'output_text',text:'Hi there!'}]}]});
       assert.fail(url);
     }});
-  const run = (payload,headers={})=>handler(new Request(base,{
+  const run = (payload,headers={},search='')=>handler(new Request(base+search,{
     method:payload?'POST':'GET',
     headers:{origin:app,authorization:'Bearer user-token','content-type':'application/json',...headers},
     body:payload?JSON.stringify(payload):undefined
@@ -123,4 +123,32 @@ test('only missing gateway country can use fallback; unauthorized roles never re
   }
   const badActor=fixture({edge:null,courses:['teacher'],fallback:()=>assert.fail('role gate precedes lookup')});
   assert.equal((await badActor.run({messages},headers)).status,403);
+});
+
+test('stream opt-in discovers receipt support and sends acceptance before the one provider result',async()=>{
+  let finish;
+  const pending = new Promise(resolve => {finish=resolve;});
+  const {calls,run}=fixture({provider:()=>pending});
+  assert.deepEqual(await (await run(null,{},'?readReceipts=1')).json(),{enabled:true,readReceipts:true});
+  const res=await run({messages,stream:true});
+  assert.equal(res.headers.get('content-type'),'application/x-ndjson; charset=utf-8');
+  const reader=res.body.getReader(), decode=({value})=>JSON.parse(new TextDecoder().decode(value));
+  assert.deepEqual(decode(await reader.read()),{type:'accepted'});
+  assert.equal(calls.filter(call=>call.url.startsWith('https://api.openai.com')).length,1);
+  finish(Response.json({output:[{type:'message',content:[{type:'output_text',text:'Nice.'}]}]}));
+  assert.deepEqual(decode(await reader.read()),{type:'reply',reply:'Nice.'});
+  assert.equal((await reader.read()).done,true);
+});
+test('denied streaming turns have no acknowledgment and provider failure terminates accepted turn',async()=>{
+  for (const [config,expected] of [[{quota:false},429],[{edge:'RU'},403],[{courses:[]},403],[{authCode:401},401]]) {
+    const {run,calls}=fixture(config);
+    const res=await run({messages,stream:true});
+    assert.equal(res.status,expected);
+    assert.equal(res.headers.get('content-type'),'application/json');
+    assert.equal(calls.some(call=>call.url.startsWith('https://api.openai.com')),false);
+  }
+  const {run}=fixture({provider:()=>Response.json({}, {status:503})});
+  const res=await run({messages,stream:true});
+  assert.deepEqual((await res.text()).trim().split('\n').map(JSON.parse),
+    [{type:'accepted'},{type:'error',error:'unavailable'}]);
 });
