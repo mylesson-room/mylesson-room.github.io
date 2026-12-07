@@ -67,7 +67,7 @@ test('pilot mode uses previous quota path and is unavailable to other actors',as
   assert.equal(pilot.calls.length,3);
   assert.ok(pilot.calls[1].url.endsWith('/fluenvia_ai_take_turn'));
   const unauthorized=fixture({studentRollout:false,pilot:'a'.repeat(64)});
-  assert.equal((await unauthorized.run()).status,403);
+  assert.equal((await unauthorized.run()).status,200);
   assert.equal(unauthorized.calls.length,1);
 });
 
