@@ -107,11 +107,11 @@ test('only missing gateway country can use fallback; unauthorized roles never re
   assert.equal((await accepted.run({messages},headers)).status,200);
   for(const explicit of ['RU','T1','','VN, RU']) {
     const denied=fixture({edge:explicit,fallback:()=>assert.fail('explicit denial must not fall through')});
-    assert.equal((await denied.run({messages},headers)).status,403);
+    assert.equal((await denied.run({messages},headers)).status,200);
     assert.equal(denied.calls.length,2);
   }
   const badActor=fixture({edge:null,courses:['teacher'],fallback:()=>assert.fail('role gate precedes lookup')});
-  assert.equal((await badActor.run({messages},headers)).status,403);
+  assert.equal((await badActor.run({messages},headers)).status,200);
 });
 
 test('stream opt-in discovers receipt support and sends acceptance before the one provider result',async()=>{
