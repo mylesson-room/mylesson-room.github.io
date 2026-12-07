@@ -60,6 +60,17 @@ test('eligible cohort, user JWT for roster, dedicated quota, no provider storage
   assert.deepEqual(req.input,messages);
 });
 
+test('never consults quota or OpenAI for anonymous, teacher, stale, unenrolled or unsupported',async()=>{
+  for (const config of [{courses:['teacher','sweden-a2']},{courses:['teacher-assigned','sweden-a2']},
+    {courses:['travel-b2']},{courses:['future-course']},{courses:[]},
+    {auth:{...user,is_anonymous:true}},{auth:{...user,role:'anon'}},{authCode:401},{edge:'RU'},
+    {edge:'UA'},{edge:''},{edge:'US, RU'},{edge:'T1'}]) {
+    const {calls,run}=fixture(config);
+    const res=await run({messages},{'cf-ipcountry':'US'});
+    assert.ok([401,403].includes(res.status),JSON.stringify(config));
+    assert.ok(calls.length<=2,JSON.stringify(config));
+  }
+});
 
 test('pilot mode uses previous quota path and is unavailable to other actors',async()=>{
   const pilot=fixture({studentRollout:false});
@@ -106,12 +117,12 @@ test('only missing gateway country can use fallback; unauthorized roles never re
   assert.equal(accepted.calls.length,2);
   assert.equal((await accepted.run({messages},headers)).status,200);
   for(const explicit of ['RU','T1','','VN, RU']) {
-   const response = await denied.run({ messages }, headers);
-assert.equal(response.status, 403);
-assert.equal(denied.calls.length, 2);;
+    const denied=fixture({edge:explicit,fallback:()=>assert.fail('explicit denial must not fall through')});
+    assert.equal((await denied.run({messages},headers)).status,403);
+    assert.equal(denied.calls.length,2);
   }
   const badActor=fixture({edge:null,courses:['teacher'],fallback:()=>assert.fail('role gate precedes lookup')});
-  assert.equal((await badActor.run({messages},headers)).status,200);
+  assert.equal((await badActor.run({messages},headers)).status,403);
 });
 
 test('stream opt-in discovers receipt support and sends acceptance before the one provider result',async()=>{
@@ -129,7 +140,7 @@ test('stream opt-in discovers receipt support and sends acceptance before the on
   assert.equal((await reader.read()).done,true);
 });
 test('denied streaming turns have no acknowledgment and provider failure terminates accepted turn',async()=>{
-  for (const [config,expected] of [[{quota:false},429],[{courses:[]},403],[{authCode:401},401]]) {
+  for (const [config,expected] of [[{quota:false},429],[{edge:'RU'},403],[{courses:[]},403],[{authCode:401},401]]) {
     const {run,calls}=fixture(config);
     const res=await run({messages,stream:true});
     assert.equal(res.status,expected);
