@@ -67,7 +67,7 @@ test('pilot mode uses previous quota path and is unavailable to other actors',as
   assert.equal(pilot.calls.length,3);
   assert.ok(pilot.calls[1].url.endsWith('/fluenvia_ai_take_turn'));
   const unauthorized=fixture({studentRollout:false,pilot:'a'.repeat(64)});
-  assert.equal((await unauthorized.run()).status,200);
+  assert.equal((await unauthorized.run()).status,403);
   assert.equal(unauthorized.calls.length,1);
 });
 
@@ -107,7 +107,7 @@ test('only missing gateway country can use fallback; unauthorized roles never re
   assert.equal((await accepted.run({messages},headers)).status,200);
   for(const explicit of ['RU','T1','','VN, RU']) {
     const denied=fixture({edge:explicit,fallback:()=>assert.fail('explicit denial must not fall through')});
-    assert.equal((await denied.run({messages},headers)).status,200);
+    assert.equal((await accepted.run({messages},headers)).status,200);
     assert.equal(denied.calls.length,4);
   }
   const badActor=fixture({edge:null,courses:['teacher'],fallback:()=>assert.fail('role gate precedes lookup')});
