@@ -7,18 +7,27 @@ const asset = name => fs.readFileSync(path.join(__dirname, '..', 'assets', 'flue
 const loginProgram = `window.user = null;
 window.gets = 0; window.posts = [];
 window.FluenviaStudentChatAuth = { userId: () => 'wrong', token: () => 'wrong', request: () => { throw Error('private facade must win') } };
-window.GoStudyPrivateAccess = { userId: () => window.user, token: () => 'fake_verified_token',
-  request: (_, options) => {
+window.GoStudyPrivateAccess = { supportsResponseStream:true, userId: () => window.user, token: () => 'fake_verified_token',
+  request: (url, options) => {
     if (options.method === 'GET') {
       gets++;
       if(window.user === 'student-one' && window.holdProbe) {
-        return new Promise(resolve => { window.finishProbe = () => resolve({ok:true, data:{enabled:true}}); });
+        return new Promise(resolve => { window.finishProbe = () => resolve({ok:true, data:{enabled:true,readReceipts:url.includes('?readReceipts=1')}}); });
       }
       return window.user === 'restricted' ? {ok:false, data:{error:'region_unavailable'}}
-        : window.user === 'forbidden' ? {ok:false, data:{error:'forbidden'}} : {ok:true, data:{enabled:true}};
+        : window.user === 'forbidden' ? {ok:false, data:{error:'forbidden'}} : {ok:true, data:{enabled:true,readReceipts:url.includes('?readReceipts=1') && user!=='legacy'}};
     }
     posts.push(options.body);
-    return new Promise(resolve => { window.resolveChat = reply => resolve({ok:true, data:{reply}}); });
+    if (!options.onResponse) return new Promise(resolve => { window.resolveChat = reply => resolve({ok:true, data:{reply}}); });
+    if (window.denyPost) return options.onResponse(new Response(JSON.stringify({error:'daily_limit'}),{status:429}));
+    return options.onResponse(new Response(new ReadableStream({start(controller) {
+      const emit = event => controller.enqueue(new TextEncoder().encode(JSON.stringify(event)+'\\n'));
+      window.acceptChat = () => emit({type:'accepted'});
+      window.resolveChat = reply => {
+        emit(reply ? {type:'reply',reply} : {type:'error',error:'unavailable'});
+        controller.close();
+      };
+    }}),{headers:{'content-type':'application/x-ndjson'}}));
   }
 };
 window.login = id => { user = id; document.dispatchEvent(new Event('gostudy-private-authorized')); };
@@ -124,10 +133,20 @@ const initial = 'https://fluenvia-test.invalid/cabinet/';
     assert.equal(await page.evaluate(() => posts.length),0);
     await input.press('Enter');
     await expect(() => typeof window.resolveChat === 'function');
-    await drawer().getByText('Typing…',{exact:true}).waitFor();
+    assert.equal(await drawer().getByText('Typing…',{exact:true}).isVisible(),false);
     assert.equal(await drawer().getByText('Read',{exact:true}).count(),0);
-    assert.equal(await drawer().locator('li[data-role=user] time').count(),1);
+    assert.equal(await drawer().locator('li[data-role=user] time').count(),0);
     assert.deepEqual(await page.evaluate(() => posts[0].messages),[{role:'user',content:'Practice "sail"'}]);
+    assert.equal(await page.evaluate(() => posts[0].stream),true);
+    await page.evaluate(() => acceptChat());
+    const receipt = drawer().getByText('Read',{exact:true});
+    assert.equal(await receipt.count(),0);
+    await receipt.waitFor();
+    const bubbleRect = await bubbles().last().locator('.ai-chat-bubble').boundingBox();
+    const readRect = await receipt.boundingBox();
+    assert.ok(readRect.y >= bubbleRect.y + bubbleRect.height);
+    assert.ok(Math.abs(bubbleRect.x + bubbleRect.width - readRect.x - readRect.width) < 6);
+    await drawer().getByText('Typing…',{exact:true}).waitFor();
     await close();
     await page.evaluate(() => resolveChat('<img src=x onerror=alert(1)> sail'));
     await open();
@@ -138,16 +157,39 @@ const initial = 'https://fluenvia-test.invalid/cabinet/';
     assert.match(await bubbles().last().innerText(), /<img src=x/);
     await page.reload(); await login('student-one'); await open();
     assert.match(await bubbles().last().innerText(), /sail/);
-    assert.equal(await drawer().locator('li[data-role=user] time').count(),1);
+    assert.equal(await drawer().locator('li[data-role=user] time').count(),0);
     assert.equal(await drawer().getByText('Read',{exact:true}).count(),1);
 
     await submit('old account secret');
     await login('student-two');
     await expect(() => !document.querySelector('dialog[open]'));
-    await page.evaluate(() => resolveChat('secret response'));
+    await page.evaluate(() => { acceptChat(); resolveChat('secret response'); });
     await open();
     assert.equal(await bubbles().count(), 1);
     assert.doesNotMatch(await page.evaluate(() => Object.values(localStorage).join()), /old account secret|secret response|fake_verified_token/);
+    await page.evaluate(() => { window.denyPost = true; });
+    await input.fill('Deny this'); await send.click();
+    await drawer().getByText(/лимит сообщений/).waitFor();
+    assert.equal(await receipt.count(),0);
+    assert.equal(await drawer().getByText('Typing…',{exact:true}).isVisible(),false);
+    assert.equal(await input.inputValue(),'Deny this');
+    await page.evaluate(() => { window.denyPost = false; window.resolveChat = undefined; });
+    await submit('Accept then fail');
+    await page.evaluate(() => acceptChat());
+    await drawer().getByText('Typing…',{exact:true}).waitFor();
+    await page.evaluate(() => resolveChat(null));
+    await drawer().getByText(/Не удалось получить/).waitFor();
+    assert.equal(await receipt.count(),0);
+    assert.equal(await drawer().getByText('Typing…',{exact:true}).isVisible(),false);
+    await close();
+
+    await login('legacy'); await open();
+    await submit('Legacy JSON');
+    assert.equal(await page.evaluate(() => posts.at(-1).stream),undefined);
+    await page.evaluate(() => resolveChat('Legacy reply'));
+    await drawer().getByText('Legacy reply',{exact:true}).waitFor();
+    assert.equal(await receipt.count(),1);
+    assert.equal(await drawer().getByText('Typing…',{exact:true}).isVisible(),false);
     await close();
 
     await login('restricted'); await open();
@@ -163,7 +205,7 @@ const initial = 'https://fluenvia-test.invalid/cabinet/';
     await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new Error('no storage'); } }));
     await page.reload(); await login('storage-blocked'); await open();
     await submit('Still works');
-    await page.evaluate(() => resolveChat('Yes it does'));
+    await page.evaluate(() => { acceptChat(); resolveChat('Yes it does'); });
     await expect(() => document.querySelector('#fluenviaAiStatus')?.textContent.includes('Не удалось сохранить'));
     assert.equal(await bubbles().last().innerText(), 'Yes it does');
     assert.deepEqual(errors, []);
