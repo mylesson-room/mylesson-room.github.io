@@ -11,6 +11,9 @@ window.GoStudyPrivateAccess = { userId: () => window.user, token: () => 'fake_ve
   request: (_, options) => {
     if (options.method === 'GET') {
       gets++;
+      if(window.user === 'student-one' && window.holdProbe) {
+        return new Promise(resolve => { window.finishProbe = () => resolve({ok:true, data:{enabled:true}}); });
+      }
       return window.user === 'restricted' ? {ok:false, data:{error:'region_unavailable'}}
         : window.user === 'forbidden' ? {ok:false, data:{error:'forbidden'}} : {ok:true, data:{enabled:true}};
     }
@@ -60,7 +63,33 @@ const initial = 'https://fluenvia-test.invalid/cabinet/';
     assert.equal(await tile().getAttribute('aria-label'),'Чат с ИИ');
     assert.equal(await tile().locator('.vocab-feature__copy > span + .fluenvia-ai-cta').count(),1,'arrow retains the CTA position below the description');
     assert.equal(await tile().locator('button').count(),0,'visual CTA must remain part of the same accessible card');
+    const cardFrame = () => tile().evaluate(el => {
+      const badge = el.querySelector('.fluenvia-ai-card-tab');
+      const arrow = el.querySelector('.fluenvia-ai-cta');
+      const style = getComputedStyle(arrow);
+      const bounds = node => {
+        const {x,y,width,height} = node.getBoundingClientRect();
+        return {x,y,width,height};
+      };
+      return {badge:badge.textContent, badgeBox:bounds(badge), card:bounds(el),
+        overflow:getComputedStyle(el).overflow, arrowBox:bounds(arrow),
+        opacity:style.opacity, color:style.color, background:style.backgroundColor};
+    });
+    const firstFrame = await cardFrame();
+    assert.equal(firstFrame.badge,'работает с ВПН');
+    assert.ok(firstFrame.badgeBox.height > 0 && firstFrame.badgeBox.y < firstFrame.card.y,
+      'badge is visible above the card on its first render, before API availability');
+    assert.equal(firstFrame.overflow,'visible');
+    assert.equal(firstFrame.opacity,'1','first arrow has the final contrast');
+    await page.evaluate(() => { window.holdProbe = true; });
     await login('student-one');
+    await expect(() => typeof window.finishProbe === 'function');
+    assert.equal(await tile().isDisabled(), true,'the visual card must not bypass the availability gate');
+    assert.equal(await drawer().count(),0);
+    assert.deepEqual(await cardFrame(),firstFrame,'slow API check must not restyle the card');
+    await page.evaluate(() => { window.holdProbe = false; window.finishProbe(); });
+    await expect(() => !document.querySelector('.vocab-feature--ai').disabled);
+    assert.deepEqual(await cardFrame(),firstFrame,'API approval changes interaction, not first-paint appearance');
     await cta.tap();
     await drawer().waitFor();
     assert.equal(await drawer().getByRole('heading').count(), 1);
