@@ -367,6 +367,7 @@
         },
         body: options.body ? JSON.stringify(options.body) : undefined,
       });
+      if (typeof options.onResponse === 'function') return await options.onResponse(response);
       const data = response.status === 204 ? null : await response.json().catch(() => null);
       return {ok: response.ok, status: response.status, data};
     } finally {
@@ -418,7 +419,7 @@
   // This transport facade is not a permission check: the chat function
   // authenticates the token and enrollment independently on every request.
   if (currentPage.startsWith('student-') && !teacherPage && !classroomStudent) {
-    window.FluenviaStudentChatAuth = {token, request, userId: () => session?.user?.id || null};
+    window.FluenviaStudentChatAuth = {token, request, supportsResponseStream:true, userId: () => session?.user?.id || null};
     document.dispatchEvent(new Event('fluenvia-chat-auth-ready'));
   }
   // Static cabinet assignment data is independent of the live room path.
@@ -450,11 +451,11 @@
     window.addEventListener('focus',()=>{if(authorizedStudent)refreshCentralCabinet(centralCourse,authorizedStudent);});
   }
   if (document.body?.hasAttribute('data-finance-live')) {
-    window.GoStudyFinanceAuth = {token, request, userId: () => session?.user?.id, getUser: () => session?.user, classroomStudent};
+    window.GoStudyFinanceAuth = {token, request, supportsResponseStream:true, userId: () => session?.user?.id, getUser: () => session?.user, classroomStudent};
     if (!document.body.hasAttribute("data-preserve-workbook-progress")) return;
   }
   if (currentPage === 'student-travel-a2.html' && session && window.GoStudyWordActions) {
-    window.GoStudyFinanceAuth = {token, request, userId: () => session?.user?.id, getUser: () => session?.user, classroomStudent};
+    window.GoStudyFinanceAuth = {token, request, supportsResponseStream:true, userId: () => session?.user?.id, getUser: () => session?.user, classroomStudent};
     GoStudyWordActions.connectCabinet('travel-a2');
   }
   async function push(key, accessToken) {
@@ -942,7 +943,7 @@
         // Shared words are keyed by the authorized student's course room, not
         // by the current lesson link (which may change independently).
         if (window.GoStudyWordActions && studentId) {
-          window.GoStudyFinanceAuth = {token, request, userId:() => session?.user?.id, classroomStudent:null};
+          window.GoStudyFinanceAuth = {token, request, supportsResponseStream:true, userId:() => session?.user?.id, classroomStudent:null};
           GoStudyWordActions.connectCabinet(course);
         }
         bindCabinetAssignedWords(studentId, () => tiktokA2
