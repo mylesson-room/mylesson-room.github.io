@@ -477,6 +477,44 @@
     const room = rooms[0];
     return room.student_id === userId ? null : room.student_id;
   }
+  // This endpoint checks access and issues a short-lived room token; it does not join the call.
+  async function requestRoomAccess(token, body) {
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    let timer;
+    const failure = message => Object.assign(Error(message + ' (V2)'), { retryable: true });
+    const deadline = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        reject(failure('Сервис входа в видеокомнату не ответил.'));
+        if (controller) controller.abort();
+      }, 15000);
+    });
+    try {
+      const request = fetch(endpoint, {
+        method: 'POST',
+        cache: 'no-store',
+        headers: {
+          apikey: ANON_KEY,
+          Authorization: 'Bearer ' + token,
+          'Content-Type': 'application/json',
+        },
+        body,
+        ...(controller ? { signal: controller.signal } : {}),
+      }).then(async response => ({
+        response,
+        data: await response.json().catch(error => {
+          if (!response.ok || error?.name === 'SyntaxError') return {};
+          throw error;
+        }),
+      })).catch(error => {
+        if (error instanceof TypeError || ['AbortError', 'TimeoutError'].includes(error?.name))
+          throw failure('Не удалось связаться с сервисом входа в видеокомнату.');
+        throw error;
+      });
+      return await Promise.race([request, deadline]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   async function join() {
     if (busy || api) return;
     busy = true;
@@ -491,40 +529,29 @@
       if (!token) throw Error('Сессия GoStudy истекла. Войдите заново. (V1)');
       const studentId = await resolveStudentId(auth, token);
       if (!oneClickPilot) status('Запрашиваем вход в видеокомнату…');
-      const controller = typeof AbortController === 'function' ? new AbortController() : null;
-      let timeout;
-      const request = fetch(endpoint, {
-        method: 'POST',
-        cache: 'no-store',
-        headers: {
-          apikey: ANON_KEY,
-          Authorization: 'Bearer ' + token,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(classroom ? {
-          studentId,
-          course: window.GoStudyLesson?.privateRoom?.course || document.body.dataset.classroomCourse,
-          lessonPath: window.GoStudyLesson?.privateRoom?.lesson || document.body.dataset.classroomLesson,
-        } : { studentId }),
-        ...(controller ? { signal: controller.signal } : {}),
-      }).then(async response => ({
-        response,
-        data: await response.json().catch(() => ({})),
-      })).catch(() => {
-        throw Error('Не удалось связаться с сервисом входа в видеокомнату. Попробуйте ещё раз. (V2)');
-      });
-      const deadline = new Promise((resolve, reject) => {
-        timeout = setTimeout(() => {
-          reject(Error('Сервис входа в видеокомнату не ответил. Попробуйте ещё раз. (V2)'));
-          controller?.abort();
-        }, 15000);
-      });
-      let response, data;
-      try {
-        ({ response, data } = await Promise.race([request, deadline]));
-      } finally {
-        clearTimeout(timeout);
+      const body = JSON.stringify(classroom ? {
+        studentId,
+        course: window.GoStudyLesson?.privateRoom?.course || document.body.dataset.classroomCourse,
+        lessonPath: window.GoStudyLesson?.privateRoom?.lesson || document.body.dataset.classroomLesson,
+      } : { studentId });
+      let admission;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        if (attempt) {
+          status(oneClickPilot ? connectingLabel : 'Повторяем подключение к видеокомнате…');
+          await new Promise(resolve => setTimeout(resolve, 650));
+          if (!hasSession()) throw Error('Сессия GoStudy завершена. Войдите заново. (V1)');
+        }
+        try {
+          admission = await requestRoomAccess(token, body);
+        } catch (error) {
+          if (attempt || !error.retryable) throw error;
+          continue;
+        }
+        if (!attempt && [502, 503, 504].includes(admission.response.status) &&
+            !admission.data?.error && !admission.response.headers.get('Retry-After')) continue;
+        break;
       }
+      const { response, data } = admission;
       if (response.status === 401) throw Error('Сессия GoStudy истекла. Войдите заново. (V1)');
       if (response.status >= 500) window.FluenviaDiagnostics?.report('video', 'V2', Date.now()-phaseStarted);
       if (!response.ok) throw Error(data.error || 'Нет доступа к видеокомнате.');
