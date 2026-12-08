@@ -164,6 +164,10 @@ async function renderHomework(){
    link.textContent='Войти в личный кабинет';
    status.append(' ',link);
   }
+ } finally {
+  const screen = document.getElementById('fluenviaEntryLoading');
+  if (screen) screen.hidden = true;
+  document.body.removeAttribute('data-fluenvia-starting');
  }
 }
 // This published-only workbook has no classroom shell. Use the same finance

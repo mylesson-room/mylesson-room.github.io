@@ -55,7 +55,8 @@ def startup_screen(path, html):
     protected = 'id="gostudyAccessGate"' in html and 'assets/gostudy-private-access.js' in html
     shared_entry = (path.name in {'login.html', 'gostudy-account.html'} or
                     (path.name.startswith('student-') and 'id="cabinet-status"' in html and 'assets/gostudy-sync.js' in html))
-    if not (protected or shared_entry) or 'data-fluenvia-entry-pending' in html or 'id="fluenviaEntryLoading"' in html:
+    legacy_homework = 'id="homework-status"' in html and 'assets/gostudy-homework.js' in html
+    if not (protected or shared_entry or legacy_homework) or 'data-fluenvia-entry-pending' in html or 'id="fluenviaEntryLoading"' in html:
         return html
     homework_loader = protected and ('data-homework-only' in html or 'data-vietnam-homework' in html)
     font = ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">\n'
@@ -70,7 +71,7 @@ def startup_screen(path, html):
                 'const link=document.createElement("a");link.href=location.href;link.textContent="Попробовать снова";'
                 'screen.querySelector(".lesson-loading-title").textContent="Не удалось завершить загрузку.";' 
                 'screen.querySelector(".lesson-loading-track").hidden=true;retry.replaceChildren(link)},45000)</script>')
-    stage = ('homework' if homework_loader else 'cabinet' if path.name.startswith('student-') else
+    stage = ('homework' if homework_loader or legacy_homework else 'cabinet' if path.name.startswith('student-') else
              'lesson' if protected else 'startup')
     watchdog = watchdog.replace('retry.replaceChildren(link)',
                                 f'retry.replaceChildren(link);window.FluenviaDiagnostics?.report("{stage}","timeout",45000)')
