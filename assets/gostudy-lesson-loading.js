@@ -6,11 +6,13 @@
 
   function show(status) {
     if (!status || isHomework() || status.hidden || active.has(status)) return;
-    const markup = document.createElement('template');
-    markup.innerHTML = '<span class="lesson-loading-brand" aria-hidden="true">Fluenvia</span>'
+    if (!status.querySelector('.lesson-loading-track')) {
+      const markup = document.createElement('template');
+      markup.innerHTML = '<span class="lesson-loading-brand" aria-hidden="true">Fluenvia</span>'
       + '<span class="lesson-loading-title" lang="en">Getting ready…</span>'
       + '<span class="lesson-loading-track" aria-hidden="true"></span>';
-    status.replaceChildren(markup.content);
+      status.replaceChildren(markup.content);
+    }
     const title = status.querySelector('.lesson-loading-title');
     active.add(status);
     status.classList.add('lesson-loading-screen');
@@ -23,7 +25,7 @@
       clearTimeout(timeout);
       observer.disconnect();
       window.removeEventListener('hashchange', onHashChange);
-      status.classList.remove('lesson-loading-screen');
+      status.classList.remove('lesson-loading-screen','lesson-loading-initial');
       active.delete(status);
       if (!document.querySelector('.lesson-loading-screen')) {
         document.body.classList.remove('lesson-loading-active');

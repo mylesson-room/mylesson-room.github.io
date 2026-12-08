@@ -141,7 +141,9 @@ const server = http.createServer((req, res) => {
         user:{id},access_token:id,expires_at:Date.now()+3600000
       })),student);
       let wordReads=0;
-      await page.route('**/*',route=>{
+      let releasePublished;
+      const heldPublication=new Promise(resolve=>{releasePublished=resolve;});
+      await page.route('**/*',async route=>{
         const request=route.request(),url=new URL(request.url());
         if(url.origin===base || url.protocol==='data:') return route.continue();
         if(!url.hostname.endsWith('.supabase.co')) return route.abort();
@@ -152,7 +154,10 @@ const server = http.createServer((req, res) => {
         let json=[];
         if(resource==='user') json={id:student};
         if(resource==='gostudy_finance_room') json=[{student_id:student,teacher_id:teacher}];
-        if(resource==='gostudy_homework_published') json=[{exercise_ids:['finance2-warmup-trust','finance2-vocab-01']}];
+        if(resource==='gostudy_homework_published'){
+          await heldPublication;
+          json=[{exercise_ids:['finance2-warmup-trust','finance2-vocab-01']}];
+        }
         if(resource==='gostudy_finance_events'){
           assert.equal(request.method(),'GET');
           assert.equal(url.searchParams.get('kind'),'eq.word');
@@ -161,7 +166,15 @@ const server = http.createServer((req, res) => {
         }
         return route.fulfill({status:200,headers,json});
       });
-      await page.goto(base+'/business-ai-finance-b2-02-homework.html');
+      await page.goto(base+'/business-ai-finance-b2-02-homework.html',{waitUntil:'domcontentloaded'});
+      const loader=page.locator('#fluenviaEntryLoading');
+      try {
+        await loader.getByText('Getting ready…',{exact:true}).waitFor();
+        assert.equal(await loader.locator('.lesson-loading-track').evaluate(el=>getComputedStyle(el,'::before').animationName),'fluenvia-entry-sweep');
+        assert.equal(await page.locator('#homework-status').isVisible(),false);
+      } finally {releasePublished();}
+      await loader.waitFor({state:'hidden'});
+
       const sections=page.getByRole('button',{name:'Разделы',exact:true});
       const dictionary=page.getByRole('button',{name:'Словарь',exact:true});
       await sections.waitFor();

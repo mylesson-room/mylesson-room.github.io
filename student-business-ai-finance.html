@@ -12,18 +12,14 @@
 <link rel="stylesheet" href="assets/gostudy-word-actions.css?v=1">
 <link rel="stylesheet" href="assets/fluenvia-michael-cabinet.css?v=shared-quiet-header">
 <style>
-body[data-cabinet-loading] > :not(#cabinet-loading-screen){visibility:hidden}
-#cabinet-loading-screen{position:fixed;inset:0;z-index:1000;display:grid;place-content:center;justify-items:center;gap:12px;background:#f8f7f9;color:#0c1323;text-align:center;padding:20px;font-family:Manrope,Arial,sans-serif}
-#cabinet-loading-screen[hidden]{display:none}
 body > .classroom-access:has(> a[href=""]){display:none!important}
-#cabinet-loading-screen strong{font-size:clamp(24px,4vw,38px);line-height:1.2}
-#cabinet-loading-screen a{color:#2548bd}
 </style>
 </head>
 <body data-cabinet-loading data-word-actions data-finance-live data-word-mastery data-fluenvia-speech-practice>
 <section id="cabinet-loading-screen" aria-live="polite">
- <span aria-hidden="true">Fluenvia</span>
- <strong id="cabinet-loading-title" lang="en">Getting ready…</strong>
+ <span class="lesson-loading-brand" aria-hidden="true">Fluenvia</span>
+ <span id="cabinet-loading-title" class="lesson-loading-title" lang="en">Getting ready…</span>
+ <span class="lesson-loading-track" aria-hidden="true"></span>
  <a id="cabinet-loading-action" hidden></a>
 </section>
 <script>
@@ -38,6 +34,7 @@ body > .classroom-access:has(> a[href=""]){display:none!important}
   };
   const fallback = () => {
     const signedIn = Boolean(window.GoStudyFinanceAuth?.userId());
+    screen.querySelector('.lesson-loading-track').hidden = true;
     title.lang = 'ru';
     title.textContent = signedIn ? 'Не удалось открыть кабинет.' : 'Войдите в Fluenvia';
     action.href = signedIn ? location.href : 'login.html';

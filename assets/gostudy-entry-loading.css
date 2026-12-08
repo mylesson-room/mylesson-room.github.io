@@ -1,30 +1,41 @@
-/* Pre-auth and homework loading use the same view as the lesson entry. */
-:is(#fluenviaEntryLoading,#fluenviaCabinetReadiness)[hidden]{display:none!important}
+/* One appearance for entry, assignment, cabinet and lesson readiness.
+   Each existing gate still owns authorization, retry and dismissal. */
+:is(#fluenviaEntryLoading,#fluenviaCabinetReadiness,#cabinet-loading-screen,.lesson-loading-screen,.lesson-loading-initial)[hidden],
+:is(#fluenviaEntryLoading,#fluenviaCabinetReadiness,#cabinet-loading-screen,.lesson-loading-screen,.lesson-loading-initial) [hidden]{
+  display:none!important
+}
 body[data-fluenvia-starting] > :not(#fluenviaEntryLoading){visibility:hidden}
 body[data-fluenvia-cabinet-wait] > :not(#fluenviaCabinetReadiness):not(#fluenviaEntryLoading),
 body[data-fluenvia-cabinet-wait] > :not(#fluenviaCabinetReadiness):not(#fluenviaEntryLoading) *{visibility:hidden!important}
+body[data-cabinet-loading] > :not(#cabinet-loading-screen),
+body[data-cabinet-loading] > :not(#cabinet-loading-screen) *{visibility:hidden!important}
+body.lesson-loading-active > :not(.lesson-loading-screen),
+body[data-fluenvia-entry-pending] > :not(.lesson-loading-initial):not(.lesson-loading-screen){visibility:hidden}
 body[data-fluenvia-starting] #fluenviaEntryLoading:not([hidden]),
-body[data-fluenvia-cabinet-wait]:not([data-fluenvia-starting]) #fluenviaCabinetReadiness:not([hidden]){
+body[data-fluenvia-cabinet-wait]:not([data-fluenvia-starting]) #fluenviaCabinetReadiness:not([hidden]),
+body[data-cabinet-loading] #cabinet-loading-screen:not([hidden]),
+body.lesson-loading-active > .lesson-loading-screen:not([hidden]),
+body[data-fluenvia-entry-pending] > .lesson-loading-initial:not([hidden]),
+body[data-fluenvia-light] > .lesson-loading-initial:not([hidden]),
+#fluenviaStudentAssignmentGate{
   position:fixed;inset:0;z-index:1010;display:flex;flex-direction:column;align-items:center;
-  justify-content:center;gap:22px;box-sizing:border-box;padding:0 20px 5vh;
-  background:#f8f7f9;color:#0c1323;text-align:center
+  justify-content:center;gap:22px;box-sizing:border-box;margin:0;max-width:none;
+  padding:0 20px 5vh;background:#f8f7f9;color:#0c1323;text-align:center
 }
-:is(#fluenviaEntryLoading,#fluenviaCabinetReadiness) .lesson-loading-brand{
+#fluenviaStudentAssignmentGate{z-index:2147483647}
+.lesson-loading-brand{
   position:absolute;top:18px;left:clamp(18px,3vw,32px);font:24px/1 Manrope,Arial,sans-serif
 }
-:is(#fluenviaEntryLoading,#fluenviaCabinetReadiness) .lesson-loading-title{font:40px/1.15 Manrope,Arial,sans-serif}
-:is(#fluenviaEntryLoading,#fluenviaCabinetReadiness) .lesson-loading-track{
-  width:90px;height:3px;overflow:hidden;border-radius:999px;background:#e5e4ea
+.lesson-loading-title{margin:0;font:40px/1.15 Manrope,Arial,sans-serif}
+.lesson-loading-track{
+  display:block;flex:none;width:90px;height:3px;overflow:hidden;border-radius:999px;background:#e5e4ea
 }
-:is(#fluenviaEntryLoading,#fluenviaCabinetReadiness) .lesson-loading-track::before{
+.lesson-loading-track::before{
   content:'';display:block;width:30%;height:100%;border-radius:inherit;
   background:#2548bd;animation:fluenvia-entry-sweep 1.25s ease-in-out infinite alternate
 }
 @keyframes fluenvia-entry-sweep{to{transform:translateX(233%)}}
 #fluenviaEntryLoading .fluenvia-entry-retry:empty{display:none}
-#fluenviaEntryLoading .fluenvia-entry-retry a{color:#2548bd}
-@media(max-width:600px){:is(#fluenviaEntryLoading,#fluenviaCabinetReadiness) .lesson-loading-title{font-size:32px}}
-@media(prefers-reduced-motion:reduce){:is(#fluenviaEntryLoading,#fluenviaCabinetReadiness) .lesson-loading-track::before{animation:none}}
-
-#fluenviaCabinetReadiness a{color:#2548bd}
-#fluenviaCabinetReadiness [hidden]{display:none!important}
+:is(#fluenviaEntryLoading,#fluenviaCabinetReadiness,#cabinet-loading-screen,#fluenviaStudentAssignmentGate) a{color:#2548bd}
+@media(max-width:600px){.lesson-loading-title{font-size:32px}}
+@media(prefers-reduced-motion:reduce){.lesson-loading-track::before{animation:none}}
