@@ -28,7 +28,7 @@ const server=http.createServer((req,res)=>{
  let passed=0;
  async function scenario(name,options,run){
   const ctx=await browser.newContext({viewport:{width:1280,height:900}});
-  const state={mode:'ok',refreshes:0,requests:0};
+  const state={mode:'ok',refreshes:0,requests:0,passwords:0};
   const errors=[];
   ctx.on('page',p=>p.on('pageerror',e=>errors.push(e.message)));
   await ctx.addInitScript(({student,token,sessionKey,savedKey,options})=>{
@@ -45,6 +45,19 @@ const server=http.createServer((req,res)=>{
    }
    if(options.blockTab)Object.defineProperty(window,'sessionStorage',{get(){throw new DOMException('Test blocked tab store','SecurityError');}});
    if(options.noTimeout)Object.defineProperty(AbortSignal,'timeout',{value:undefined});
+   if(options.timeoutFirstLogin&&location.pathname==='/login/'){
+    const fetchBackend=window.fetch.bind(window);
+    const nativeTimeout=window.setTimeout.bind(window);
+    window.setTimeout=(fn,ms,...args)=>nativeTimeout(fn,ms===12000?900:ms,...args);
+    let pause=true;
+    window.fetch=(input,init)=>{
+     if(pause&&String(input).includes('/auth/v1/token?grant_type=password')){
+      pause=false;
+      return new Promise((resolve,reject)=>init.signal.addEventListener('abort',()=>reject(new DOMException('Canceled by test timer','AbortError')),{once:true}));
+     }
+     return fetchBackend(input,init);
+    };
+   }
    // This auth/navigation fixture expects an empty classroom replay. Resolve
    // only that read in-document for this homework; a cross-origin mock GET
    // can be canceled by WebKit when this test reloads/closes its document.
@@ -83,9 +96,14 @@ const server=http.createServer((req,res)=>{
     }else{
      assert.equal(req.postDataJSON().email,'student@example.test');
      assert.equal(req.postDataJSON().password,'synthetic-password');
+     state.passwords++;
+     if(state.mode==='loginOffline'||(state.mode==='loginDropOnce'&&state.passwords===1))return route.abort('failed');
+     if(state.mode==='wrongPassword')return respond({message:'invalid'},400);
+     if(state.mode==='loginRateLimited')return respond({message:'limited'},429);
     }
     return respond({user:{id:student,email:'student@example.test'},access_token:token,refresh_token:'synthetic-refresh-new',expires_in:3600});
    }
+   if(url.pathname.endsWith('/fluenvia_report_technical_failure'))return route.fulfill({status:204,headers:cors});
    assert.equal(req.headers().authorization,'Bearer '+token,'authenticated backend read');
    if(url.pathname.endsWith('/gostudy_classroom_rooms')){
     if(state.mode==='offline')return route.abort('internetdisconnected');
@@ -112,6 +130,30 @@ const server=http.createServer((req,res)=>{
  const authorized=async page=>page.waitForFunction(()=>document.body?.classList.contains('classroom-authorized')&&document.querySelector('.classroom-access')?.hidden,{},{timeout:12000});
  const errorShown=async page=>{await page.locator('.classroom-access a').waitFor();await page.waitForFunction(()=>!document.querySelector('.classroom-access')?.textContent.includes('Открываем'),{},{timeout:12000});};
  try{
+  for(const [mode,calls,message] of [
+   ['loginDropOnce',2,null],
+   ['loginTimeoutOnce',1,null],
+   ['loginOffline',2,'после двух попыток'],
+   ['wrongPassword',1,'Проверьте почту и пароль'],
+   ['loginRateLimited',1,'Слишком много попыток входа']
+  ]){
+   await scenario('password sign-in '+mode,{timeoutFirstLogin:mode==='loginTimeoutOnce'},async({page,state})=>{
+    state.mode=mode;
+    await page.goto(base+'/login/');
+    await page.locator('[name=email]').fill('student@example.test');
+    await page.locator('[name=password]').fill('synthetic-password');
+    await page.locator('#unified-login button[type=submit]').click();
+    if(message){
+     await page.waitForFunction(message=>document.querySelector('#unified-status')?.textContent.includes(message),message);
+     assert.equal(await page.evaluate(key=>sessionStorage.getItem(key),sessionKey),null);
+     assert.equal(await page.locator('[name=password]').inputValue(),'');
+    } else {
+     await page.waitForURL('**/cabinet/');
+     await authorized(page);
+    }
+    assert.equal(state.passwords,calls);
+   });
+  }
   await scenario('Ksenia login → cabinet → lesson → reload → new tab',{noTimeout:true},async({ctx,page})=>{
    await page.goto(base+'/login.html');
    await page.locator('[name=email]').fill('student@example.test');
