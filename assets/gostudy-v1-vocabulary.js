@@ -6,7 +6,11 @@ let practiceWords = [], practiceDistractors = [], practiceIndex = 0;
 const masteryEnabled = Boolean(document.getElementById('cabinet-settings'));
 const mastery = new Map();
 const masteryKey = word => String(word?.en || '').trim().toLocaleLowerCase('en');
-const isLearned = word => masteryEnabled && (Boolean(word?.learned) || !!mastery.get(masteryKey(word))?.studied_at);
+const isLearned = word => {
+  if (!masteryEnabled) return false;
+  const status = mastery.get(masteryKey(word));
+  return status ? Boolean(status.studied_at) : Boolean(word?.learned);
+};
 const activeWords = () => loadSavedWords().filter(word => !isLearned(word));
 const wordsForTab = () => loadSavedWords().filter(word => !masteryEnabled || isLearned(word) === (wordTab === 'learned'));
 const practiceCandidates = () => wordsForTab().filter(word => String(word.ru || '').trim());
@@ -69,40 +73,52 @@ async function masteryRequest(path,options={}) {
   if(!response.ok)throw Error('Не удалось синхронизировать статус слов ('+response.status+').');
   return response.data;
 }
+const pendingMastery = new Map();
+let masteryRevision = 0;
 async function loadMastery() {
   if(!masteryEnabled)return;
   try {
     const auth=masteryAuth();
     if(!auth?.userId())return;
     const url='/rest/v1/gostudy_finance_word_progress?select=word_key,successful_count,studied_at&student_id=eq.'+encodeURIComponent(auth.userId());
+    const revision = masteryRevision;
     const records=await masteryRequest(url);
+    if (revision !== masteryRevision || pendingMastery.size || masteryAuth()?.userId() !== auth.userId()) return;
     mastery.clear();
     for(const record of records||[])mastery.set(record.word_key,record);
     updateVocabularyCount();
     if(wordsDialog?.open)openVocabulary();
   } catch(e){console.warn('Word mastery sync:',e.message);}
 }
-const solvedThisPractice=new Set();
-async function markLearned(word) {
-  if(!masteryEnabled || !word?.en || isLearned(word))return;
-  const key=masteryKey(word);
-  const auth=masteryAuth();
-  if(!auth?.userId())return;
-  const row={student_id:auth.userId(),word_key:key,successful_count:Math.max(1,(mastery.get(key)?.successful_count||0)+1),studied_at:new Date().toISOString(),updated_at:new Date().toISOString()};
-  try {
-    await masteryRequest('/rest/v1/gostudy_finance_word_progress?on_conflict=student_id,word_key',{
-      method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:row
+const masteryModes = new Set(['cards', 'choice', 'type', 'listen']);
+function syncMasteryAttempt(word, mode, correct) {
+  const key = masteryKey(word);
+  const userId = masteryAuth()?.userId();
+  if (!masteryEnabled || !key || !userId || !masteryModes.has(mode)) return;
+  const queueKey = userId + ':' + key;
+  const previous = pendingMastery.get(queueKey) || Promise.resolve();
+  masteryRevision++;
+  const attempt = previous.then(async () => {
+    if (masteryAuth()?.userId() !== userId) return;
+    const before = isLearned(word);
+    // Preserve old words learned from classroom events until the learner misses one.
+    if (correct && before && !mastery.has(key)) return;
+    const row = await masteryRequest('/rest/v1/rpc/fluenvia_record_word_mastery', {
+      method: 'POST', body: {p_word_key: key, p_mode: mode, p_correct: correct}
     });
-    mastery.set(key,row);
-    window.FinanceLive?.send('word_mastered',{en:word.en});
+    if (!row || row.word_key !== key || masteryAuth()?.userId() !== userId) return;
+    mastery.set(key, row);
+    if (row.studied_at && !before) window.FinanceLive?.send('word_mastered', {en: word.en});
     updateVocabularyCount();
-    if(wordsDialog?.open)openVocabulary();
-  }catch(e){
-    const result=document.querySelector('#practiceProgress');
-    if(result)result.textContent='Ответ верный, но статус слова не сохранился: '+e.message;
-  }
+    if (wordsDialog?.open) openVocabulary();
+  }).catch(() => {
+    const result = document.querySelector('#practiceProgress');
+    if (result) result.textContent = 'Не удалось сохранить прогресс слова. Попробуйте ещё раз.';
+  }).finally(() => {
+    if (pendingMastery.get(queueKey) === attempt) pendingMastery.delete(queueKey);
+  });
+  pendingMastery.set(queueKey, attempt);
 }
-
 
 function loadSavedWords() {
   return readSavedWords().filter(word => !window.GoStudyWordActions?.hidden(word,WORDS_STORAGE_KEY));
@@ -262,7 +278,9 @@ let usesDictionaryAudio = false, resultHeading = null, resultScore = null, resul
 let cardAssessment = null, cardAssessmentPrompt = null, shownPracticeResult = false;
 const firstPracticeAnswer = new Map();
 function recordPracticeAnswer(correct) {
-  if (speechPracticeEnabled && practiceIndex < practiceWords.length && !firstPracticeAnswer.has(practiceIndex)) firstPracticeAnswer.set(practiceIndex, correct);
+  if (practiceIndex >= practiceWords.length || firstPracticeAnswer.has(practiceIndex)) return;
+  firstPracticeAnswer.set(practiceIndex, correct);
+  syncMasteryAttempt(practiceWords[practiceIndex], practiceMode, correct);
 }
 function resetPracticeScore() {
   firstPracticeAnswer.clear();
@@ -482,10 +500,6 @@ function acceptPracticeAnswer(word,text,showResult=true) {
   recordPracticeAnswer(correct);
   if (!correct) return false;
   if (showResult) showFeedback('Верно! '+word.en+' — '+word.ru,true);
-  if (!solvedThisPractice.has(practiceIndex)) {
-    solvedThisPractice.add(practiceIndex);
-    markLearned(word);
-  }
   return true;
 }
 function startPracticeSpeech() {
@@ -693,10 +707,6 @@ function drawPractice() {
           showFeedback('Попробуйте ещё раз.');
           return;
         }
-        if (!solvedThisPractice.has(practiceIndex)) {
-          solvedThisPractice.add(practiceIndex);
-          markLearned(word);
-        }
       });
       container.append(btn);
     }
@@ -725,7 +735,6 @@ function openPractice(selection = null) {
     return;
   }
   resetPracticeSelection();
-  solvedThisPractice.clear();
   resetPracticeScore();
   practiceIndex=0;practiceMode='cards';drawPractice();
   if(wordsDialog.open)wordsDialog.close();
