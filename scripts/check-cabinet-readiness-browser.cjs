@@ -58,6 +58,14 @@ const server=http.createServer((req,res)=>{
       if(reload){start('ok');await page.reload({waitUntil:'domcontentloaded'});}
       await screen.waitFor({state:'visible'});
       assert.match(await screen.innerText(),/Getting ready/);
+      const look=await screen.evaluate(el=>{
+       const heading=el.querySelector('.lesson-loading-title'),track=el.querySelector('.lesson-loading-track');
+       const bar=getComputedStyle(track,'::before');
+       const font=getComputedStyle(heading);
+       return [font.fontSize,font.fontWeight,getComputedStyle(track).width,bar.backgroundColor,bar.animationName];
+      });
+      assert.deepEqual(look,[width<600?'32px':'40px','400','90px','rgb(37, 72, 189)','fluenvia-entry-sweep']);
+
       assert.equal(await card.isVisible(),false);
       assert.equal(await page.locator('#assignment').isVisible(),false);
       pending.resolve();

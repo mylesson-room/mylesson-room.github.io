@@ -76,34 +76,27 @@
       gate = document.createElement('div');
       gate.id = 'fluenviaStudentAssignmentGate';
       gate.setAttribute('role','status');
-      Object.assign(gate.style,{position:'fixed',inset:'0',zIndex:'2147483647',display:'grid',
-        placeContent:'center',justifyItems:'center',gap:'12px',textAlign:'center',boxSizing:'border-box',
-        margin:'0',background:'#f8f7f9',color:'#151823',font:'16px system-ui',padding:'24px'});
       document.documentElement.append(gate);
     }
-    gate.replaceChildren();
     const loading = message === 'Getting ready…';
-    const title = document.createElement('p');title.textContent=message;title.style.margin='0';
+    if (loading && gate.querySelector('.lesson-loading-track')) return;
+    gate.replaceChildren();
+    const title = document.createElement('span');
+    title.className = 'lesson-loading-title';
+    title.textContent = message;
     if (loading) {
-      const brand=document.createElement('span');
-      brand.textContent='Fluenvia';brand.setAttribute('aria-hidden','true');
-      Object.assign(brand.style,{fontWeight:'700',fontSize:'13px',letterSpacing:'.13em',color:'#625e6b'});
-      gate.append(brand);
-      title.lang='en';title.style.fontSize='clamp(30px,6vw,40px)';
+      const brand = document.createElement('span');
+      brand.className = 'lesson-loading-brand';
+      brand.textContent = 'Fluenvia';
+      brand.setAttribute('aria-hidden','true');
+      title.lang = 'en';
+      const track = document.createElement('span');
+      track.className = 'lesson-loading-track';
+      track.setAttribute('aria-hidden','true');
+      gate.append(brand,title,track);
+      return;
     }
     gate.append(title);
-    if (loading) {
-      const track=document.createElement('span');
-      const bar=document.createElement('span');
-      track.setAttribute('aria-hidden','true');
-      Object.assign(track.style,{display:'block',width:'min(184px,55vw)',height:'3px',
-        borderRadius:'99px',overflow:'hidden',background:'#e3dfe8',marginTop:'5px'});
-      Object.assign(bar.style,{display:'block',width:'38%',height:'100%',borderRadius:'inherit',background:'#80758d'});
-      track.append(bar);gate.append(track);
-      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-        bar.animate?.([{transform:'translateX(0)'},{transform:'translateX(163%)'}],
-          {duration:1250,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
-    }
     if (retry) {
       const again = document.createElement('a');again.href=paths[mode];again.textContent='Повторить загрузку';gate.append(again);
     }

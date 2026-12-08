@@ -11,6 +11,18 @@ HOMEWORK_CHROME = re.compile(r'(assets/fluenvia-homework\.(?:js|css))(?:\?v=[\w-
 def digest(url):
     return hashlib.sha256((ROOT / url).read_bytes()).hexdigest()[:12]
 
+LOADING_CHROME = ('<span class="lesson-loading-brand" aria-hidden="true">Fluenvia</span>'
+                  '<span class="lesson-loading-title" lang="en">Getting ready…</span>'
+                  '<span class="lesson-loading-track" aria-hidden="true"></span>')
+
+
+def shared_loading_style(html):
+    if 'assets/gostudy-entry-loading.css' not in html:
+        html = re.sub(r'</head>', lambda m: '<link rel="stylesheet" href="assets/gostudy-entry-loading.css">\n' + m[0],
+                      html, count=1, flags=re.I)
+    return html
+
+
 def lesson_entry_loading(path, html):
     if any(key in path.stem for key in ('-homework', 'homework-')) or path.stem.startswith('student-'):
         return html
@@ -23,6 +35,9 @@ def lesson_entry_loading(path, html):
         font = ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">\n'
                 if 'family=Manrope:' not in html else '')
         html = html.replace('</head>', font + '<script src="assets/gostudy-lesson-loading.js"></script>\n</head>', 1)
+    html = shared_loading_style(html)
+    html = re.sub(r'(<p id="(?:gostudyLessonLoad|vietnam-loading|lightLessonLoading)" role="status")>Getting ready…</p>',
+                  lambda m: m[1] + ' class="lesson-loading-initial">' + LOADING_CHROME + '</p>', html)
     html = html.replace(' data-lesson-loading-preview', '')
     if path.name == 'business-ai-finance-b2-02-new.html' and 'data-lesson-script=' not in html:
         html = html.replace('<body ', '<body data-lesson-script="assets/gostudy-v1-lesson.js" ', 1)
@@ -43,15 +58,13 @@ def startup_screen(path, html):
     if not (protected or shared_entry) or 'data-fluenvia-entry-pending' in html or 'id="fluenviaEntryLoading"' in html:
         return html
     homework_loader = protected and ('data-homework-only' in html or 'data-vietnam-homework' in html)
-    style = 'assets/gostudy-entry-loading.css'
     font = ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">\n'
             if 'family=Manrope:' not in html else '')
-    html = re.sub(r'</head>', lambda m: font + f'<link rel="stylesheet" href="{style}?v={digest(style)}">\n'
+    html = shared_loading_style(html)
+    html = re.sub(r'</head>', lambda m: font
                   + '<noscript><style>#fluenviaEntryLoading{display:none!important}body[data-fluenvia-starting]>*{visibility:visible}</style></noscript>\n' + m[0],
                   html, count=1, flags=re.I)
-    screen = ('<div id="fluenviaEntryLoading" role="status"><span class="lesson-loading-brand" aria-hidden="true">Fluenvia</span>'
-              '<span class="lesson-loading-title" lang="en">Getting ready…</span>'
-              '<span class="lesson-loading-track" aria-hidden="true"></span><span class="fluenvia-entry-retry"></span></div>')
+    screen = '<div id="fluenviaEntryLoading" role="status">' + LOADING_CHROME + '<span class="fluenvia-entry-retry"></span></div>'
     watchdog = ('<script>setTimeout(()=>{const screen=document.getElementById("fluenviaEntryLoading");'
                 'if(!screen||screen.hidden)return;const retry=screen.querySelector(".fluenvia-entry-retry");'
                 'const link=document.createElement("a");link.href=location.href;link.textContent="Попробовать снова";'
@@ -70,18 +83,13 @@ def cabinet_assignment_loading(path, html):
         return html
     # Michael already has an assignment-aware Getting ready gate.
     if path.name == 'student-business-ai-finance.html':
-        return html
+        return shared_loading_style(html)
     if 'data-central-assignment-course=' not in html and path.name not in {
         'student-travel-a2.html', 'student-sweden.html', 'student-art-b1.html', 'student-english-placement.html'
     }:
         return html
-    if 'assets/gostudy-entry-loading.css' not in html:
-        style = 'assets/gostudy-entry-loading.css'
-        html = html.replace('</head>', f'<link rel="stylesheet" href="{style}">\n</head>', 1)
-    screen = ('<div id="fluenviaCabinetReadiness" role="status">'
-              '<span class="lesson-loading-brand" aria-hidden="true">Fluenvia</span>'
-              '<span class="lesson-loading-title" lang="en">Getting ready…</span>'
-              '<span class="lesson-loading-track" aria-hidden="true"></span>'
+    html = shared_loading_style(html)
+    screen = ('<div id="fluenviaCabinetReadiness" role="status">' + LOADING_CHROME +
               '<a href="login.html" hidden>Войти</a></div>'
               '<script src="assets/gostudy-cabinet-readiness.js"></script>')
     return re.sub(r'<body(?=\s|>)[^>]*>',
