@@ -5,6 +5,23 @@ const { readFile, writeFile } = require('node:fs/promises');
 const { runInNewContext } = require('node:vm');
 const { chromium } = require('playwright');
 
+function rememberPracticeAttempt(mastery, attempt) {
+  const key = attempt.p_word_key;
+  const old = mastery.find(word => word.word_key === key);
+  const modes = new Set(attempt.p_correct ? [...(old?.modes || []),attempt.p_mode] : []);
+  const row = {word_key:key,modes,studied_at:attempt.p_correct && (old?.studied_at || modes.size >= 2) ? '2026-12-07T00:00:00Z' : null};
+  if (old) Object.assign(old,row);
+  else mastery.push(row);
+  return row;
+}
+
+async function rememberPracticeCard(page) {
+  const practice = page.locator('#practiceDialog');
+  await practice.locator('[data-mode=cards]').click();
+  await practice.locator('#revealWord').click();
+  await practice.getByRole('button',{name:'Вспомнил',exact:true}).click();
+}
+
 const mime = { html: 'text/html', js: 'application/javascript', css: 'text/css', mp3: 'audio/mpeg' };
 const server = createServer(async (req, res) => {
   try {
@@ -1284,6 +1301,9 @@ async function checkVietnamA2PrivateClassroom(browser,origin){
       list.push({seq:list.length+1,actor:target,kind:body.p_kind,payload:body.p_payload});
       events.set(body.p_room,list);return answer(200,true);
     }
+    if(url.pathname.endsWith('/rpc/fluenvia_record_word_mastery')){
+      return answer(200, rememberPracticeAttempt(mastery, request.postDataJSON()));
+    }
     if(url.pathname.endsWith('/gostudy_finance_word_progress')){
       if(method==='POST')mastery.push(request.postDataJSON());
       return answer(200,mastery);
@@ -1424,6 +1444,8 @@ async function checkVietnamA2PrivateClassroom(browser,origin){
     await sp.locator('#fluenvia-vocab-choice').getByRole('button',{name:'Да',exact:true}).click();
     await sp.locator('[data-mode="type"]').click();
     await submitTypedPractice(sp,'travel');
+    assert.equal(mastery[0]?.studied_at,null,'One correct mode does not mark a word learned');
+    await rememberPracticeCard(sp);
     await sp.waitForFunction(()=>window.FinanceLive?.words().some(word=>word.en==='travel' && word.learned));
     assert.equal(mastery[0]?.word_key,'travel','Training should persist studied status in the private classroom');
     const homework=await student.newPage();
@@ -1570,6 +1592,9 @@ async function main() {
                 assert.equal(data.p_room,course+'-room');
                 roomEvents.push({seq:roomEvents.length+1,actor,kind:data.p_kind,payload:data.p_payload});
                 return route.fulfill({json:true});
+              }
+              if (action === 'fluenvia_record_word_mastery') {
+                return route.fulfill({json:rememberPracticeAttempt(mastery,data)});
               }
               if (action === 'gostudy_finance_word_progress') {
                 if (route.request().method() === 'POST') mastery.push(data);
@@ -2134,6 +2159,8 @@ async function main() {
           await sp.locator('#fluenvia-vocab-choice').getByRole('button',{name:'Да',exact:true}).click();
           await sp.locator('[data-mode="type"]').click();
           await submitTypedPractice(sp,'fraud');
+          assert.equal(mastery[0]?.studied_at,null,'One correct mode does not mark a word learned');
+          await rememberPracticeCard(sp);
           await sp.waitForFunction(() => window.FinanceLive.words().some(word => word.en === 'fraud' && word.learned));
           assert.equal(mastery[0]?.word_key,'fraud');
           console.log('finance_b1: canonical cabinets, lesson tools, answers, chat, reload and vocabulary mastery verified');
