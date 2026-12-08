@@ -524,16 +524,39 @@
 
   async function authenticate(email, password) {
     const start = Date.now();
+    const diagnostics = window.FluenviaDiagnostics;
     let response;
-    try {
-      response = await request('/auth/v1/token?grant_type=password', {
-        method: 'POST', body: {email, password},
-      });
-    } catch (error) {
-      window.FluenviaDiagnostics?.report('login', error?.name === 'AbortError' ? 'timeout' : 'network', Date.now()-start);
-      throw error;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        response = await request('/auth/v1/token?grant_type=password', {
+          method: 'POST', body: {email, password},
+          onResponse: async result => ({
+            status: result.status, ok: result.ok,
+            data: result.ok ? await result.json() : null,
+          }),
+        });
+        break;
+      } catch (error) {
+        const timeout = error?.name === 'AbortError' || error?.name === 'TimeoutError';
+        const network = error instanceof TypeError;
+        if (!timeout && !network) {
+          diagnostics?.report('login', 'service', Date.now()-start);
+          throw new Error('Сервис входа не ответил корректно. Попробуйте чуть позже.');
+        }
+        // Retry only when there was no usable response. Never retry a rejected sign-in.
+        if (attempt === 0) {
+          diagnostics?.report('login', timeout ? 'timeout' : 'network', Date.now()-start);
+          await new Promise(resolve => setTimeout(resolve, 350));
+          continue;
+        }
+        throw new Error('Не удалось связаться с сервисом входа после двух попыток. Попробуйте чуть позже.');
+      }
     }
-    if (response.status >= 500) window.FluenviaDiagnostics?.report('login', 'service', Date.now()-start);
+    if (response.status === 429) throw new Error('Слишком много попыток входа. Подождите немного и попробуйте снова.');
+    if (response.status >= 500 || (response.ok && !response.data?.access_token)) {
+      diagnostics?.report('login', 'service', Date.now()-start);
+      throw new Error('Сервис входа временно недоступен. Попробуйте чуть позже.');
+    }
     if (!response.ok) throw new Error('Не удалось войти. Проверьте почту и пароль.');
     saveSession(response.data);
   }
