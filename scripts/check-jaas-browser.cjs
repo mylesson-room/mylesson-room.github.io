@@ -109,6 +109,7 @@ async function checkLessonControls(page, events) {
 async function exercise(browser, origin, opts) {
   const { mobile, fail } = opts;
   let releaseToken;
+  let tokenCalls = 0, scriptCalls = 0;
   const tokenGate = new Promise(resolve => { releaseToken = resolve; });
   const context = await browser.newContext({
     viewport: mobile ? { width:390, height:844 } : { width:1365, height:850 },
@@ -126,7 +127,13 @@ async function exercise(browser, origin, opts) {
     await context.route('https://*.supabase.co/**', async route => {
       const url = new URL(route.request().url());
       if (url.pathname.endsWith('/functions/v1/gostudy-jaas-token')) {
+        tokenCalls++;
         await tokenGate;
+        const result = opts.recovery?.admission?.[tokenCalls - 1];
+        if (result === 'network') return route.abort('failed');
+        if (result === 'timeout') return; // Leave the request pending until the browser aborts it.
+        if (result === 429) return route.fulfill({status:429,json:{error:'Слишком много попыток (тест)'}});
+        if (result && result !== 200) return route.fulfill({status:result,body:'Gateway unavailable'});
         return fail
           ? route.fulfill({status:403,json:{error:'Проверка доступа не пройдена (тест)'}})
           : route.fulfill({status:200,json:{appId,room:roomName,jwt:'synthetic-video-jwt'}});
@@ -145,11 +152,12 @@ async function exercise(browser, origin, opts) {
         return route.fulfill({json:{id:studentId}});
       return route.fulfill({json:[]});
     });
-    await context.route('https://8x8.vc/**', route =>
-      route.request().url().endsWith('/external_api.js')
-        ? route.fulfill({status:200,contentType:'application/javascript',body:fakeExternalApi})
-        : route.abort()
-    );
+    await context.route('https://8x8.vc/**', route => {
+      if (!route.request().url().endsWith('/external_api.js')) return route.abort();
+      scriptCalls++;
+      if (scriptCalls <= (opts.recovery?.scriptFailures || 0)) return route.abort();
+      return route.fulfill({status:200,contentType:'application/javascript',body:fakeExternalApi});
+    });
     await context.route('https://translate.googleapis.com/**', route => route.abort());
     const page = await context.newPage();
     const errors = [];
@@ -163,6 +171,32 @@ async function exercise(browser, origin, opts) {
       await page.locator('.jaas-connect').waitFor({state:'visible'});
       assert.equal(await page.locator('.jaas-frame').count(),0,'Opening the class does not start a call');
       assert.equal(await page.evaluate(() => window.__jitsiStarts || 0),0);
+      return;
+    }
+    if (opts.recovery) {
+      const { admission, scriptFailures = 0, errorText } = opts.recovery;
+      const connect = page.locator('.jaas-connect');
+      if (admission.includes('timeout')) {
+        await page.evaluate(() => {
+          const original = window.setTimeout.bind(window);
+          window.setTimeout = (fn, ms, ...args) => original(fn, ms === 15000 ? 350 : ms, ...args);
+        });
+      }
+      releaseToken();
+      if (mobile) await connect.tap();
+      else await connect.click();
+      if (errorText) {
+        await page.locator('.jaas-message').getByText(errorText).waitFor();
+        assert.equal(await connect.isEnabled(),true);
+        assert.equal(await page.locator('.jaas-frame').count(),0);
+      } else {
+        await page.locator('.jaas-frame iframe').waitFor({state:'attached'});
+        await page.evaluate(() => window.__finishMockVideoJoin());
+        await page.waitForFunction(() => document.querySelector('.video-state')?.textContent === 'Собеседник в видеокомнате');
+        assert.equal(await page.evaluate(() => window.__jitsiStarts),1);
+      }
+      assert.equal(tokenCalls,admission.length,'Exactly the intended number of admission attempts');
+      assert.equal(scriptCalls,admission.at(-1) === 200 ? Math.min(scriptFailures + 1,2) : 0);
       return;
     }
     const header=page.locator('header').first();
@@ -223,6 +257,7 @@ async function exercise(browser, origin, opts) {
       await page.locator('.jaas-message').getByText(/Проверка доступа не пройдена/).waitFor({timeout:5000});
       assert.equal(await button.isEnabled(),true,'Button must recover from errors');
       assert.equal(await page.locator('.jaas-frame').count(),0);
+      assert.equal(tokenCalls,1,'A real access denial must never be retried');
     } else {
       try {
         await page.locator('.jaas-frame iframe').waitFor({state:'attached',timeout:12000});
@@ -365,6 +400,18 @@ async function exercise(browser, origin, opts) {
     await exercise(browser,origin,{mobile:false,fail:true});
     await exercise(browser,origin,{mobile:false,fail:false,fromCabinet:true});
     await exercise(browser,origin,{mobile:true,fail:false,fromCabinet:true});
+    for (const opts of [
+      {mobile:false,recovery:{admission:['network',200]}},
+      {mobile:true,recovery:{admission:['timeout',200],scriptFailures:1}},
+      {mobile:false,recovery:{admission:[502,200]}},
+      {mobile:true,recovery:{admission:['network','network'],errorText:/\(V2\)/}},
+      {mobile:true,recovery:{admission:[200],scriptFailures:2,errorText:/\(V3\)/}},
+      {mobile:false,recovery:{admission:[401],errorText:/\(V1\)/}},
+      {mobile:false,recovery:{admission:[429],errorText:/Слишком много попыток/}},
+    ]) {
+      await exercise(browser,origin,opts);
+    }
+    console.log('JaaS recovery: transient failure, timeout, gateway, blocked library, auth and rate limits PASS');
     console.log('JaaS design: cabinet-colored preview, inset student tile, desktop click/mobile tap, Jitsi controls, persisted iframe PASS');
   } finally { await browser.close();server.close(); }
 })().catch(error => {console.error(error);server.close();process.exitCode=1;});
