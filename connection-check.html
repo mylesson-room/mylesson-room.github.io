@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Проверка подключения · Fluenvia</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f0f2f4;color:#1c2630;font:16px/1.5 system-ui,Arial,sans-serif}
+main{max-width:530px;margin:7vh auto;padding:24px;background:white;border-radius:16px;border:1px solid #dbe0e6}
+h1{font-size:1.55rem;line-height:1.18;margin:0 0 16px}p{margin:12px 0}button{width:100%;padding:13px;border:0;border-radius:10px;background:#26354a;color:white;font:inherit;font-weight:bold}
+button:disabled{opacity:.65}ul{padding:0;list-style:none}li{padding:10px 0;border-bottom:1px solid #dbe0e6}span{display:block}small{display:block;margin:12px 0}
+@media(max-width:550px){main{margin:16px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Проверка подключения Fluenvia</h1>
+<p>Проверим, отвечает ли сайт и доступен ли сервер входа с этого устройства. Почта и пароль не нужны. Результат не сохраняется и не отправляется автоматически.</p>
+<button id="check" type="button">Проверить подключение</button>
+<ul aria-live="polite">
+<li><strong>Сайт Fluenvia</strong><span id="site">Ожидает проверки</span></li>
+<li><strong>Сервер входа</strong><span id="auth">Ожидает проверки</span></li>
+</ul>
+<p id="note"></p>
+<small>Если вас попросили проверить подключение, пришлите скриншот с результатом преподавателю. Эта страница не проверяет пароль или личный кабинет.</small>
+<noscript>Для проверки нужен JavaScript. Если кнопка не работает, сообщите об этом преподавателю.</noscript>
+</main>
+<script>
+(function () {
+  var button = document.getElementById('check');
+  var note = document.getElementById('note');
+  var limit = 12000;
+  var authUrl = 'https://kawfqlohguwvmmplvrny.supabase.co/auth/v1/health';
+  // Public client key, not a secret or an account credential.
+  var publicKey = 'sb_publishable_aAZxKwYpLcIXAjCiN5lBSg_qdFxvYwL';
+  function probe(url, isAuth, onDone) {
+    var began = new Date().getTime(), done = false, timer, controller, xhr;
+    function finish(ok, status, why) {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      onDone(ok, status, why, new Date().getTime() - began);
+    }
+    var headers = isAuth ? {apikey:publicKey,'Content-Type':'application/json'} : {};
+    timer = setTimeout(function () {
+      finish(false, 0, 'Нет ответа за 12 секунд');
+      if (controller) controller.abort();
+      if (xhr) xhr.abort();
+    }, limit);
+    try {
+      if (typeof window.fetch === 'function') {
+        controller = typeof window.AbortController === 'function' ? new AbortController() : null;
+        var options = {method:'GET',headers:headers,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'};
+        if (controller) options.signal = controller.signal;
+        window.fetch(url, options).then(function (response) {
+          finish(response.ok, response.status, '');
+        }, function () {
+          finish(false, 0, 'Браузер не смог подключиться');
+        });
+      } else {
+        xhr = new XMLHttpRequest();
+        xhr.open('GET', url, true);
+        if (isAuth) {
+          xhr.setRequestHeader('apikey', publicKey);
+          xhr.setRequestHeader('Content-Type','application/json');
+        }
+        xhr.onload = function () { finish(xhr.status >= 200 && xhr.status < 300, xhr.status, ''); };
+        xhr.onerror = function () { finish(false, 0, 'Браузер не смог подключиться'); };
+        xhr.send(null);
+      }
+    } catch (error) { finish(false, 0, 'Браузер не смог запустить проверку'); }
+  }
+  button.onclick = function () {
+    var waiting = 2;
+    button.disabled = true;
+    note.textContent = '';
+    function run(name, url, isAuth) {
+      var result = document.getElementById(name);
+      result.textContent = 'Проверяем…';
+      probe(url, isAuth, function (ok, status, why, elapsed) {
+        var seconds = (elapsed / 1000).toFixed(1).replace('.', ',') + ' с';
+        result.textContent = status ? (ok ? 'Отвечает' : 'Получен ответ с ошибкой') + ' (HTTP ' + status + ', ' + seconds + ')' : why + ' (' + seconds + ')';
+        waiting--;
+        if (!waiting) {
+          note.textContent = typeof window.fetch === 'function' ? 'Проверка закончена.' : 'Проверка закончена. В этом браузере нет команды fetch, которую использует обычная форма входа.';
+          button.disabled = false;
+        }
+      });
+    }
+    run('site', '/login/?connection-check=' + new Date().getTime(), false);
+    run('auth', authUrl, true);
+  };
+})();
+</script>
+</body>
+</html>
