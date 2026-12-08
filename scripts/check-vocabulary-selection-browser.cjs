@@ -47,6 +47,7 @@ const server = http.createServer((req, res) => {
         { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion:'reduce' });
       const masteryWrites = [];
       const existingMastery = [{ word_key: 'care', studied_at: '2026-01-01T00:00:00Z' }];
+      const masteryState = new Map(existingMastery.map(row => [row.word_key, row]));
       await context.addInitScript(({ key, words, id, localSpeech }) => {
         const auth = { access_token: id, refresh_token: 'synthetic', expires_at: Date.now() + 3600000, user: { id, email: 'vocabulary@example.test' } };
         localStorage.setItem('gostudy-student-session-v1', JSON.stringify(auth));
@@ -92,12 +93,16 @@ const server = http.createServer((req, res) => {
         const json = data => route.fulfill({ json: data });
         if (url.pathname === '/auth/v1/user') return json({ id: syntheticStudent, email: 'vocabulary@example.test' });
         if (url.pathname.endsWith('/gostudy_finance_room')) return json([{ student_id: syntheticStudent, teacher_id: syntheticTeacher }]);
-        if (url.pathname.endsWith('/gostudy_finance_word_progress')) {
-          if (route.request().method() === 'POST') {
-            masteryWrites.push(route.request().postDataJSON());
-            return route.fulfill({ status: 204 });
-          }
-          return json([...existingMastery, ...masteryWrites]);
+        if (url.pathname.endsWith('/gostudy_finance_word_progress')) return json([...masteryState.values()]);
+        if (url.pathname.endsWith('/rpc/fluenvia_record_word_mastery')) {
+          const attempt = route.request().postDataJSON();
+          masteryWrites.push(attempt);
+          const {p_word_key:key,p_mode:mode,p_correct:correct} = attempt;
+          const previous = masteryState.get(key);
+          const modes = correct ? new Set([...(previous?.modes || []),mode]) : new Set();
+          const row = {word_key:key,modes,studied_at:correct && (previous?.studied_at || modes.size >= 2) ? '2026-01-02T00:00:00Z' : null};
+          masteryState.set(key,row);
+          return json(row);
         }
         return json([]);
       });
@@ -115,6 +120,7 @@ const server = http.createServer((req, res) => {
       if (testCase.paused) {
         await start.click();
         await prompt.getByRole('button',{name:'Да',exact:true}).click();
+        await practice.waitFor();
         await practice.getByRole('button',{name:'Сказать слово',exact:true}).click();
         await practice.getByRole('heading',{name:'В разработке',exact:true}).waitFor();
         for (const selector of ['#practiceFlashcard','#practiceSpeechStart','#practiceSpeechInstall','#practiceSpeechType','#revealWord','.practice-progress'])
@@ -124,8 +130,36 @@ const server = http.createServer((req, res) => {
         assert.equal(await practice.getByRole('heading',{name:'В разработке',exact:true}).isVisible(),false);
         assert.equal(await practice.locator('#practiceQuestion').isVisible(),true);
         assert.deepEqual(errors,[]);
+        await practice.getByRole('button',{name:'Закрыть',exact:true}).click();
+        await page.locator('#practiceCard').click();
+        await page.locator('[data-word-tab=learned]').click();
+        await start.click();
+        await prompt.getByRole('button',{name:'Да',exact:true}).click();
+        await practice.waitFor();
+        assert.equal(await practice.locator('#practiceProgress').innerText(),'1 из 1');
+        assert.equal(await practice.locator('#practiceQuestion').innerText(),'care');
+        await practice.getByRole('button',{name:'Закрыть',exact:true}).click();
+        await page.locator('#practiceCard').click();
+        await page.locator('[data-word-tab=learned]').click();
+        await start.click();
+        await prompt.getByRole('button',{name:'Выбрать',exact:true}).click();
+        assert.equal(await page.getByRole('checkbox').count(),1,'only Learned words can be selected');
+        await page.getByRole('checkbox',{name:/care/}).check();
+        await start.click();
+        await practice.locator('[data-mode=choice]').click();
+        assert.deepEqual(await practice.locator('#practiceOptions button').allTextContents(),['забота'],'Learning words are not distractors');
+        await practice.locator('[data-mode=cards]').click();
+        await practice.locator('#revealWord').click();
+        await practice.getByRole('button',{name:'Не вспомнил',exact:true}).click();
+        await page.waitForFunction(()=>document.querySelector('#wordsTotal').textContent.endsWith('Изучено: 0') ||
+          document.querySelector('#vocabCount').textContent.includes('7 слов'));
+        assert.equal(masteryState.get('care').studied_at,null,'wrong review returns legacy Learned word');
+        await practice.getByRole('button',{name:'Закрыть',exact:true}).click();
+        await page.locator('#practiceCard').click();
+        await page.locator('[data-word-tab=learning]').click();
+        await page.locator('#words').getByText('care',{exact:true}).waitFor();
         await context.close();
-        console.log('Speaking placeholder PASS:',testCase.entry);
+        console.log('Speaking placeholder and Learned filtering/demotion PASS:',testCase.entry);
         continue;
       }
       await start.click();
@@ -288,9 +322,15 @@ const server = http.createServer((req, res) => {
         assert.equal(await practice.locator('#restartPractice').isVisible(), true);
       }
       {
+        assert.deepEqual(masteryWrites.filter(x=>x.p_word_key==='pursue').slice(0,2).map(x=>[x.p_mode,x.p_correct]),
+          [['choice',false],['choice',true]], 'retry after a miss never registers a correct attempt; a new run may');
+        assert.equal(masteryState.get('pursue').studied_at, null, 'last wrong card cleared earlier successes');
+        assert.deepEqual([...masteryState.get('pursue').modes], ['listen']);
+        await practice.getByRole('button', { name: 'Выбрать перевод' }).click();
+        await correctAnswer.click();
         await page.waitForFunction(() => document.querySelector('#vocabCount').textContent.includes('5 слов'));
-        assert.equal(masteryWrites.length, 1);
-        assert.equal(masteryWrites[0].word_key, 'pursue');
+        assert.ok(masteryState.get('pursue').studied_at, 'two distinct correct modes promote');
+
       }
       {
         await practice.getByRole('button', { name: 'Выбрать перевод' }).click();
