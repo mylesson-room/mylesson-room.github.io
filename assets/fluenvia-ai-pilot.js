@@ -95,10 +95,103 @@
       state.tile.disabled = true;
       delete state.tile.dataset.fluenviaAiReady;
     }
+    state.disposeVoice?.();
     state.dialog?.remove();
     state = null;
     ++generation;
     nextProbe = 0;
+  }
+  function mountVoice(current,box) {
+    const row=document.createElement('div'), toggle=document.createElement('button');
+    const note=document.createElement('p'), audio=document.createElement('audio');
+    row.className='ai-chat-voice';
+    toggle.type='button';
+    toggle.textContent='Говорить';
+    note.setAttribute('role','status');
+    note.textContent='Голос передаётся в OpenAI для разговора.';
+    audio.autoplay=true;
+    audio.setAttribute('playsinline','');
+    audio.hidden=true;
+    row.append(toggle,note,audio);
+    box.querySelector('.ai-chat-footer').prepend(row);
+    let active;
+    function stop(message='Голос передаётся в OpenAI для разговора.') {
+      const call=active;
+      active=undefined;
+      if (call) {
+        clearTimeout(call.timer);
+        call.stream?.getTracks().forEach(track=>track.stop());
+        call.peer?.close();
+        audio.pause();
+        audio.srcObject=null;
+      }
+      audio.hidden=true;
+      audio.controls=false;
+      toggle.textContent='Говорить';
+      note.textContent=message;
+    }
+    box.addEventListener('close',()=>stop());
+    const onPageHide=()=>stop();
+    window.addEventListener('pagehide',onPageHide);
+    current.disposeVoice=()=>{stop();window.removeEventListener('pagehide',onPageHide);};
+    toggle.addEventListener('click',async()=>{
+      if (active) { stop('Разговор завершён.'); return; }
+      if (!valid(current) || !box.open) return;
+      const call={};
+      active=call;
+      toggle.textContent='Завершить';
+      note.textContent='Подключаем голос…';
+      const owns=()=>active===call && valid(current) && box.open;
+      call.timer=setTimeout(()=>{if(owns()) stop('Не удалось подключить голос. Текстовый чат доступен.');},20000);
+      try {
+        const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+        if (!owns()) { stream.getTracks().forEach(track=>track.stop()); return; }
+        call.stream=stream;
+        const peer=new RTCPeerConnection();
+        call.peer=peer;
+        for (const track of stream.getAudioTracks()) peer.addTrack(track,stream);
+        const events=peer.createDataChannel('oai-events');
+        events.addEventListener('message',event=>{
+          if (!owns()) return;
+          try {
+            const data=JSON.parse(event.data);
+            if (data.type==='error') stop('Голосовой разговор прервался. Текстовый чат доступен.');
+          } catch { /* ignore unrelated events */ }
+        });
+        peer.addEventListener('track',event=>{
+          if (!owns()) return;
+          audio.srcObject=event.streams[0] || new MediaStream([event.track]);
+          audio.play().catch(()=>{if(owns()){audio.hidden=false;audio.controls=true;}});
+        });
+        peer.addEventListener('connectionstatechange',()=>{
+          if (!owns()) return;
+          if (peer.connectionState==='connected') note.textContent='Голос включён. Говори по-английски.';
+          if (['disconnected','failed','closed'].includes(peer.connectionState)) {
+            stop('Голосовой разговор прервался. Текстовый чат доступен.');
+          }
+        });
+        const offer=await peer.createOffer();
+        await peer.setLocalDescription(offer);
+        if (!owns()) return;
+        const {api}=current;
+        const token=await (typeof api.token==='function'?api.token():api.token);
+        if (!owns()) return;
+        if (!token) throw Error('missing auth');
+        const reply=await api.request(endpoint+'?voice=1',{method:'POST',body:{sdp:peer.localDescription.sdp}},token);
+        if (!owns()) return;
+        if (reply?.status===429) {stop('Лимит голосовых проб исчерпан или недавний звонок ещё завершается. Текстовый чат доступен.');return;}
+        if (!reply?.ok || typeof reply.data?.sdp!=='string') throw Error('voice unavailable');
+        await peer.setRemoteDescription({type:'answer',sdp:reply.data.sdp});
+        if (!owns()) return;
+        clearTimeout(call.timer);
+        const seconds=Math.max(1,Math.min(60,Number(reply.data.maxSeconds)||60));
+        call.timer=setTimeout(()=>{if(owns())stop('Пробная минута закончилась.');},seconds*1000);
+        if (peer.connectionState==='connected') note.textContent='Голос включён. Говори по-английски.';
+      } catch (error) {
+        if (!owns()) return;
+        stop(error?.name==='NotAllowedError'?'Микрофон не разрешён. Текстовый чат доступен.':'Голос сейчас недоступен. Текстовый чат работает.');
+      }
+    });
   }
   function makeDrawer(current) {
     const box = document.createElement('dialog');
@@ -134,6 +227,9 @@
     document.body.append(box);
     current.dialog = box;
     current.status = box.querySelector('#fluenviaAiStatus');
+    if (current.canVoice && window.isSecureContext && navigator.mediaDevices?.getUserMedia && typeof RTCPeerConnection==='function') {
+      mountVoice(current,box);
+    }
     current.messages = load(current.id);
     const scroll = box.querySelector('.ai-chat-scroll');
     const list = box.querySelector('#fluenviaAiMessages');
@@ -341,6 +437,7 @@
       if (!valid(current) || captured !== generation) return;
       const enabled = probe?.ok && probe.data?.enabled === true;
       current.canStream = probe?.data?.readReceipts === true;
+      current.canVoice = probe?.data?.voice === true;
       current.regionDenied = probe?.data?.error === 'region_unavailable';
       if (!enabled && !current.regionDenied) {
         state = null;
