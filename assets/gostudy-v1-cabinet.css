@@ -600,3 +600,30 @@ dialog.fluenvia-vocab-choice{position:fixed}
 
 /* A student needs the lesson title, not the assignment source or sequence. */
 body.fluenvia-cabinet-v2 .lesson-card-link > .lesson-date{display:none}
+
+/* Shared across cabinet vocabularies: quiet archive, counts inside the primary tabs. */
+.vocab-dialog .vocabulary-status-tabs:not([hidden]) { gap:clamp(2px,2vw,17px); }
+.vocab-dialog .vocabulary-status-tabs > button {
+  display:inline-flex;align-items:center;justify-content:center;gap:clamp(3px,1vw,7px);
+  flex:0 0 auto;white-space:nowrap;padding-inline:clamp(3px,1.25vw,8px);
+  font-size:clamp(13px,3.8vw,16px);
+}
+.vocabulary-tab-count {
+  display:inline-grid;place-items:center;min-width:20px;min-height:19px;padding:0 4px;
+  border-radius:999px;background:#eeedf2;color:#4d4b5b;
+  font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;
+}
+[aria-pressed=true] > .vocabulary-tab-count { background:#e6e5ed;color:#383646; }
+.vocab-dialog .vocabulary-status-tabs > [data-word-tab=archived] { font-weight:500;color:#5a5863; }
+[data-word-tab=archived] > svg { width:16px;height:16px;flex:none; }
+#words .vocabulary-archive-restore {
+  flex:0 0 auto;max-width:48%;min-height:44px;padding:5px 9px;border:1px solid var(--words-line);
+  border-radius:10px;background:transparent;color:var(--words-ink);font-weight:600;
+  font-family:inherit;font-size:12px;line-height:1.2;cursor:pointer;white-space:normal;
+}
+#words .vocabulary-archive-restore:disabled { opacity:.55;cursor:progress; }
+@media(max-width:350px) {
+  .vocab-dialog .vocabulary-status-tabs:not([hidden]) { gap:2px; }
+  .vocab-dialog .vocabulary-status-tabs > button { padding-inline:2px;gap:3px; }
+  [data-word-tab=archived] > svg { width:13px;height:13px; }
+}

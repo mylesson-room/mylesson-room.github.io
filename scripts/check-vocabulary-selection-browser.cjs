@@ -11,6 +11,7 @@ const syntheticStudent = '10000000-0000-4000-8000-000000000001';
 const syntheticTeacher = '10000000-0000-4000-8000-000000000002';
 const vocabulary = [
   { en: 'care', ru: 'забота' },
+  { en: 'archive sample', ru: 'слово из архива' },
   { en: 'pursue', ru: 'преследовать' },
   { en: 'thorough', ru: 'тщательный' },
   { en: 'early warning sign', ru: 'ранний признак проблемы' },
@@ -46,7 +47,8 @@ const server = http.createServer((req, res) => {
       const context = await browser.newContext(!testCase.mobile && testCase.mastery ? { viewport: { width: 1440, height: 960 } } :
         { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion:'reduce' });
       const masteryWrites = [];
-      const existingMastery = [{ word_key: 'care', studied_at: '2026-01-01T00:00:00Z' }];
+      const existingMastery = [{ word_key: 'care', studied_at: '2026-01-01T00:00:00Z' },
+        { word_key: 'archive sample', studied_at: '2026-01-01T00:00:00Z', archived_at:'2026-01-02T00:00:00Z' }];
       const masteryState = new Map(existingMastery.map(row => [row.word_key, row]));
       await context.addInitScript(({ key, words, id, localSpeech }) => {
         const auth = { access_token: id, refresh_token: 'synthetic', expires_at: Date.now() + 3600000, user: { id, email: 'vocabulary@example.test' } };
@@ -94,6 +96,13 @@ const server = http.createServer((req, res) => {
         if (url.pathname === '/auth/v1/user') return json({ id: syntheticStudent, email: 'vocabulary@example.test' });
         if (url.pathname.endsWith('/gostudy_finance_room')) return json([{ student_id: syntheticStudent, teacher_id: syntheticTeacher }]);
         if (url.pathname.endsWith('/gostudy_finance_word_progress')) return json([...masteryState.values()]);
+        if (url.pathname.endsWith('/rpc/fluenvia_restore_archived_word')) {
+          const key = route.request().postDataJSON().p_word_key;
+          if (!masteryState.get(key)?.archived_at) return json(null);
+          const row = {word_key:key,studied_at:null,archived_at:null};
+          masteryState.set(key,row);
+          return json(row);
+        }
         if (url.pathname.endsWith('/rpc/fluenvia_record_word_mastery')) {
           const attempt = route.request().postDataJSON();
           masteryWrites.push(attempt);
@@ -112,7 +121,24 @@ const server = http.createServer((req, res) => {
       await page.goto(base + testCase.entry + (testCase.paused ? '' : '?qa-live-speaking=1'));
       await page.locator('#practiceCard').click();
       assert.equal(await page.locator('.top .nav').isVisible(),false);
-      await page.waitForFunction(() => document.querySelector('#wordsTotal').textContent.endsWith('Изучено: 1'));
+      const badge = id => page.locator('[data-word-tab='+id+'] .vocabulary-tab-count');
+      await page.waitForFunction(() => document.querySelector('[data-word-tab=learned] .vocabulary-tab-count')?.textContent === '1');
+      assert.equal(await badge('learning').textContent(),'6');
+      assert.equal(await badge('archived').count(),0);
+      assert.equal(await page.locator('#wordsTotal').isVisible(),false);
+      const narrow = testCase.mobile && testCase.paused;
+      if (narrow) {
+        const originalViewport = page.viewportSize();
+        await page.setViewportSize({width:320,height:700});
+        assert.ok(await page.locator('.vocabulary-status-tabs').evaluate(el=>el.scrollWidth <= el.clientWidth),'three tabs fit at 320px');
+        await page.setViewportSize(originalViewport);
+      }
+      const words = page.locator('#words');
+      assert.equal(await words.getByText('archive sample',{exact:true}).count(),0);
+      await page.locator('[data-word-tab=archived]').click();
+      await words.getByText('archive sample',{exact:true}).waitFor();
+      assert.equal(await page.locator('#practiceFromWords').isVisible(),false);
+      await page.locator('[data-word-tab=learning]').click();
       const start = page.locator('#practiceFromWords');
       const prompt = page.locator('#fluenvia-vocab-choice');
       const practice = page.locator('#practiceDialog');
@@ -151,13 +177,19 @@ const server = http.createServer((req, res) => {
         await practice.locator('[data-mode=cards]').click();
         await practice.locator('#revealWord').click();
         await practice.getByRole('button',{name:'Не вспомнил',exact:true}).click();
-        await page.waitForFunction(()=>document.querySelector('#wordsTotal').textContent.endsWith('Изучено: 0') ||
-          document.querySelector('#vocabCount').textContent.includes('7 слов'));
+        await page.waitForFunction(()=>document.querySelector("#vocabCount").textContent.includes("7 слов"));
         assert.equal(masteryState.get('care').studied_at,null,'wrong review returns legacy Learned word');
         await practice.getByRole('button',{name:'Закрыть',exact:true}).click();
         await page.locator('#practiceCard').click();
         await page.locator('[data-word-tab=learning]').click();
         await page.locator('#words').getByText('care',{exact:true}).waitFor();
+        assert.equal(await badge("learned").textContent(),"0");
+        await page.locator('[data-word-tab=archived]').click();
+        await words.getByRole('button',{name:'Вернуть в тренировку: archive sample'}).click();
+        await page.waitForFunction(() => document.querySelector('[data-word-tab=learning] .vocabulary-tab-count')?.textContent === '8');
+        await words.getByText('В архиве пока нет слов.',{exact:true}).waitFor();
+        await page.locator('[data-word-tab=learning]').click();
+        await words.getByText('archive sample',{exact:true}).waitFor();
         await context.close();
         console.log('Speaking placeholder and Learned filtering/demotion PASS:',testCase.entry);
         continue;

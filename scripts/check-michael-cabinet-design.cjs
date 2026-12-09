@@ -102,8 +102,9 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('header .nav').isVisible(),false,'No duplicate header navigation');
    await page.locator('#practiceCard').click();await page.locator('#words[open]').waitFor();
    const dictionary=page.locator('#words[open]');
-   const learning=dictionary.getByRole('button',{name:'На изучении',exact:true});
-   const learned=dictionary.getByRole('button',{name:'Изучено',exact:true});
+   const learning=dictionary.getByRole('button',{name:/^На изучении \d+$/});
+   const learned=dictionary.getByRole('button',{name:/^Изучено \d+$/});
+   assert.equal(await dictionary.getByRole('button',{name:'Архив',exact:true}).count(),1,'Archive has no word count');
    await learned.click();
    assert.equal(await learned.getAttribute('aria-pressed'),'true');
    assert.equal(await learning.getAttribute('aria-pressed'),'false');
