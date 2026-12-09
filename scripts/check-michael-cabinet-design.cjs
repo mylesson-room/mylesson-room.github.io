@@ -113,7 +113,22 @@ const server=http.createServer((req,res)=>{
    assert.equal(await learning.getAttribute('aria-pressed'),'true');
    assert.equal(await dictionary.getByText(/Слова, добавленные во время занятий/).count(),0,'No duplicated lesson source line');
    assert.equal(await dictionary.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(252, 251, 252)','Dictionary uses the cabinet paper color');
-   assert.match(await dictionary.locator('#practiceFromWords').evaluate(el=>getComputedStyle(el).backgroundImage),/rgb\(46, 55, 73\).*rgb\(17, 24, 39\)/);
+   const train=dictionary.getByRole('button',{name:'Тренировать',exact:true});
+   const lightTone=el=>{
+    const style=getComputedStyle(el);
+    return [style.backgroundImage,style.backgroundColor,style.borderTopColor,style.color];
+   };
+   const select=page.locator('#fluenvia-vocab-choice [data-practice-select]');
+   const confirm=page.locator('#fluenvia-vocab-choice [data-practice-all]');
+   assert.deepEqual(await train.evaluate(lightTone),['none','rgb(255, 255, 255)','rgb(229, 228, 234)','rgb(12, 19, 35)'],'Train is white with the approved neutral border and text');
+   assert.deepEqual(await confirm.evaluate(lightTone),await select.evaluate(lightTone),'Yes has the same treatment as Select');
+   assert.deepEqual(await train.evaluate(lightTone),await select.evaluate(lightTone),'Train uses the same neutral palette as Select');
+   assert.ok(await train.evaluate(el=>Math.abs(el.getBoundingClientRect().width-el.parentElement.getBoundingClientRect().width)<1),'Train fills the vocabulary footer');
+   assert.deepEqual(await train.evaluate(el=>[
+    getComputedStyle(el).borderRadius,
+    getComputedStyle(el,'::before').borderRadius,
+    getComputedStyle(el,'::before').backgroundImage.startsWith('url(')
+   ]),['999px','50%',true],'Train retains the approved capsule and circular Play icon');
    await page.locator('#words form[method=dialog] button').click();
    const practice=page.locator('#practiceCard');
    assert.equal(await practice.evaluate(el=>getComputedStyle(el).outlineStyle),'none','No outline after pointer closes vocabulary');
