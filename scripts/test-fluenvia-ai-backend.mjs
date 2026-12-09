@@ -154,15 +154,15 @@ test('denied streaming turns have no acknowledgment and provider failure termina
 });
 
 const voiceSDP='v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n';
-function voiceFixture({actor=id,secret='mock-realtime-key',region='VN',quota=true,ros=['business-ai-finance'],providerCode=201}={}) {
+function voiceFixture({actor=id,secret='mock-realtime-key',region='VN',quota=true,ros=['business-ai-finance'],providerCode=201,appMetadata={},userMetadata={},voiceEnabled='true'}={}) {
   const calls=[], scheduled=[];
-  const config={...env,'F voice':secret,FLUENVIA_AI_VOICE_ENABLED:'true',FLUENVIA_AI_VOICE_ACTOR_SHA256:pilotDigest};
+  const config={...env,'F voice':secret,FLUENVIA_AI_VOICE_ENABLED:voiceEnabled,FLUENVIA_AI_VOICE_ACTOR_SHA256:pilotDigest};
   const make=makeHandler({
     get:key=>config[key],studentRollout:true,edgeCountry:()=>region,
     closeAfter:(cb,ms)=>scheduled.push({cb,ms}),
     fetcher:async(url,opts)=>{
       calls.push({url,opts});
-      if(url.endsWith('/auth/v1/user'))return Response.json({id:actor,role:'authenticated'});
+      if(url.endsWith('/auth/v1/user'))return Response.json({id:actor,role:'authenticated',app_metadata:appMetadata,user_metadata:userMetadata});
       if(url.endsWith('gostudy_my_destinations'))return Response.json(ros.map(course=>({course})));
       if(url.endsWith('fluenvia_ai_take_voice_call'))return Response.json(quota);
       if(url.endsWith('/hangup'))return new Response(null,{status:204});
@@ -186,6 +186,31 @@ test('voice discovery and provider calls are restricted to the approved account'
     const fx=voiceFixture(opts);
     assert.equal((await fx.request()).status,status);
     assert.ok(!fx.calls.some(call=>call.url.includes('openai.com')));
+  }
+});
+test('the additional Sweden pilot requires an admin opt-in, a verified roster and the same safeguards',async ()=>{
+  const actor='969d13a1-7750-4480-9860-243815ad3839';
+  const appMetadata={fluenvia_ai_voice_pilot:true};
+  const allowedConfig={actor,appMetadata,ros:['sweden-a2']};
+  const allowed=voiceFixture(allowedConfig);
+  assert.equal((await (await allowed.probe()).json()).voice,true);
+  assert.equal((await allowed.request()).status,200);
+  const quota=allowed.calls.find(call=>call.url.endsWith('/fluenvia_ai_take_voice_call'));
+  assert.deepEqual(JSON.parse(quota.opts.body),{p_actor:actor});
+  const notAllowed=[
+    [{...allowedConfig,appMetadata:{},userMetadata:appMetadata},403],
+    [{...allowedConfig,appMetadata:{fluenvia_ai_voice_pilot:'true'}},403],
+    [{...allowedConfig,ros:['finance-b1']},403],
+    [{...allowedConfig,ros:['sweden-a2','teacher']},403],
+    [{...allowedConfig,ros:[]},403],
+    [{...allowedConfig,region:'RU'},403],
+    [{...allowedConfig,voiceEnabled:'false'},404],
+    [{...allowedConfig,quota:false},429],
+  ];
+  for(const [opts,status] of notAllowed) {
+    const refused=voiceFixture(opts);
+    assert.equal((await refused.request()).status,status);
+    assert.ok(!refused.calls.some(call=>call.url.includes('openai.com')));
   }
 });
 test('voice uses only dedicated key, audio payload, private scope and deadline',async ()=>{
