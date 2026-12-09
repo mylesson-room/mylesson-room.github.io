@@ -234,6 +234,24 @@ if vocab_count != 1:
 if sync_updated != sync_source:
     sync_script.write_text(sync_updated)
 
+# Version shared templates and transport even when another JS file mounts
+# them after authorization. The parent scripts are hashed into HTML below.
+for name, asset in (
+    ('gostudy-sync.js', 'gostudy-v1-cabinet.js'),
+    ('gostudy-placement.js', 'gostudy-finance-live.js'),
+    ('gostudy-sweden-assignment-student.js', 'gostudy-finance-live.js'),
+    ('gostudy-v1-classroom.js', 'gostudy-finance-live.js'),
+):
+    source = ROOT / 'assets' / name
+    target = 'assets/' + asset
+    matcher = re.compile(re.escape(target) + r'(?:\?v=[\w-]+)?(?=["\x27])')
+    src = source.read_text()
+    stamped, count = matcher.subn(lambda _: f'{target}?v={digest(target)}', src)
+    if count != 1:
+        raise SystemExit(f'{name}: expected one dynamic loader for {asset}')
+    if stamped != src:
+        source.write_text(stamped)
+
 for path in sorted(ROOT.glob('*.html')):
     original = path.read_text()
     html = enable_student_ai(path, enable_clean_route(path, input_styles(startup_screen(path, lesson_entry_loading(path, classroom_controls(original))))))
