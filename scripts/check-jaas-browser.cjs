@@ -173,6 +173,31 @@ async function exercise(browser, origin, opts) {
       assert.equal(await page.evaluate(() => window.__jitsiStarts || 0),0);
       return;
     }
+    if (opts.frameTimeoutAfterReload) {
+      releaseToken();
+      const connect = page.locator('.jaas-connect');
+      const inRoom = page.locator('.video-workspace.jaas-in-room');
+      await connect.click();
+      await page.locator('.jaas-frame iframe').waitFor();
+      await page.evaluate(() => window.__finishMockVideoJoin());
+      await inRoom.waitFor();
+      await page.reload();
+      await connect.waitFor();
+      assert.equal(tokenCalls,1,'Reload itself must not activate video.');
+      await page.evaluate(() => {
+        const timer=window.setTimeout.bind(window);
+        window.setTimeout=(fn,ms,...args)=>timer(fn,ms===25000?450:ms,...args);
+      });
+      await connect.click();
+      await page.waitForFunction(()=>window.__jitsiStarts===2);
+      assert.equal(await page.evaluate(()=>window.__jitsiDisposed),1,'Stalled iframe was disposed before retry.');
+      assert.equal(await page.locator('.jaas-frame iframe').count(),1,'Only one iframe is present.');
+      assert.equal(tokenCalls,3,'Retry requests a new token for the meeting.');
+      assert.equal(await page.evaluate(()=>window.__lastJitsiRoom),appId+'/'+roomName);
+      await page.evaluate(() => window.__finishMockVideoJoin());
+      await inRoom.waitFor();
+      return;
+    }
     if (opts.recovery) {
       const { admission, scriptFailures = 0, errorText } = opts.recovery;
       const connect = page.locator('.jaas-connect');
@@ -400,6 +425,7 @@ async function exercise(browser, origin, opts) {
     await exercise(browser,origin,{mobile:false,fail:true});
     await exercise(browser,origin,{mobile:false,fail:false,fromCabinet:true});
     await exercise(browser,origin,{mobile:true,fail:false,fromCabinet:true});
+    await exercise(browser,origin,{mobile:false,fail:false,frameTimeoutAfterReload:true});
     for (const opts of [
       {mobile:false,recovery:{admission:['network',200]}},
       {mobile:true,recovery:{admission:['timeout',200],scriptFailures:1}},
