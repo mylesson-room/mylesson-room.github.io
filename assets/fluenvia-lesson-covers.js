@@ -23,6 +23,7 @@
     'sweden-a2-02-michael.html': 'assets/sweden-stockholm-first-day-cover.svg',
     'sweden-a2-03.html': 'assets/sweden-stockholm-day-trip-cover.svg',
     'general-english-b1-stories-01.html': 'assets/gostudy-b1-would-you-live-here.svg',
+    'general-english-b1-stories-02.html': 'assets/gostudy-b1-everyday-customs.svg',
     'general-english-b1-01.html': 'assets/gostudy-weekend-cinema.jpg',
     'country-house-travel-a2-05.html': 'assets/travel-lake-local.svg',
     'tiktok-a2.html': 'assets/feed-visual.webp',

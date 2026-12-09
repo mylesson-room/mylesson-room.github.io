@@ -177,6 +177,7 @@ CLEAN_ROUTE_LESSONS = {
     'first-sales-c1-03.html',
     'general-english-b1-01.html',
     'general-english-b1-stories-01.html',
+    'general-english-b1-stories-02.html',
     'general-english-b2-02.html',
     'ielts-reading-04.html',
     'irina-hotel-a2-06.html',
