@@ -9,6 +9,9 @@ const ipAllowed = makeLocalIpEligibility({loadRanges,versionExpiresAt});
 // Never trust arbitrary country/IP headers or allow a denied explicit country to fall through.
 Deno.serve(makeHandler({
   get:(key:string)=>Deno.env.get(key),
+  closeAfter: typeof EdgeRuntime === 'undefined' ? null : (hangup:()=>Promise<void>,ms:number) => {
+    EdgeRuntime.waitUntil(new Promise<void>(resolve=>setTimeout(resolve,ms)).then(hangup).catch(()=>{}));
+  },
   pilotDigest:Deno.env.get('FLUENVIA_AI_PILOT_DIGEST') || '',
   studentRollout:Deno.env.get('FLUENVIA_AI_STUDENT_ROLLOUT') !== 'false',
   edgeCountry:(request:Request) => trustedEdge ? request.headers.get('cf-ipcountry') : null,

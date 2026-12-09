@@ -20,8 +20,8 @@ const modes = Object.freeze({
   explain:'Explain the English question plainly, with one or two examples. If the topic is unclear, ask one focused question.',
   words:'Practise new words one at a time using supplied words, or ask for a short word list first. Do not claim access to the student’s dictionary.'
 });
-async function readBody(req) {
-  if (!req.body || Number(req.headers.get('content-length')) > limit) throw Error('size');
+async function readBody(req,maxBytes=limit) {
+  if (!req.body || Number(req.headers.get('content-length')) > maxBytes) throw Error('size');
   const reader = req.body.getReader(), decoder = new TextDecoder();
   let size = 0, text = '';
   try {
@@ -29,18 +29,22 @@ async function readBody(req) {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > limit) { await reader.cancel(); throw Error('size'); }
+      if (size > maxBytes) { await reader.cancel(); throw Error('size'); }
       text += decoder.decode(value,{stream:true});
     }
     return JSON.parse(text + decoder.decode());
   } finally { reader.releaseLock(); }
+}
+function validAudioSdp(value) {
+  return typeof value==='string' && value.length<=20000 && /^v=0\r?\n/.test(value)
+    && /^m=audio /m.test(value) && !/^m=(?!audio |application )/m.test(value) && !value.includes('\0');
 }
 async function accountDigest(value) {
   if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value||'')) return '';
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value.toLowerCase()));
   return Array.from(new Uint8Array(digest), byte=>byte.toString(16).padStart(2,'0')).join('');
 }
-export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry=()=>null,edgeIpAllowed=()=>false,fetcher=fetch}) {
+export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry=()=>null,edgeIpAllowed=()=>false,fetcher=fetch,closeAfter=null}) {
   return async req => {
     const origin = req.headers.get('origin');
     const cors = origin === APP ? {
@@ -59,6 +63,16 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
     const api=get('FLUENVIA_OPENAI_API_KEY'), model=get('FLUENVIA_AI_MODEL')||'gpt-4.1-mini';
     if (get('FLUENVIA_AI_ENABLED')==='false' || !base || !anon || !service || !api || !model ||
         (!studentRollout && !/^[0-9a-f]{64}$/.test(pilotDigest))) return json({enabled:false},404);
+    const url=new URL(req.url);
+    const voice=url.searchParams.get('voice')==='1';
+    const voiceActor=studentRollout && get('FLUENVIA_AI_VOICE_ENABLED')==='true'
+      ? get('FLUENVIA_AI_VOICE_ACTOR_SHA256') || '' : '';
+    let voiceKey;
+    if (/^[a-f0-9]{64}$/.test(voiceActor) && closeAfter) {
+      try { voiceKey=get('OPENAI_REALTIME_API_KEY') || get('F voice'); } catch { /* voice only */ }
+    }
+    const voiceConfigured=!!voiceKey;
+    if (voice && !voiceConfigured) return json({error:'unavailable'},404);
     const bearer=req.headers.get('authorization');
     if (!bearer?.startsWith('Bearer ') || bearer.length>4096) return json({error:'sign_in'},401);
     try {
@@ -84,7 +98,42 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
       const country = edgeCountry(req);
       const eligibleRegion = country === null ? await edgeIpAllowed(req) : supportedCountrySet.has(country);
       if (!eligibleRegion) return json({error:'region_unavailable'},403);
-      if (req.method==='GET') return json({enabled:true,...(new URL(req.url).searchParams.get('readReceipts') === '1' ? {readReceipts:true} : {})});
+      const voiceAllowed=voiceConfigured && actorDigest===voiceActor;
+      if (voice) {
+        if (!voiceAllowed) return json({error:'forbidden'},403);
+        if (req.method!=='POST') return json({error:'method'},405);
+        if (!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||'')) return json({error:'invalid'},400);
+        let offer;
+        try { ({sdp:offer}=await readBody(req,24576)); } catch { return json({error:'invalid'},400); }
+        if (!validAudioSdp(offer)) return json({error:'invalid'},400);
+        const quota=await fetcher(base+'/rest/v1/rpc/fluenvia_ai_take_voice_call',{
+          method:'POST',headers:{apikey:service,authorization:'Bearer '+service,'content-type':'application/json'},
+          body:JSON.stringify({p_actor:who.id}),signal:AbortSignal.timeout(1800)
+        });
+        if (!quota.ok) return json({error:'unavailable'},503);
+        if (await quota.json()!==true) return json({error:'daily_limit'},429);
+        const payload=new FormData();
+        payload.set('sdp',offer);
+        payload.set('session',JSON.stringify({
+          type:'realtime',model:get('FLUENVIA_AI_VOICE_MODEL')||'gpt-realtime-2.1-mini',
+          instructions:tutor+' Speak in short turns and leave time for the learner to reply. Do not ask for private information.',
+          max_output_tokens:220,audio:{output:{voice:'marin'}}
+        }));
+        const callHeaders={authorization:'Bearer '+voiceKey,'OpenAI-Safety-Identifier':actorDigest};
+        const calls='https://api.openai.com/v1/realtime/calls';
+        const provider=await fetcher(calls,{method:'POST',headers:callHeaders,body:payload,signal:AbortSignal.timeout(10000)});
+        if (!provider.ok) return json({error:'voice_unavailable'},502);
+        const callId=(provider.headers.get('location')||'').match(/\/realtime\/calls\/(rtc_[a-z0-9_-]{1,160})$/i)?.[1];
+        if (!callId) return json({error:'voice_unavailable'},502);
+        closeAfter(async()=>{
+          await fetcher(calls+'/'+callId+'/hangup',{method:'POST',headers:callHeaders,signal:AbortSignal.timeout(5000)});
+        },75000);
+        const sdp=await provider.text();
+        if (!validAudioSdp(sdp)) return json({error:'voice_unavailable'},502);
+        return json({sdp,maxSeconds:60});
+      }
+      if (req.method==='GET') return json({enabled:true,...(url.searchParams.get('readReceipts')==='1'?{readReceipts:true}:{}),
+        ...(voiceAllowed?{voice:true}:{})});
       if (!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||'')) return json({error:'invalid'},400);
       let messages, mode, stream;
       try { ({messages,mode='practice',stream=false}=await readBody(req)); } catch { return json({error:'invalid'},400); }

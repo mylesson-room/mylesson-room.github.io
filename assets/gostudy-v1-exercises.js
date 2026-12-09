@@ -92,9 +92,17 @@
         }
         if (step.cityTwist) content += '<details class="tip"><summary>✨ Reveal a new detail</summary><p>'+escape(step.cityTwist)+'</p></details>';
         if (step.vocabularyActions && Array.isArray(lesson.lessonWords)) {
-          content += '<div class="unified-vocabulary-actions">'+lesson.lessonWords.map((word,index)=>
-            '<button type="button" data-lesson-word="'+index+'">+ '+escape(word.en)+'</button>'
-          ).join('')+'</div>';
+          const glossary = step.vocabularyGlossary;
+          const detailed = Array.isArray(glossary) && glossary.length === lesson.lessonWords.length &&
+            glossary.every(row => typeof row?.definition === 'string' && typeof row?.example === 'string');
+          content += detailed
+            ? '<ul class="unified-vocabulary-glossary">'+lesson.lessonWords.map((word,index)=>
+              '<li><div><strong>'+escape(word.en)+'</strong><p>'+escape(glossary[index].definition)+'</p><p><em>'+escape(glossary[index].example)+'</em></p></div>'+
+              '<button type="button" data-lesson-word="'+index+'" aria-label="'+escape('Add '+word.en+' to vocabulary')+'">+</button></li>'
+            ).join('')+'</ul>'
+            : '<div class="unified-vocabulary-actions">'+lesson.lessonWords.map((word,index)=>
+              '<button type="button" data-lesson-word="'+index+'">+ '+escape(word.en)+'</button>'
+            ).join('')+'</div>';
         }
         if (step.teacherNotes) {
           content += '<details data-teacher-only hidden><summary>Карточка преподавателя</summary><p>'+escape(step.teacherNotes)+'</p></details>';
