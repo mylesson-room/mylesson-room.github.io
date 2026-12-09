@@ -83,6 +83,7 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
       const who=await auth.json();
       const actorDigest = await accountDigest(who?.id);
       if (!actorDigest || who.is_anonymous === true || who.role !== 'authenticated') return json({error:'forbidden'},403);
+      let additionalVoicePilot = false;
       if (studentRollout) {
         const roster = await fetcher(base+'/rest/v1/rpc/gostudy_my_destinations',{
           method:'POST',headers:{apikey:anon,authorization:bearer,'content-type':'application/json'},
@@ -94,11 +95,15 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
         const courses = rows.map(row=>row?.course);
         if (courses.includes('teacher') || courses.includes('teacher-assigned') ||
             !courses.some(course=>activeCourseSet.has(course))) return json({error:'forbidden'},403);
+        // This opt-in comes from the Auth server's admin-managed app metadata,
+        // never from learner-editable user_metadata or a request parameter.
+        additionalVoicePilot = courses.includes('sweden-a2') &&
+          who.app_metadata?.fluenvia_ai_voice_pilot === true;
       } else if (actorDigest !== pilotDigest) return json({error:'forbidden'},403);
       const country = edgeCountry(req);
       const eligibleRegion = country === null ? await edgeIpAllowed(req) : supportedCountrySet.has(country);
       if (!eligibleRegion) return json({error:'region_unavailable'},403);
-      const voiceAllowed=voiceConfigured && actorDigest===voiceActor;
+      const voiceAllowed=voiceConfigured && (actorDigest===voiceActor || additionalVoicePilot);
       if (voice) {
         if (!voiceAllowed) return json({error:'forbidden'},403);
         if (req.method!=='POST') return json({error:'method'},405);
