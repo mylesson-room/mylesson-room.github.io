@@ -517,7 +517,7 @@
       clearTimeout(timer);
     }
   }
-  async function join(retryAfterFrameTimeout = false) {
+  async function join(retryUnconfirmedJoin = false) {
     if (busy || api) return;
     const generation = ++joinGeneration;
     const isCurrent = () => generation === joinGeneration;
@@ -696,8 +696,24 @@
           ? 'Jitsi сообщает об ошибке сети. Если связь не восстановится, выйдите из звонка и подключитесь снова. (V5)'
           : 'Jitsi сообщает об ошибке видеозвонка. Попробуйте переподключиться. (V4)');
       });
+      const recoverUnconfirmedJoin = () => {
+        // Only a user-started attempt that never reached the room can retry.
+        const providerError = /\(V[4-7]\)$/.test(callStatus) ? callStatus : null;
+        end();
+        if (providerError) {
+          status(providerError);
+        } else if (!retryUnconfirmedJoin && hasSession() && navigator.onLine !== false) {
+          void join(true);
+        } else {
+          status('Не удалось войти в видеокомнату. Нажмите «Включить видео», чтобы попробовать снова. (V4)');
+        }
+      };
       const closeCall = () => {
         if (api !== instance) return;
+        if (oneClickPilot && !meeting) {
+          recoverUnconfirmedJoin();
+          return;
+        }
         const failure = /\(V[45]\)$/.test(callStatus) ? callStatus : null;
         end();
         if (failure) status(failure);
@@ -708,19 +724,8 @@
       joinTimer = setTimeout(() => {
         if (api !== instance || meeting) return;
         joinTimer = null;
-        if (oneClickPilot) {
-          // Only a user-started join that never reached the room can retry.
-          // Keep provider errors visible, and never rejoin after a hangup.
-          const providerError = /\(V[4-7]\)$/.test(callStatus) ? callStatus : null;
-          end();
-          if (providerError) {
-            status(providerError);
-          } else if (!retryAfterFrameTimeout && hasSession() && navigator.onLine !== false) {
-            void join(true);
-          } else {
-            status('Не удалось войти в видеокомнату. Нажмите «Включить видео», чтобы попробовать снова. (V4)');
-          }
-        } else {
+        if (oneClickPilot) recoverUnconfirmedJoin();
+        else {
           sync();
           if (!/\(V[45]\)$/.test(callStatus))
             status('Вход в видеокомнату не завершён. Нажмите «Присоединиться». Если кнопки нет, выйдите из звонка и попробуйте снова. (V4)');
