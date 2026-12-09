@@ -138,11 +138,6 @@ const server = http.createServer((req, res) => {
       await page.locator('[data-word-tab=archived]').click();
       await words.getByText('archive sample',{exact:true}).waitFor();
       assert.equal(await page.locator('#practiceFromWords').isVisible(),false);
-      if (!testCase.paused) {
-        await words.getByRole('button',{name:'Вернуть в тренировку: archive sample'}).click();
-        await page.waitForFunction(() => document.querySelector('[data-word-tab=learning] .vocabulary-tab-count')?.textContent === '7');
-        await words.getByText('В архиве пока нет слов.',{exact:true}).waitFor();
-      }
       await page.locator('[data-word-tab=learning]').click();
       const start = page.locator('#practiceFromWords');
       const prompt = page.locator('#fluenvia-vocab-choice');
@@ -189,6 +184,12 @@ const server = http.createServer((req, res) => {
         await page.locator('[data-word-tab=learning]').click();
         await page.locator('#words').getByText('care',{exact:true}).waitFor();
         assert.equal(await badge("learned").textContent(),"0");
+        await page.locator('[data-word-tab=archived]').click();
+        await words.getByRole('button',{name:'Вернуть в тренировку: archive sample'}).click();
+        await page.waitForFunction(() => document.querySelector('[data-word-tab=learning] .vocabulary-tab-count')?.textContent === '8');
+        await words.getByText('В архиве пока нет слов.',{exact:true}).waitFor();
+        await page.locator('[data-word-tab=learning]').click();
+        await words.getByText('archive sample',{exact:true}).waitFor();
         await context.close();
         console.log('Speaking placeholder and Learned filtering/demotion PASS:',testCase.entry);
         continue;
