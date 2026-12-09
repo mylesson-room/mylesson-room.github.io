@@ -1,11 +1,24 @@
 /* Shared student lesson-entry screen. Its caller still owns authorization and readiness. */
 (() => {
-  const active = new WeakSet();
+  const active = new WeakMap();
+
+  function fail(status, message, retry) {
+    const screen = active.get(status);
+    if (!screen || status.hidden) return false;
+    clearTimeout(screen.timeout);
+    screen.title.lang = 'ru';
+    screen.title.textContent = message;
+    status.querySelector('.lesson-loading-track').hidden = true;
+    status.querySelector('a')?.remove();
+    status.append(retry);
+    return true;
+  }
   const isHomework = () => document.body.matches('[data-homework-only],[data-homework-layout],[data-vietnam-homework]')
     || location.hash === '#homework' || /(?:^|[-/])homework(?:-[-\w]+)?\.html$/i.test((document.querySelector('meta[name="fluenvia-document-source"]')?.content || location.pathname));
 
   function show(status) {
-    if (!status || isHomework() || status.hidden || active.has(status)) return;
+    if (!status || isHomework() || active.has(status) ||
+        (status.hidden && !status.hasAttribute('data-fluenvia-access-pending'))) return;
     if (!status.querySelector('.lesson-loading-track')) {
       const markup = document.createElement('template');
       markup.innerHTML = '<span class="lesson-loading-brand" aria-hidden="true">Fluenvia</span>'
@@ -14,9 +27,9 @@
       status.replaceChildren(markup.content);
     }
     const title = status.querySelector('.lesson-loading-title');
-    active.add(status);
     status.classList.add('lesson-loading-screen');
     document.body.classList.add('lesson-loading-active');
+    status.hidden = false;
 
     const onHashChange = () => {
       if (isHomework()) status.hidden = true;
@@ -43,12 +56,12 @@
       const retry = document.createElement('a');
       retry.href = location.href;
       retry.textContent = 'Попробовать снова';
-      status.replaceChildren('Не удалось завершить загрузку урока. ', retry);
+      fail(status,'Не удалось завершить загрузку урока.',retry);
       window.FluenviaDiagnostics?.report('lesson', 'timeout', 12000);
-      finish();
     }, 12000);
+    active.set(status,{title,timeout});
     return finish;
   }
 
-  window.FluenviaLessonLoading = {show};
+  window.FluenviaLessonLoading = {show,fail};
 })();

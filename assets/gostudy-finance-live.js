@@ -34,13 +34,16 @@
   }
   function show(message) {
     if (status) status.textContent = message;
-    if (accessStatus && !accessStatus.hidden) {
+    if (accessStatus && (!accessStatus.hidden || accessStatus.hasAttribute('data-fluenvia-access-pending'))) {
+      accessStatus.removeAttribute('data-fluenvia-access-pending');
       const text = document.createTextNode(message+" ");
       const link = document.createElement("a");
       const needsLogin = !auth.userId();
       link.href = needsLogin ? "login.html" : location.href;
       link.textContent = needsLogin ? "Войти в GoStudy" : "Повторить загрузку";
+      if (window.FluenviaLessonLoading?.fail?.(accessStatus,message,link)) return;
       accessStatus.replaceChildren(text,link);
+      accessStatus.hidden = false;
     }
   }
   function apply(events, initial) {
@@ -102,7 +105,10 @@
       } while (batch.length === 500);
       if (!caughtUp) {
         if (course && !privateRoom) document.body.classList.add("classroom-authorized");
-        if (accessStatus) accessStatus.hidden = true;
+        if (accessStatus) {
+          accessStatus.removeAttribute('data-fluenvia-access-pending');
+          accessStatus.hidden = true;
+        }
         document.dispatchEvent(new CustomEvent("finance-ready",{detail:course ? room : null}));
       }
       caughtUp = true;

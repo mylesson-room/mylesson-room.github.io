@@ -234,10 +234,35 @@ if vocab_count != 1:
 if sync_updated != sync_source:
     sync_script.write_text(sync_updated)
 
+# Version shared templates and transport even when another JS file mounts
+# them after authorization. The parent scripts are hashed into HTML below.
+for name, asset in (
+    ('gostudy-sync.js', 'gostudy-v1-cabinet.js'),
+    ('gostudy-placement.js', 'gostudy-finance-live.js'),
+    ('gostudy-sweden-assignment-student.js', 'gostudy-finance-live.js'),
+    ('gostudy-v1-classroom.js', 'gostudy-finance-live.js'),
+):
+    source = ROOT / 'assets' / name
+    target = 'assets/' + asset
+    matcher = re.compile(re.escape(target) + r'(?:\?v=[\w-]+)?(?=["\x27])')
+    src = source.read_text()
+    stamped, count = matcher.subn(lambda _: f'{target}?v={digest(target)}', src)
+    if count != 1:
+        raise SystemExit(f'{name}: expected one dynamic loader for {asset}')
+    if stamped != src:
+        source.write_text(stamped)
+
 for path in sorted(ROOT.glob('*.html')):
     original = path.read_text()
     html = enable_student_ai(path, enable_clean_route(path, input_styles(startup_screen(path, lesson_entry_loading(path, classroom_controls(original))))))
     html = cabinet_assignment_loading(path, html)
+    # Keep the readiness screen styled even if the stylesheet is unavailable
+    # during a hard reload or while swapping the canonical student document.
+    if 'assets/gostudy-entry-loading.css' in html and 'id="fluenvia-critical-readiness"' not in html:
+        readiness_css = (ROOT / 'assets/gostudy-entry-loading.css').read_text()
+        html = re.sub(r'<link\b[^>]*href="assets/gostudy-entry-loading\.css(?:\?v=[^"]*)?"[^>]*>',
+                      lambda m: '<style id="fluenvia-critical-readiness">' + readiness_css +
+                      '</style>\n' + m[0], html, count=1)
     diag = 'assets/gostudy-temporary-diagnostics.js'
     if diag not in html and any(asset in html for asset in (
         'gostudy-sync.js', 'gostudy-private-access.js', 'gostudy-jaas-video.js',
