@@ -1,11 +1,15 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const {chromium}=require('playwright');
+const {chromium,webkit}=require('playwright');
+const useWebKit=process.env.GOSTUDY_BROWSER==='webkit';
 const source=fs.readFileSync(path.join(__dirname,'../assets/fluenvia-ai-pilot.js'),'utf8');
+const css=fs.readFileSync(path.join(__dirname,'../assets/fluenvia-ai-pilot.css'),'utf8');
 const app='https://fluenvia-voice-test.invalid/';
 const bootstrap=()=>{
   window.actor=null;window.mic=0;window.stop=0;window.calls=0;
+  const fullTimeout=window.setTimeout;
+  window.setTimeout=(fn,ms,...args)=>fullTimeout(fn,window.stallIce&&ms===20000?250:ms,...args);
   window.GoStudyPrivateAccess={userId:()=>window.actor,token:()=> 'synthetic',
     request:async(url,opts)=>{
       if (opts.method==='GET') return {ok:true,data:{enabled:true,voice:window.actor==='pilot'}};
@@ -23,17 +27,17 @@ const bootstrap=()=>{
     addTrack(){};createDataChannel(){return new EventTarget();}
     async createOffer(){return {sdp:'fake-offer'};}
     async setLocalDescription(d){this.localDescription=d;}
-    async setRemoteDescription(){this.connectionState='connected';this.dispatchEvent(new Event('connectionstatechange'));}
+    async setRemoteDescription(){if(window.stallIce)return;this.connectionState='connected';this.dispatchEvent(new Event('connectionstatechange'));}
     close(){this.connectionState='closed';}
   };
 };
 (async()=>{
-  const browser=await chromium.launch({executablePath:process.env.GOSTUDY_CHROME||undefined});
+  const browser=await (useWebKit?webkit:chromium).launch(useWebKit?{}:{executablePath:process.env.GOSTUDY_CHROME||undefined});
   try {
     for(const [width,height] of [[390,844],[1366,768]]){
       const page=await browser.newPage({viewport:{width,height},isMobile:width<500});
       const errors=[];page.on('pageerror',error=>errors.push(error.message));
-      await page.route('**/*',route=>route.request().url()===app?route.fulfill({contentType:'text/html',body:'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body data-fluenvia-ai-pilot><button class="vocab-feature--ai">Chat</button><script>('+bootstrap.toString()+')()</script><script>'+source+'</script>'}):route.fulfill({status:404}));
+      await page.route('**/*',route=>route.request().url()===app?route.fulfill({contentType:'text/html',body:'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>'+css+'</style><body data-fluenvia-ai-pilot><button class="vocab-feature--ai">Chat</button><script>('+bootstrap.toString()+')()</script><script>'+source+'</script>'}):route.fulfill({status:404}));
       await page.goto(app);
       async function open(actor){await page.evaluate(a=>window.login(a),actor);await page.locator('.vocab-feature--ai[data-fluenvia-ai-ready="true"]').click();await page.locator('dialog[open]').waitFor();}
       const dialog=page.locator('dialog[open]');
@@ -60,6 +64,13 @@ const bootstrap=()=>{
       await page.evaluate(()=>window.releaseMic());
       await page.waitForFunction(()=>window.stop===2);
       assert.equal(await page.evaluate(()=>calls),1);
+      await open('pilot');
+      await page.evaluate(()=>{window.holdPermission=false;window.stallIce=true;});
+      await start.click();
+      await dialog.getByText(/Не удалось подключить голос/).waitFor();
+      assert.equal(await page.evaluate(()=>calls),2);
+      assert.equal(await page.evaluate(()=>window.stop),3);
+      assert.ok(await dialog.getByRole('textbox',{name:'Сообщение'}).isVisible());
       assert.deepEqual(errors,[]);
       await page.close();
     }

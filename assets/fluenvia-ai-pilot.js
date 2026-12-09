@@ -121,6 +121,7 @@
       if (call) {
         clearTimeout(call.timer);
         call.stream?.getTracks().forEach(track=>track.stop());
+        call.resumeOffer?.();
         call.peer?.close();
         audio.pause();
         audio.srcObject=null;
@@ -165,13 +166,34 @@
         });
         peer.addEventListener('connectionstatechange',()=>{
           if (!owns()) return;
-          if (peer.connectionState==='connected') note.textContent='Голос включён. Говори по-английски.';
+          if (peer.connectionState==='connected') connected();
           if (['disconnected','failed','closed'].includes(peer.connectionState)) {
             stop('Голосовой разговор прервался. Текстовый чат доступен.');
           }
         });
+        function connected() {
+          if (!call.deadline || call.connected) return;
+          call.connected=true;
+          clearTimeout(call.timer);
+          call.timer=setTimeout(()=>{if(owns())stop('Пробная минута закончилась.');},Math.max(1,call.deadline-Date.now()));
+          note.textContent='Голос включён. Говори по-английски.';
+        }
         const offer=await peer.createOffer();
         await peer.setLocalDescription(offer);
+        if (!owns()) return;
+        if (peer.iceGatheringState==='gathering' && !peer.localDescription?.sdp.includes('a=candidate:')) {
+          await new Promise(resolve=>{
+            const resume=()=>{
+              clearTimeout(wait);
+              peer.removeEventListener('icecandidate',resume);
+              call.resumeOffer=null;
+              resolve();
+            };
+            const wait=setTimeout(resume,1800);
+            call.resumeOffer=resume;
+            peer.addEventListener('icecandidate',resume,{once:true});
+          });
+        }
         if (!owns()) return;
         const {api}=current;
         const token=await (typeof api.token==='function'?api.token():api.token);
@@ -181,12 +203,11 @@
         if (!owns()) return;
         if (reply?.status===429) {stop('Лимит голосовых проб исчерпан или недавний звонок ещё завершается. Текстовый чат доступен.');return;}
         if (!reply?.ok || typeof reply.data?.sdp!=='string') throw Error('voice unavailable');
+        const seconds=Math.max(1,Math.min(60,Number(reply.data.maxSeconds)||60));
+        call.deadline=Date.now()+seconds*1000;
         await peer.setRemoteDescription({type:'answer',sdp:reply.data.sdp});
         if (!owns()) return;
-        clearTimeout(call.timer);
-        const seconds=Math.max(1,Math.min(60,Number(reply.data.maxSeconds)||60));
-        call.timer=setTimeout(()=>{if(owns())stop('Пробная минута закончилась.');},seconds*1000);
-        if (peer.connectionState==='connected') note.textContent='Голос включён. Говори по-английски.';
+        if (peer.connectionState==='connected') connected();
       } catch (error) {
         if (!owns()) return;
         stop(error?.name==='NotAllowedError'?'Микрофон не разрешён. Текстовый чат доступен.':'Голос сейчас недоступен. Текстовый чат работает.');
