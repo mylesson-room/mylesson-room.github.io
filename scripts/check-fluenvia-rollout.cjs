@@ -58,7 +58,7 @@ for (const route of newProtectedMichaelLessons) {
  assert.ok(body.includes('data-fluenvia-classroom="michael"') && !body.includes('data-homework-only'),route+' canonical lesson, not homework');
  assert.ok(source.includes('id="gostudyAccessGate"') && source.includes('gostudy-finance-private-lesson.js'),route+' protected private workbook');
 }
-const newProtectedSharedLessons = new Set(['travel-a2-the-photo-in-the-book.html','general-english-b1-stories-02.html','travel-a2-everyday-customs.html']);
+const newProtectedSharedLessons = new Set(['travel-a2-the-photo-in-the-book.html','general-english-b1-stories-02.html','travel-a2-everyday-customs.html','finance-b1-business-models.html']);
 for (const route of newProtectedSharedLessons) {
  const source=fs.readFileSync(route,'utf8');
  const body=source.match(/<body[^>]*>/)[0];

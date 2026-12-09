@@ -29,6 +29,7 @@
     'country-house-travel-a2-05.html': 'assets/travel-lake-local.svg',
     'tiktok-a2.html': 'assets/feed-visual.webp',
     'finance-b1-exchange-rate.html': 'assets/finance-b1-240-alert-1.webp',
+    'finance-b1-business-models.html': 'assets/fluenvia-finance-b1-receipts.webp',
     'first-sales-c1-03.html': 'assets/first-sales-c1-02-cover.jpg',
     'pharma-ai-evidence-c1-20261118.html': 'assets/pharma-c1-03-cover.jpg',
   });

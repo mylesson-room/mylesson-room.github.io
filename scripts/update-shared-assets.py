@@ -174,6 +174,7 @@ CLEAN_ROUTE_LESSONS = {
     'engineering-c1-01.html',
     'feed-b2-beyond-tourist-trail.html',
     'finance-b1-exchange-rate.html',
+    'finance-b1-business-models.html',
     'first-sales-c1-03.html',
     'general-english-b1-01.html',
     'general-english-b1-stories-01.html',
