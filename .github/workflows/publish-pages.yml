@@ -160,6 +160,7 @@ jobs:
           export GOSTUDY_CHROME
           node --test scripts/test-fluenvia-ai-backend.mjs
           node scripts/check-fluenvia-ai-drawer-browser.cjs
+          node scripts/check-fluenvia-ai-voice-browser.cjs
           node scripts/check-fluenvia-entry-browser.cjs
           GOSTUDY_BROWSER=webkit node scripts/check-fluenvia-entry-browser.cjs
           node scripts/check-fluenvia-homework-browser.cjs

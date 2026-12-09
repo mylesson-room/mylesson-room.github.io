@@ -152,3 +152,56 @@ test('denied streaming turns have no acknowledgment and provider failure termina
   assert.deepEqual((await res.text()).trim().split('\n').map(JSON.parse),
     [{type:'accepted'},{type:'error',error:'unavailable'}]);
 });
+
+const voiceSDP='v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n';
+function voiceFixture({actor=id,secret='mock-realtime-key',region='VN',quota=true,ros=['business-ai-finance'],providerCode=201}={}) {
+  const calls=[], scheduled=[];
+  const config={...env,'F voice':secret,FLUENVIA_AI_VOICE_ENABLED:'true',FLUENVIA_AI_VOICE_ACTOR_SHA256:pilotDigest};
+  const make=makeHandler({
+    get:key=>config[key],studentRollout:true,edgeCountry:()=>region,
+    closeAfter:(cb,ms)=>scheduled.push({cb,ms}),
+    fetcher:async(url,opts)=>{
+      calls.push({url,opts});
+      if(url.endsWith('/auth/v1/user'))return Response.json({id:actor,role:'authenticated'});
+      if(url.endsWith('gostudy_my_destinations'))return Response.json(ros.map(course=>({course})));
+      if(url.endsWith('fluenvia_ai_take_voice_call'))return Response.json(quota);
+      if(url.endsWith('/hangup'))return new Response(null,{status:204});
+      if(url.endsWith('/realtime/calls'))return new Response(providerCode===201?voiceSDP:'private error',{status:providerCode,
+        headers:providerCode===201?{location:'/v1/realtime/calls/rtc_mock'}:{}});
+      throw Error('unexpected request');
+    }
+  });
+  const probe=()=>make(new Request(base+'/fluenvia-ai-chat',{headers:{origin:app,authorization:'Bearer user'}}));
+  const request=(sdp=voiceSDP)=>make(new Request(base+'/fluenvia-ai-chat?voice=1',{method:'POST',headers:{origin:app,authorization:'Bearer user','content-type':'application/json'},body:JSON.stringify({sdp})}));
+  return {calls,scheduled,probe,request};
+}
+test('voice discovery and provider calls are restricted to the approved account',async ()=>{
+  const allowed=voiceFixture();
+  assert.equal((await (await allowed.probe()).json()).voice,true);
+  const other=voiceFixture({actor:'969d13a1-7750-4480-9860-243815ad3839'});
+  assert.equal((await (await other.probe()).json()).voice,undefined);
+  assert.equal((await other.request()).status,403);
+  assert.ok(!other.calls.some(call=>call.url.includes('openai.com') || call.url.includes('take_voice_call')));
+  for (const [opts,status] of [[{region:'RU'},403],[{quota:false},429],[{ros:['teacher']},403],[{secret:''},404]]) {
+    const fx=voiceFixture(opts);
+    assert.equal((await fx.request()).status,status);
+    assert.ok(!fx.calls.some(call=>call.url.includes('openai.com')));
+  }
+});
+test('voice uses only dedicated key, audio payload, private scope and deadline',async ()=>{
+  const fx=voiceFixture();
+  assert.equal((await fx.request('invalid')).status,400);
+  assert.equal((await fx.request(voiceSDP+'m=video 9 UDP/TLS/RTP/SAVPF 98\r\n')).status,400);
+  const answer=await fx.request();
+  assert.deepEqual(await answer.json(),{sdp:voiceSDP,maxSeconds:60});
+  const got=fx.calls.find(x=>x.url.endsWith('/realtime/calls'));
+  assert.equal(got.opts.headers.authorization,'Bearer mock-realtime-key');
+  assert.equal(got.opts.headers['OpenAI-Safety-Identifier'],pilotDigest);
+  assert.equal(got.opts.body.get('sdp'),voiceSDP);
+  assert.equal(JSON.parse(got.opts.body.get('session')).type,'realtime');
+  assert.equal(fx.scheduled[0].ms,75000);
+  await fx.scheduled[0].cb();
+  assert.ok(fx.calls.at(-1).url.endsWith('/rtc_mock/hangup'));
+  const failure=await voiceFixture({providerCode:401}).request();
+  assert.deepEqual(await failure.json(),{error:'voice_unavailable'});
+});
