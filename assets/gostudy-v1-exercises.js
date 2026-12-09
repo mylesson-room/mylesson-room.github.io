@@ -74,8 +74,11 @@
             ).join('')+'</ul></aside>';
         }
         if (step.audio) {
-          const {src,title,transcript} = step.audio;
-          content += '<section class="tip"><strong>'+escape(title || 'Listening')+'</strong><audio controls preload="metadata" src="'+escape(src)+'"></audio>'+
+          const {src,title,transcript,accentButton} = step.audio;
+          const audioTitle = title || 'Listening';
+          content += (accentButton ? '<section class="tip gostudy-audio-feature"><div class="gostudy-audio-heading"><strong>'+escape(audioTitle)+'</strong>'+
+            '<button type="button" data-lesson-audio-toggle hidden>▶ Play audio</button></div>' : '<section class="tip"><strong>'+escape(audioTitle)+'</strong>')+
+            '<audio controls preload="metadata" src="'+escape(src)+'"></audio>'+
             (transcript ? '<details><summary>Transcript</summary><p>'+escape(Array.isArray(transcript) ? transcript.join('\n') : transcript)+'</p></details>' : '')+'</section>';
         }
         // Preserve existing YouTube material when adapting legacy workbook steps.
@@ -125,6 +128,18 @@
     });
     const pages = document.getElementById('lessonPages');
     pages.innerHTML = panels.join('');
+    for (const audioPanel of pages.querySelectorAll('.gostudy-audio-feature')) {
+      const audio = audioPanel.querySelector('audio');
+      const toggle = audioPanel.querySelector('[data-lesson-audio-toggle]');
+      if (!audio || !toggle) continue;
+      const sync = () => { toggle.textContent = audio.paused || audio.ended ? '▶ Play audio' : '⏸ Pause audio'; };
+      for (const event of ['play','pause','ended','error']) audio.addEventListener(event, sync);
+      toggle.addEventListener('click', () => {
+        if (audio.paused || audio.ended) audio.play().catch(sync);
+        else audio.pause();
+      });
+      toggle.hidden = false;
+    }
     for (const field of pages.querySelectorAll('select[data-gap]')) {
       const page = Number(field.closest('.page').id.slice(5));
       register(field.id,page,field.dataset.gap,field.id);
