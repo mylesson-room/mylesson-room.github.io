@@ -190,6 +190,7 @@ CLEAN_ROUTE_LESSONS = {
     'tiktok-a2.html',
     'travel-a2-change-of-plan.html',
     'travel-a2-the-photo-in-the-book.html',
+    'travel-a2-everyday-customs.html',
 }
 
 def enable_student_ai(path, html):
