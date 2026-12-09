@@ -22,9 +22,10 @@ const deferred=()=>{let go;const wait=new Promise(r=>{go=r;});return {wait,go};}
   const engine=process.env.GOSTUDY_BROWSER||'chromium';
   const browser=await (engine==='webkit'?webkit:chromium).launch(engine==='chromium'&&process.env.GOSTUDY_CHROME?{executablePath:process.env.GOSTUDY_CHROME}:{});
   try{
-    for(const [file,mode,width] of [
+    for(const [file,mode,width,blockReadinessCss] of [
       ['general-english-b1-01-homework.html','student',1280],
       ['general-english-b1-01-homework.html','student',390],
+      ['general-english-b1-01-homework.html','student',390,true],
       ['general-english-b1-01-homework.html','denied',390],
       ['general-english-b1-01-homework.html','offline',1280],
       ['general-english-b1-01-homework.html','guest',1280],
@@ -34,6 +35,7 @@ const deferred=()=>{let go;const wait=new Promise(r=>{go=r;});return {wait,go};}
       ['login.html','guest',390],
       ['login.html','chooser',1280],
       ['student-general-english-b1.html','student',1280],
+      ['student-general-english-b1.html','student',390,true],
     ]){
       const page=await browser.newPage({viewport:{width,height:810}});
       const api=deferred(),payload=deferred(),script=deferred();
@@ -44,6 +46,7 @@ const deferred=()=>{let go;const wait=new Promise(r=>{go=r;});return {wait,go};}
       await page.route('**/*',async route=>{
         const req=route.request(),url=new URL(req.url());
         if(url.origin===base){
+          if(blockReadinessCss && url.pathname.endsWith('/gostudy-entry-loading.css'))return route.abort();
           if(url.pathname.endsWith(['gostudy-account.html','login.html','student-general-english-b1.html'].includes(file)?'/gostudy-sync.js':'/gostudy-private-access.js'))await script.wait;
           return route.continue();
         }
@@ -93,6 +96,11 @@ const deferred=()=>{let go;const wait=new Promise(r=>{go=r;});return {wait,go};}
           }
         }
         if(mode==='chooser')assert.equal(await screen.isVisible(),true);
+        if(blockReadinessCss) {
+          assert.equal(await screen.evaluate(el=>getComputedStyle(el).position),'fixed','readiness must not depend on an external stylesheet');
+          assert.equal(await screen.locator('.lesson-loading-track').isVisible(),true);
+          assert.equal(await page.locator('.classroom-access:visible').count(),0);
+        }
         api.go();
         if(mode==='student'&&file.includes('homework')){
           await page.waitForFunction(()=>document.body.classList.contains('gostudy-authorized'));
@@ -111,7 +119,7 @@ const deferred=()=>{let go;const wait=new Promise(r=>{go=r;});return {wait,go};}
         } else if(mode!=='student')await form.waitFor();
         else assert.equal(await form.isVisible(),false);
         assert.deepEqual(errors,[]);
-        console.log('PASS',engine,file,mode,width);
+        console.log('PASS',engine,file,mode,width,blockReadinessCss?'without readiness stylesheet':'');
       }finally{script.go();api.go();payload.go();await page.close();}
     }
   }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

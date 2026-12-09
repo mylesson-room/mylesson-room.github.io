@@ -1,3 +1,4 @@
+body > .classroom-access[hidden]{display:none!important}
 /* One appearance for entry, assignment, cabinet and lesson readiness.
    Each existing gate still owns authorization, retry and dismissal. */
 :is(#fluenviaEntryLoading,#fluenviaCabinetReadiness,#cabinet-loading-screen,.lesson-loading-screen,.lesson-loading-initial)[hidden],
