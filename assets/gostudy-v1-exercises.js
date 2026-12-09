@@ -52,7 +52,14 @@
       let content = step.html || '';
       if (!step.html) {
         if (page === 0 && lesson.cover) content += '<img class="unified-cover" src="'+escape(lesson.cover)+'" alt="'+escape(lesson.coverAlt || '')+'">';
-        if (step.photo?.src && /^https:\/\//.test(step.photo.src)) {
+        const photoGrid = Array.isArray(step.photos) && step.photos.length === 3 &&
+          step.photos.every(item => typeof item?.src === 'string' && /^https:\/\//.test(item.src));
+        if (photoGrid) {
+          content += '<div class="gostudy-photo-grid" aria-label="Pictures A to C">'+step.photos.map((item,index)=>
+            '<figure class="gostudy-photo-tile"><img src="'+escape(item.src)+'" alt="'+escape(item.alt || '')+'" loading="'+(page===0?'eager':'lazy')+
+              '" referrerpolicy="no-referrer" decoding="async"><span aria-hidden="true">'+String.fromCharCode(65+index)+'</span></figure>'
+          ).join('')+'</div>';
+        } else if (step.photo?.src && /^https:\/\//.test(step.photo.src)) {
           const credit = step.photo.credit || 'Real football photograph';
           const source = step.photo.source || step.photo.src;
           content += '<figure class="gostudy-real-photo"><img src="'+escape(step.photo.src)+'" alt="'+escape(step.photo.alt || credit)+'" loading="'+(page===0?'eager':'lazy')+'" referrerpolicy="no-referrer" decoding="async"><figcaption><span>'+escape(step.photo.caption || '')+'</span><a href="'+escape(source)+'" rel="noopener noreferrer" target="_blank">'+escape(credit)+'</a>'+
