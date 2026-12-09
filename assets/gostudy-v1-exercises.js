@@ -52,7 +52,14 @@
       let content = step.html || '';
       if (!step.html) {
         if (page === 0 && lesson.cover) content += '<img class="unified-cover" src="'+escape(lesson.cover)+'" alt="'+escape(lesson.coverAlt || '')+'">';
-        if (step.photo?.src && /^https:\/\//.test(step.photo.src)) {
+        const photoGrid = Array.isArray(step.photos) && step.photos.length === 3 &&
+          step.photos.every(item => typeof item?.src === 'string' && /^https:\/\//.test(item.src));
+        if (photoGrid) {
+          content += '<div class="gostudy-photo-grid" aria-label="Pictures A to C">'+step.photos.map((item,index)=>
+            '<figure class="gostudy-photo-tile"><img src="'+escape(item.src)+'" alt="'+escape(item.alt || '')+'" loading="'+(page===0?'eager':'lazy')+
+              '" referrerpolicy="no-referrer" decoding="async"><span aria-hidden="true">'+String.fromCharCode(65+index)+'</span></figure>'
+          ).join('')+'</div>';
+        } else if (step.photo?.src && /^https:\/\//.test(step.photo.src)) {
           const credit = step.photo.credit || 'Real football photograph';
           const source = step.photo.source || step.photo.src;
           content += '<figure class="gostudy-real-photo"><img src="'+escape(step.photo.src)+'" alt="'+escape(step.photo.alt || credit)+'" loading="'+(page===0?'eager':'lazy')+'" referrerpolicy="no-referrer" decoding="async"><figcaption><span>'+escape(step.photo.caption || '')+'</span><a href="'+escape(source)+'" rel="noopener noreferrer" target="_blank">'+escape(credit)+'</a>'+
@@ -67,8 +74,11 @@
             ).join('')+'</ul></aside>';
         }
         if (step.audio) {
-          const {src,title,transcript} = step.audio;
-          content += '<section class="tip"><strong>'+escape(title || 'Listening')+'</strong><audio controls preload="metadata" src="'+escape(src)+'"></audio>'+
+          const {src,title,transcript,accentButton} = step.audio;
+          const audioTitle = title || 'Listening';
+          content += (accentButton ? '<section class="tip gostudy-audio-feature"><div class="gostudy-audio-heading"><strong>'+escape(audioTitle)+'</strong>'+
+            '<button type="button" data-lesson-audio-toggle hidden>▶ Play audio</button></div>' : '<section class="tip"><strong>'+escape(audioTitle)+'</strong>')+
+            '<audio controls preload="metadata" src="'+escape(src)+'"></audio>'+
             (transcript ? '<details><summary>Transcript</summary><p>'+escape(Array.isArray(transcript) ? transcript.join('\n') : transcript)+'</p></details>' : '')+'</section>';
         }
         // Preserve existing YouTube material when adapting legacy workbook steps.
@@ -92,9 +102,17 @@
         }
         if (step.cityTwist) content += '<details class="tip"><summary>✨ Reveal a new detail</summary><p>'+escape(step.cityTwist)+'</p></details>';
         if (step.vocabularyActions && Array.isArray(lesson.lessonWords)) {
-          content += '<div class="unified-vocabulary-actions">'+lesson.lessonWords.map((word,index)=>
-            '<button type="button" data-lesson-word="'+index+'">+ '+escape(word.en)+'</button>'
-          ).join('')+'</div>';
+          const glossary = step.vocabularyGlossary;
+          const detailed = Array.isArray(glossary) && glossary.length === lesson.lessonWords.length &&
+            glossary.every(row => typeof row?.definition === 'string' && typeof row?.example === 'string');
+          content += detailed
+            ? '<ul class="unified-vocabulary-glossary">'+lesson.lessonWords.map((word,index)=>
+              '<li><div><strong>'+escape(word.en)+'</strong><p>'+escape(glossary[index].definition)+'</p><p><em>'+escape(glossary[index].example)+'</em></p></div>'+
+              '<button type="button" data-lesson-word="'+index+'" aria-label="'+escape('Add '+word.en+' to vocabulary')+'">+</button></li>'
+            ).join('')+'</ul>'
+            : '<div class="unified-vocabulary-actions">'+lesson.lessonWords.map((word,index)=>
+              '<button type="button" data-lesson-word="'+index+'">+ '+escape(word.en)+'</button>'
+            ).join('')+'</div>';
         }
         if (step.teacherNotes) {
           content += '<details data-teacher-only hidden><summary>Карточка преподавателя</summary><p>'+escape(step.teacherNotes)+'</p></details>';
@@ -110,6 +128,18 @@
     });
     const pages = document.getElementById('lessonPages');
     pages.innerHTML = panels.join('');
+    for (const audioPanel of pages.querySelectorAll('.gostudy-audio-feature')) {
+      const audio = audioPanel.querySelector('audio');
+      const toggle = audioPanel.querySelector('[data-lesson-audio-toggle]');
+      if (!audio || !toggle) continue;
+      const sync = () => { toggle.textContent = audio.paused || audio.ended ? '▶ Play audio' : '⏸ Pause audio'; };
+      for (const event of ['play','pause','ended','error']) audio.addEventListener(event, sync);
+      toggle.addEventListener('click', () => {
+        if (audio.paused || audio.ended) audio.play().catch(sync);
+        else audio.pause();
+      });
+      toggle.hidden = false;
+    }
     for (const field of pages.querySelectorAll('select[data-gap]')) {
       const page = Number(field.closest('.page').id.slice(5));
       register(field.id,page,field.dataset.gap,field.id);

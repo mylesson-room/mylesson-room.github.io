@@ -40,10 +40,23 @@ jobs:
           GOSTUDY_CHROME="$(command -v google-chrome)"
           export GOSTUDY_CHROME
           node scripts/check-auth-recovery-browser.cjs
-      - name: Install WebKit for auth regression coverage
-        run: npx playwright install --with-deps webkit
+      - name: Prepare preinstalled WebKit for regression coverage
+        timeout-minutes: 7
+        run: |
+          image='mcr.microsoft.com/playwright:v1.58.2-noble@sha256:6446946a1d9fd62d9ae501312a2d76a43ee688542b21622056a372959b65d63d'
+          docker pull "$image"
+          cat > "$RUNNER_TEMP/fluenvia-webkit" <<'SH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          exec docker run --rm --init --ipc=host --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp -e CI -e GOSTUDY_BROWSER=webkit -e CHECK_HOMEWORK -e GOSTUDY_VIDEO_SCENARIO \
+            --mount "type=bind,source=$GITHUB_WORKSPACE,target=/work,readonly" --workdir /work \
+            'mcr.microsoft.com/playwright:v1.58.2-noble@sha256:6446946a1d9fd62d9ae501312a2d76a43ee688542b21622056a372959b65d63d' node "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/fluenvia-webkit"
       - name: Test auth navigation and recovery in WebKit
-        run: GOSTUDY_BROWSER=webkit node scripts/check-auth-recovery-browser.cjs
+        run: |
+          "$RUNNER_TEMP/fluenvia-webkit" scripts/check-auth-recovery-browser.cjs
       - name: Verify all thirteen centrally stored cabinet assignments
         run: |
           GOSTUDY_CHROME="$(command -v google-chrome)"
@@ -68,8 +81,8 @@ jobs:
           node scripts/check-b1-jaas-browser.cjs
       - name: Test touch video controls in WebKit on two lesson layouts
         run: |
-          GOSTUDY_BROWSER=webkit GOSTUDY_VIDEO_SCENARIO=regina node scripts/check-b1-jaas-browser.cjs
-          GOSTUDY_BROWSER=webkit GOSTUDY_VIDEO_SCENARIO=alla node scripts/check-b1-jaas-browser.cjs
+          GOSTUDY_VIDEO_SCENARIO=regina "$RUNNER_TEMP/fluenvia-webkit" scripts/check-b1-jaas-browser.cjs
+          GOSTUDY_VIDEO_SCENARIO=alla "$RUNNER_TEMP/fluenvia-webkit" scripts/check-b1-jaas-browser.cjs
       - name: Verify student wallet and local sign out
         run: |
           GOSTUDY_CHROME="$(command -v google-chrome)"
@@ -142,10 +155,10 @@ jobs:
           GOSTUDY_CHROME="$(command -v google-chrome)"
           export GOSTUDY_CHROME
           node scripts/check-clean-lesson-pilot-browser.cjs
-          GOSTUDY_BROWSER=webkit node scripts/check-clean-lesson-pilot-browser.cjs
+          "$RUNNER_TEMP/fluenvia-webkit" scripts/check-clean-lesson-pilot-browser.cjs
           node scripts/check-clean-lesson-universal-browser.cjs
           CHECK_HOMEWORK=1 node scripts/check-canonical-student-shells-browser.cjs
-          GOSTUDY_BROWSER=webkit CHECK_HOMEWORK=1 node scripts/check-canonical-student-shells-browser.cjs art-b1
+          CHECK_HOMEWORK=1 "$RUNNER_TEMP/fluenvia-webkit" scripts/check-canonical-student-shells-browser.cjs art-b1
           FLUENVIA_CANONICAL_TEST=1 node scripts/check-fluenvia-teacher-workspace-browser.cjs
       - name: Anastasia lesson assignment, private content and shared classroom
         run: |
@@ -162,7 +175,7 @@ jobs:
           node scripts/check-fluenvia-ai-drawer-browser.cjs
           node scripts/check-fluenvia-ai-voice-browser.cjs
           node scripts/check-fluenvia-entry-browser.cjs
-          GOSTUDY_BROWSER=webkit node scripts/check-fluenvia-entry-browser.cjs
+          "$RUNNER_TEMP/fluenvia-webkit" scripts/check-fluenvia-entry-browser.cjs
           node scripts/check-fluenvia-homework-browser.cjs
           node scripts/check-pages.cjs
       - name: Prepare static site
@@ -188,3 +201,4 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v4
         id: deployment
+
