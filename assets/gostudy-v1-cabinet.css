@@ -329,7 +329,6 @@ body[data-classroom-course] .lesson-card-link h2{max-width:100%}
 .vocab-dialog{
   --words-paper:#fcfbfc;--words-ink:#0c1323;--words-muted:#5d6479;
   --words-line:#e5e4ea;--words-soft:#eaf0ff;--words-accent:#2548bd;
-  --words-cta:linear-gradient(#2e3749,#111827);
   box-sizing:border-box;border:1px solid var(--words-line);border-radius:24px;
   background:var(--words-paper);color:var(--words-ink);font:inherit;
   max-height:min(88vh,740px);max-height:min(88dvh,740px);
@@ -342,19 +341,19 @@ body[data-classroom-course] .lesson-card-link h2{max-width:100%}
   min-width:44px;min-height:44px;padding:0;border:1px solid var(--words-line);
   border-radius:12px;background:#fff;color:var(--words-ink);
 }
-.vocab-dialog .primary{
-  min-height:44px;border:1px solid transparent;border-radius:12px;
-  background:var(--words-cta);color:white;box-shadow:none;
-}
-.vocab-dialog .primary:hover{transform:none;filter:brightness(1.08)}
+.vocab-dialog:is(#words,#practiceDialog) button.primary,
 .vocab-dialog .secondary,
 .vocab-dialog :is(.practice-options button,.practice-speak){
   min-height:44px;border:1px solid var(--words-line);border-radius:12px;
   background:#fff;color:var(--words-ink);box-shadow:none;
 }
+.vocab-dialog:is(#words,#practiceDialog) button.primary:not(:disabled):not([data-typed-result]):hover{
+  background:#f5f4f7;filter:none;transform:none;
+}
 /* Lightweight list switches, following the lesson toolbar's underline. */
 .vocab-dialog .vocabulary-status-tabs:not([hidden]){
-  display:flex;gap:clamp(8px,3vw,20px);margin:10px 0 14px;
+  display:grid;grid-template-columns:minmax(0,3fr) minmax(0,3fr) minmax(0,2fr);
+  margin:10px 0 14px;
   border-bottom:1px solid var(--words-line);
 }
 .vocab-dialog .vocabulary-status-tabs > button{
@@ -404,7 +403,12 @@ dialog.fluenvia-vocab-choice::backdrop{background:#0c13234d}
   min-height:44px;padding:9px 12px;border-radius:11px;font:700 14px Manrope,Arial,sans-serif;
   border:1px solid #e5e4ea;background:white;color:#0c1323;cursor:pointer;
 }
-.fluenvia-vocab-choice-actions button.primary{background:linear-gradient(#2e3749,#111827);color:white;box-shadow:none}
+#fluenvia-vocab-choice .fluenvia-vocab-choice-actions :is([data-practice-all],[data-practice-select]){
+  border:1px solid var(--words-line);background:#fff;color:var(--words-ink);box-shadow:none;
+}
+#fluenvia-vocab-choice .fluenvia-vocab-choice-actions :is([data-practice-all],[data-practice-select]):hover{
+  background:#f5f4f7;filter:none;transform:none;
+}
 .fluenvia-vocab-select-row{display:flex;align-items:center;gap:9px;min-width:0}
 .fluenvia-vocab-select-row .word-action-row{flex:1;min-width:0}
 .fluenvia-vocab-select-checkbox{flex:none;accent-color:#2548bd;width:22px;height:22px;margin:0 3px;cursor:pointer}
@@ -601,15 +605,26 @@ dialog.fluenvia-vocab-choice{position:fixed}
 /* A student needs the lesson title, not the assignment source or sequence. */
 body.fluenvia-cabinet-v2 .lesson-card-link > .lesson-date{display:none}
 
-/* Shared across cabinet vocabularies: quiet archive, counts inside the primary tabs. */
-.vocab-dialog .vocabulary-status-tabs:not([hidden]) { gap:clamp(2px,2vw,17px); }
+/* Shared across cabinets: two equal tabs and a narrower, quieter archive. */
+#words.vocab-dialog #practiceFromWords:is([aria-haspopup=dialog],:only-child){
+  width:100%;min-height:46px;display:flex;align-items:center;justify-content:center;gap:9px;
+  border:1px solid var(--words-line);border-radius:999px;background:#fff;color:var(--words-ink);
+  box-shadow:0 1px 2px #0c132309;
+}
+#words.vocab-dialog #practiceFromWords:is([aria-haspopup=dialog],:only-child)::before{
+  content:"";display:block;flex:none;width:28px;height:28px;border-radius:50%;
+  background:#eeedf2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%230c1323' d='M5 3.8c0-.5.5-.7.9-.5l5.7 4.2c.4.3.4.7 0 1l-5.7 4.2c-.4.2-.9 0-.9-.5z'/%3E%3C/svg%3E") center / 14px 14px no-repeat;
+}
+#words.vocab-dialog #practiceFromWords:is([aria-haspopup=dialog],:only-child):hover{
+  background:#f5f4f7;filter:none;transform:none;
+}
 .vocab-dialog .vocabulary-status-tabs > button {
   display:inline-flex;align-items:center;justify-content:center;gap:clamp(3px,1vw,7px);
-  flex:0 0 auto;white-space:nowrap;padding-inline:clamp(3px,1.25vw,8px);
-  font-size:clamp(13px,3.8vw,16px);
+  min-width:0;text-align:center;white-space:normal;padding-inline:clamp(2px,1.25vw,8px);
+  font-size:clamp(12px,3.8vw,16px);line-height:1.1;
 }
 .vocabulary-tab-count {
-  display:inline-grid;place-items:center;min-width:20px;min-height:19px;padding:0 4px;
+  flex:0 0 auto;display:inline-grid;place-items:center;min-width:20px;min-height:19px;padding:0 4px;
   border-radius:999px;background:#eeedf2;color:#4d4b5b;
   font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;
 }
@@ -623,7 +638,6 @@ body.fluenvia-cabinet-v2 .lesson-card-link > .lesson-date{display:none}
 }
 #words .vocabulary-archive-restore:disabled { opacity:.55;cursor:progress; }
 @media(max-width:350px) {
-  .vocab-dialog .vocabulary-status-tabs:not([hidden]) { gap:2px; }
   .vocab-dialog .vocabulary-status-tabs > button { padding-inline:2px;gap:3px; }
   [data-word-tab=archived] > svg { width:13px;height:13px; }
 }
