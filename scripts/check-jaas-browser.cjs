@@ -36,6 +36,7 @@ const fakeExternalApi = `
       this.iframe.src = 'about:blank';
       options.parentNode.append(this.iframe);
       window.__finishMockVideoJoin = () => this.events.videoConferenceJoined?.({id:'my-video'});
+      window.__closeMockBeforeJoin = () => this.events.readyToClose?.();
     }
     addEventListener(event, handler) { this.events[event] = handler; }
     getParticipantsInfo() {
@@ -171,6 +172,35 @@ async function exercise(browser, origin, opts) {
       await page.locator('.jaas-connect').waitFor({state:'visible'});
       assert.equal(await page.locator('.jaas-frame').count(),0,'Opening the class does not start a call');
       assert.equal(await page.evaluate(() => window.__jitsiStarts || 0),0);
+      return;
+    }
+    if (opts.frameTimeoutAfterReload) {
+      releaseToken();
+      const connect = page.locator('.jaas-connect');
+      const inRoom = page.locator('.video-workspace.jaas-in-room');
+      await connect.click();
+      await page.locator('.jaas-frame iframe').waitFor();
+      await page.evaluate(() => window.__finishMockVideoJoin());
+      await inRoom.waitFor();
+      await page.reload();
+      await connect.waitFor();
+      assert.equal(tokenCalls,1,'Reload itself must not activate video.');
+      await page.evaluate(() => {
+        const timer=window.setTimeout.bind(window);
+        window.setTimeout=(fn,ms,...args)=>timer(fn,ms===25000?450:ms,...args);
+      });
+      await connect.click();
+      if (opts.unexpectedPrejoinClose) {
+        await page.locator('.jaas-frame iframe').waitFor();
+        await page.evaluate(()=>window.__closeMockBeforeJoin());
+      }
+      await page.waitForFunction(()=>window.__jitsiStarts===2);
+      assert.equal(await page.evaluate(()=>window.__jitsiDisposed),1,'Stalled iframe was disposed before retry.');
+      assert.equal(await page.locator('.jaas-frame iframe').count(),1,'Only one iframe is present.');
+      assert.equal(tokenCalls,3,'Retry requests a new token for the meeting.');
+      assert.equal(await page.evaluate(()=>window.__lastJitsiRoom),appId+'/'+roomName);
+      await page.evaluate(() => window.__finishMockVideoJoin());
+      await inRoom.waitFor();
       return;
     }
     if (opts.recovery) {
@@ -400,6 +430,8 @@ async function exercise(browser, origin, opts) {
     await exercise(browser,origin,{mobile:false,fail:true});
     await exercise(browser,origin,{mobile:false,fail:false,fromCabinet:true});
     await exercise(browser,origin,{mobile:true,fail:false,fromCabinet:true});
+    await exercise(browser,origin,{mobile:false,fail:false,frameTimeoutAfterReload:true});
+    await exercise(browser,origin,{mobile:true,fail:false,frameTimeoutAfterReload:true,unexpectedPrejoinClose:true});
     for (const opts of [
       {mobile:false,recovery:{admission:['network',200]}},
       {mobile:true,recovery:{admission:['timeout',200],scriptFailures:1}},

@@ -117,6 +117,7 @@
   let api = null;
   let frame = null;
   let busy = false;
+  let joinGeneration = 0;
   let meeting = false;
   let joinTimer = null;
   let scriptPromise = null;
@@ -360,6 +361,7 @@
     updateMedia();
   }
   function end() {
+    joinGeneration++;
     if (joinTimer !== null) clearTimeout(joinTimer);
     joinTimer = null;
     const previous = api;
@@ -515,8 +517,10 @@
       clearTimeout(timer);
     }
   }
-  async function join() {
+  async function join(retryUnconfirmedJoin = false) {
     if (busy || api) return;
+    const generation = ++joinGeneration;
+    const isCurrent = () => generation === joinGeneration;
     busy = true;
     phaseStarted = Date.now();
     sync();
@@ -526,8 +530,10 @@
       if (!hasSession() || !auth?.token || !auth?.request)
         throw Error('Войдите в аккаунт GoStudy для видеозвонка.');
       const token = await auth.token();
+      if (!isCurrent()) return;
       if (!token) throw Error('Сессия GoStudy истекла. Войдите заново. (V1)');
       const studentId = await resolveStudentId(auth, token);
+      if (!isCurrent()) return;
       if (!oneClickPilot) status('Запрашиваем вход в видеокомнату…');
       const body = JSON.stringify(classroom ? {
         studentId,
@@ -539,11 +545,14 @@
         if (attempt) {
           status(oneClickPilot ? connectingLabel : 'Повторяем подключение к видеокомнате…');
           await new Promise(resolve => setTimeout(resolve, 650));
+          if (!isCurrent()) return;
           if (!hasSession()) throw Error('Сессия GoStudy завершена. Войдите заново. (V1)');
         }
         try {
           admission = await requestRoomAccess(token, body);
+          if (!isCurrent()) return;
         } catch (error) {
+          if (!isCurrent()) return;
           if (attempt || !error.retryable) throw error;
           continue;
         }
@@ -559,6 +568,7 @@
         throw Error('Неверный ответ сервиса видео.');
       if (!oneClickPilot) status('Загружаем видеоплеер Jitsi…');
       await loadLibrary(data.appId);
+      if (!isCurrent()) return;
       if (!hasSession()) throw Error('Сессия GoStudy завершена. Войдите заново.');
       frame = document.createElement('div');
       frame.className = 'jaas-frame';
@@ -686,8 +696,24 @@
           ? 'Jitsi сообщает об ошибке сети. Если связь не восстановится, выйдите из звонка и подключитесь снова. (V5)'
           : 'Jitsi сообщает об ошибке видеозвонка. Попробуйте переподключиться. (V4)');
       });
+      const recoverUnconfirmedJoin = () => {
+        // Only a user-started attempt that never reached the room can retry.
+        const providerError = /\(V[4-7]\)$/.test(callStatus) ? callStatus : null;
+        end();
+        if (providerError) {
+          status(providerError);
+        } else if (!retryUnconfirmedJoin && hasSession() && navigator.onLine !== false) {
+          void join(true);
+        } else {
+          status('Не удалось войти в видеокомнату. Нажмите «Включить видео», чтобы попробовать снова. (V4)');
+        }
+      };
       const closeCall = () => {
         if (api !== instance) return;
+        if (oneClickPilot && !meeting) {
+          recoverUnconfirmedJoin();
+          return;
+        }
         const failure = /\(V[45]\)$/.test(callStatus) ? callStatus : null;
         end();
         if (failure) status(failure);
@@ -698,22 +724,22 @@
       joinTimer = setTimeout(() => {
         if (api !== instance || meeting) return;
         joinTimer = null;
-        if (oneClickPilot) {
-          closeCall();
-          if (!/\(V[45]\)$/.test(callStatus))
-            status('Не удалось войти в видеокомнату. Попробуйте подключиться снова. (V4)');
-        } else {
+        if (oneClickPilot) recoverUnconfirmedJoin();
+        else {
           sync();
           if (!/\(V[45]\)$/.test(callStatus))
             status('Вход в видеокомнату не завершён. Нажмите «Присоединиться». Если кнопки нет, выйдите из звонка и попробуйте снова. (V4)');
         }
       }, oneClickPilot ? 25000 : 45000);
     } catch (error) {
+      if (!isCurrent()) return;
       end();
       status(error instanceof Error ? error.message : 'Не удалось подключить видео.');
     } finally {
-      busy = false;
-      sync();
+      if (isCurrent()) {
+        busy = false;
+        sync();
+      }
     }
   }
   connect.addEventListener('click', () => join());
