@@ -23,10 +23,13 @@
     'sweden-a2-02-michael.html': 'assets/sweden-stockholm-first-day-cover.svg',
     'sweden-a2-03.html': 'assets/sweden-stockholm-day-trip-cover.svg',
     'general-english-b1-stories-01.html': 'assets/gostudy-b1-would-you-live-here.svg',
+    'general-english-b1-stories-02.html': 'assets/gostudy-b1-everyday-customs.svg',
+    'travel-a2-everyday-customs.html': 'assets/gostudy-b1-everyday-customs.svg',
     'general-english-b1-01.html': 'assets/gostudy-weekend-cinema.jpg',
     'country-house-travel-a2-05.html': 'assets/travel-lake-local.svg',
     'tiktok-a2.html': 'assets/feed-visual.webp',
     'finance-b1-exchange-rate.html': 'assets/finance-b1-240-alert-1.webp',
+    'finance-b1-business-models.html': 'assets/fluenvia-finance-b1-receipts.webp',
     'first-sales-c1-03.html': 'assets/first-sales-c1-02-cover.jpg',
     'pharma-ai-evidence-c1-20261118.html': 'assets/pharma-c1-03-cover.jpg',
   });

@@ -174,9 +174,11 @@ CLEAN_ROUTE_LESSONS = {
     'engineering-c1-01.html',
     'feed-b2-beyond-tourist-trail.html',
     'finance-b1-exchange-rate.html',
+    'finance-b1-business-models.html',
     'first-sales-c1-03.html',
     'general-english-b1-01.html',
     'general-english-b1-stories-01.html',
+    'general-english-b1-stories-02.html',
     'general-english-b2-02.html',
     'ielts-reading-04.html',
     'irina-hotel-a2-06.html',
@@ -189,6 +191,7 @@ CLEAN_ROUTE_LESSONS = {
     'tiktok-a2.html',
     'travel-a2-change-of-plan.html',
     'travel-a2-the-photo-in-the-book.html',
+    'travel-a2-everyday-customs.html',
 }
 
 def enable_student_ai(path, html):
