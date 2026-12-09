@@ -126,11 +126,39 @@ const server = http.createServer((req, res) => {
       assert.equal(await badge('learning').textContent(),'6');
       assert.equal(await badge('archived').count(),0);
       assert.equal(await page.locator('#wordsTotal').isVisible(),false);
+      const tabs = page.locator('.vocabulary-status-tabs');
+      const verifyTabGeometry = () => tabs.evaluate(el => {
+        const width = el.getBoundingClientRect().width;
+        return [...el.querySelectorAll('button')].every((button,index) => {
+          const bounds = button.getBoundingClientRect();
+          const child = button.querySelector('.vocabulary-tab-count,svg')?.getBoundingClientRect();
+          return Math.abs(bounds.width - width*[.375,.375,.25][index]) < 1 &&
+            bounds.height >= 44 && button.scrollWidth <= button.clientWidth + 1 &&
+            child && child.left >= bounds.left && child.right <= bounds.right;
+        });
+      });
+      assert.ok(await verifyTabGeometry(),'tab tracks are 37.5/37.5/25% with full touch targets');
       const narrow = testCase.mobile && testCase.paused;
       if (narrow) {
         const originalViewport = page.viewportSize();
         await page.setViewportSize({width:320,height:700});
-        assert.ok(await page.locator('.vocabulary-status-tabs').evaluate(el=>el.scrollWidth <= el.clientWidth),'three tabs fit at 320px');
+        assert.ok(await tabs.evaluate(el=>el.scrollWidth <= el.clientWidth),'three tabs fit at 320px');
+        await badge('learning').evaluate(el=>{el.textContent='1234';});
+        await badge('learned').evaluate(el=>{el.textContent='9999';});
+        assert.ok(await verifyTabGeometry(),'four-digit counters fit at 320px');
+        assert.ok(await page.locator('#wordsList').evaluate(list => {
+          const original = list.querySelector('li');
+          if (!original) return false;
+          const long = original.cloneNode(true);
+          const copy = long.querySelector('.word-action-copy');
+          if (!copy) return false;
+          copy.textContent = 'LongPracticeWord'.repeat(16);
+          list.append(long);
+          try { return list.scrollWidth <= list.clientWidth + 1; }
+          finally { long.remove(); }
+        }),'long unbroken vocabulary entries fit at 320px');
+        await badge('learning').evaluate(el=>{el.textContent='6';});
+        await badge('learned').evaluate(el=>{el.textContent='1';});
         await page.setViewportSize(originalViewport);
       }
       const words = page.locator('#words');
@@ -142,9 +170,25 @@ const server = http.createServer((req, res) => {
       const start = page.locator('#practiceFromWords');
       const prompt = page.locator('#fluenvia-vocab-choice');
       const practice = page.locator('#practiceDialog');
+      const startStyle = await start.evaluate(el=>{
+        const style=getComputedStyle(el),icon=getComputedStyle(el,'::before');
+        return [Math.abs(el.getBoundingClientRect().width-el.parentElement.getBoundingClientRect().width)<1,
+          style.backgroundColor,style.borderRadius,icon.content,icon.backgroundImage.startsWith('url(')];
+      });
+      assert.deepEqual(startStyle,[true,'rgb(255, 255, 255)','999px','""',true],'white full-width capsule with a decorative Play icon');
+      const checkChoiceAppearance = async () => {
+        await prompt.waitFor();
+        const styles = await prompt.locator('[data-practice-all],[data-practice-select]').evaluateAll(buttons => buttons.map(el=>{
+          const s=getComputedStyle(el);
+          return [s.backgroundColor,s.backgroundImage,s.borderColor,s.color,s.borderRadius];
+        }));
+        assert.deepEqual(styles[0],styles[1],'Да and Выбрать have the same treatment');
+        assert.deepEqual(styles[0].slice(0,2),['rgb(255, 255, 255)','none']);
+      };
       const saved = await page.evaluate(key => localStorage.getItem(key), testCase.key);
       if (testCase.paused) {
         await start.click();
+        await checkChoiceAppearance();
         await prompt.getByRole('button',{name:'Да',exact:true}).click();
         await practice.waitFor();
         await practice.getByRole('button',{name:'Сказать слово',exact:true}).click();
@@ -196,6 +240,7 @@ const server = http.createServer((req, res) => {
       }
       await start.click();
       await prompt.getByRole('heading', { name: 'Тренировать все слова?' }).waitFor();
+      await checkChoiceAppearance();
       await prompt.getByRole('button', { name: 'Выбрать', exact: true }).click();
       const withoutTranslation = page.getByRole('checkbox', { name: /without translation/ });
       await withoutTranslation.waitFor();
@@ -218,6 +263,11 @@ const server = http.createServer((req, res) => {
       assert.deepEqual(masteryWrites, [], 'selection does not write progress');
       await start.click();
       await practice.waitFor();
+      assert.ok(await practice.locator('button.primary').evaluateAll(buttons=>buttons.length>0 && buttons.every(button=>{
+        const style = getComputedStyle(button);
+        return style.backgroundColor==='rgb(255, 255, 255)' && style.backgroundImage==='none' &&
+          style.borderTopColor==='rgb(229, 228, 234)' && style.color==='rgb(12, 19, 35)';
+      })), 'work, feedback-confirmation and finish primary actions use neutral white before feedback');
       if (await practice.locator('[data-mode=speech]').count()) {
         const audio = practice.locator('#speakWord');
         const word = practice.locator('#practiceQuestion');
