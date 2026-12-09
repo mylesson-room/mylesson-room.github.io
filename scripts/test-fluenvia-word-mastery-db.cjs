@@ -44,6 +44,34 @@ const { PGlite } = require('@electric-sql/pglite');
     await db.exec(`set app.uid='${other}'`);
     assert.equal(await attempt('choice',true),null,'a different account does not inherit state');
     assert.deepEqual((await db.query('select student_id from public.gostudy_finance_word_progress')).rows,[{student_id:other}]);
+    await db.exec('reset role');
+    await db.exec(fs.readFileSync(path.resolve(__dirname,'../supabase/migrations/20261209074500_fluenvia_word_archive.sql'),'utf8'));
+    const review = async (mode, correct, word='pursue') =>
+      (await db.query('select public.fluenvia_record_word_mastery($1,$2,$3,true) as result',[word,mode,correct])).rows[0].result;
+    const restore = async (word='pursue') =>
+      (await db.query('select public.fluenvia_restore_archived_word($1) as result',[word])).rows[0].result;
+    await db.exec('set role anon');
+    await assert.rejects(review('choice', true), error=>error.code==='42501');
+    await assert.rejects(restore(), error=>error.code==='42501');
+    await db.exec(`reset role; set role authenticated; set app.uid='${student}'`);
+    assert.ok(await attempt('choice',true), 'studied words survive rollout');
+    assert.equal((await review('choice',true)).archived_at,null);
+    assert.equal((await review('choice',true)).archived_at,null, 'repeat mode does not archive');
+    assert.equal((await review('listen',false)).studied_at,null, 'miss in a review returns to Learning');
+    assert.equal((await review('type',true)).studied_at,null,'stale review cannot add Learning credit');
+    assert.equal(await attempt('choice',true),null);
+    assert.ok(await attempt('listen',true), 'normal two-mode promotion still works');
+    assert.ok(await attempt('cards',true), 'extra success in a Learning round does not count for archive');
+    assert.equal((await review('listen',true)).archived_at,null, 'old mode credit was reset');
+    assert.ok((await review('type',true)).archived_at, 'two fresh, distinct review modes archive');
+    const archived = await review('cards',false);
+    assert.ok(archived.archived_at,'cached practice cannot change an archived word');
+    await db.exec(`set app.uid='${other}'`);
+    assert.equal(await restore(),null,'cannot restore another account’s archive');
+    await db.exec(`set app.uid='${student}'`);
+    assert.deepEqual(await restore(),{word_key:'pursue',studied_at:null,archived_at:null});
+    assert.equal(await attempt('type',true),null,'restore resets both rounds');
+    assert.equal(await restore(),null,'nonarchived words are not touched');
     console.log('PASS PostgreSQL mastery modes, retries, demotion, legacy, validation, and RLS isolation');
   } finally { await db.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1;});

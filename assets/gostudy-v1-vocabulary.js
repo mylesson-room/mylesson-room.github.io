@@ -11,9 +11,12 @@ const isLearned = word => {
   const status = mastery.get(masteryKey(word));
   return status ? Boolean(status.studied_at) : Boolean(word?.learned);
 };
-const activeWords = () => loadSavedWords().filter(word => !isLearned(word));
-const wordsForTab = () => loadSavedWords().filter(word => !masteryEnabled || isLearned(word) === (wordTab === 'learned'));
-const practiceCandidates = () => wordsForTab().filter(word => String(word.ru || '').trim());
+const wordStatus = word => masteryEnabled && mastery.get(masteryKey(word))?.archived_at
+  ? 'archived' : isLearned(word) ? 'learned' : 'learning';
+const activeWords = () => loadSavedWords().filter(word => wordStatus(word) === 'learning');
+const wordsForTab = () => loadSavedWords().filter(word => !masteryEnabled || wordStatus(word) === wordTab);
+const practiceCandidates = () => wordTab === 'archived' ? [] : wordsForTab().filter(word => String(word.ru || '').trim());
+let practiceScope = 'learning';
 let choosingPracticeWords = false;
 const selectedPracticeKeys = new Set();
 const practiceFromWords = document.querySelector('#practiceFromWords');
@@ -53,6 +56,7 @@ function updatePracticeFooter() {
     const keys = new Set(available.map(masteryKey));
     for (const key of selectedPracticeKeys) if (!keys.has(key)) selectedPracticeKeys.delete(key);
   }
+  practiceFromWords.hidden = wordTab === 'archived';
   practiceFromWords.textContent = choosingPracticeWords ? 'Продолжить' : 'Тренировать';
   practiceFromWords.disabled = choosingPracticeWords ? !selectedPracticeKeys.size : !available.length;
   if (choosingPracticeWords) {
@@ -80,7 +84,7 @@ async function loadMastery() {
   try {
     const auth=masteryAuth();
     if(!auth?.userId())return;
-    const url='/rest/v1/gostudy_finance_word_progress?select=word_key,successful_count,studied_at&student_id=eq.'+encodeURIComponent(auth.userId());
+    const url='/rest/v1/gostudy_finance_word_progress?select=word_key,successful_count,studied_at,archived_at&student_id=eq.'+encodeURIComponent(auth.userId());
     const revision = masteryRevision;
     const records=await masteryRequest(url);
     if (revision !== masteryRevision || pendingMastery.size || masteryAuth()?.userId() !== auth.userId()) return;
@@ -91,7 +95,7 @@ async function loadMastery() {
   } catch(e){console.warn('Word mastery sync:',e.message);}
 }
 const masteryModes = new Set(['cards', 'choice', 'type', 'listen']);
-function syncMasteryAttempt(word, mode, correct) {
+function syncMasteryAttempt(word, mode, correct, review) {
   const key = masteryKey(word);
   const userId = masteryAuth()?.userId();
   if (!masteryEnabled || !key || !userId || !masteryModes.has(mode)) return;
@@ -102,9 +106,10 @@ function syncMasteryAttempt(word, mode, correct) {
     if (masteryAuth()?.userId() !== userId) return;
     const before = isLearned(word);
     // Preserve old words learned from classroom events until the learner misses one.
-    if (correct && before && !mastery.has(key)) return;
+    if (wordStatus(word) === 'archived' || (correct && before && !mastery.has(key))) return;
+    if (review && correct && !before) return;
     const row = await masteryRequest('/rest/v1/rpc/fluenvia_record_word_mastery', {
-      method: 'POST', body: {p_word_key: key, p_mode: mode, p_correct: correct}
+      method: 'POST', body: {p_word_key: key, p_mode: mode, p_correct: correct, p_review: review}
     });
     if (!row || row.word_key !== key || masteryAuth()?.userId() !== userId) return;
     mastery.set(key, row);
@@ -118,6 +123,40 @@ function syncMasteryAttempt(word, mode, correct) {
     if (pendingMastery.get(queueKey) === attempt) pendingMastery.delete(queueKey);
   });
   pendingMastery.set(queueKey, attempt);
+}
+
+async function restoreArchivedWord(word, button, status) {
+  const key = masteryKey(word);
+  const userId = masteryAuth()?.userId();
+  const queueKey = userId + ':' + key;
+  if (!userId || pendingMastery.has(queueKey)) return;
+  button.disabled = true;
+  masteryRevision++;
+  const request = masteryRequest('/rest/v1/rpc/fluenvia_restore_archived_word', {
+    method: 'POST', body: {p_word_key: key}
+  });
+  pendingMastery.set(queueKey, request);
+  let restored = false;
+  try {
+    const row = await request;
+    if (masteryAuth()?.userId() !== userId) return;
+    if (!row || row.word_key !== key || row.archived_at) throw Error('Restore not confirmed');
+    mastery.set(key, row);
+    restored = true;
+  } catch {
+    status.textContent = 'Не удалось вернуть слово. Попробуйте ещё раз.';
+  } finally {
+    pendingMastery.delete(queueKey);
+    button.disabled = false;
+  }
+  if (restored) {
+    status.textContent = 'Слово возвращено в «На изучении».';
+    updateVocabularyCount();
+    if (wordsDialog.open) {
+      openVocabulary();
+      wordsDialog.querySelector('[data-word-tab=archived]')?.focus({preventScroll:true});
+    }
+  }
 }
 
 function loadSavedWords() {
@@ -190,10 +229,15 @@ function updateVocabularyCount() {
   document.querySelector('#vocabCount').textContent = count ? count + ' ' + (count % 10 === 1 && count % 100 !== 11 ? 'слово' : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? 'слова' : 'слов') + ' сохранено' : 'Добавляйте слова из урока';
 }
 function openVocabulary() {
-  const words = wordsForTab();
+  const visibleWords = loadSavedWords();
+  const counts = { learning: 0, learned: 0, archived: 0 };
+  for (const word of visibleWords) counts[wordStatus(word)]++;
+  const words = masteryEnabled ? visibleWords.filter(word => wordStatus(word) === wordTab) : visibleWords;
   wordsDialog.classList.toggle('fluenvia-vocab-selecting', choosingPracticeWords);
   if (masteryEnabled) document.querySelectorAll('[data-word-tab]').forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.wordTab === wordTab));
+    const badge = button.querySelector('.vocabulary-tab-count');
+    if (badge) badge.textContent = String(counts[button.dataset.wordTab]);
     button.disabled = choosingPracticeWords;
     button.parentElement.hidden = choosingPracticeWords;
   });
@@ -229,6 +273,17 @@ function openVocabulary() {
       copy.append(en, ru);
       label.append(checkbox, copy);
       item.append(label);
+    } else if (wordTab === 'archived') {
+      const text = document.createElement('span');
+      text.className = 'word-action-copy';
+      text.append(en, ru);
+      const restore = document.createElement('button');
+      restore.type = 'button';
+      restore.className = 'vocabulary-archive-restore';
+      restore.textContent = 'Вернуть в тренировку';
+      restore.setAttribute('aria-label', 'Вернуть в тренировку: ' + word.en);
+      restore.onclick = () => restoreArchivedWord(word, restore, status);
+      item.append(text, restore);
     } else if (document.body.hasAttribute('data-word-actions') && window.GoStudyWordActions) {
       const text = document.createElement('span');
       text.className = 'word-action-copy';
@@ -237,8 +292,14 @@ function openVocabulary() {
     } else item.append(en,ru);
     wordsList.append(item);
   }
-  document.querySelector('#wordsEmpty').hidden = words.length !== 0;
-  document.querySelector('#wordsTotal').textContent = masteryEnabled ? 'На изучении: '+activeWords().length+' · Изучено: '+loadSavedWords().filter(isLearned).length : 'Сохранено: ' + words.length;
+  const empty = document.querySelector('#wordsEmpty');
+  empty.hidden = words.length !== 0;
+  empty.textContent = wordTab === 'archived' ? 'В архиве пока нет слов.'
+    : wordTab === 'learned' ? 'Пока нет изученных слов.'
+      : 'Слов пока нет. Добавьте слова в уроке — они появятся здесь.';
+  const total = document.querySelector('#wordsTotal');
+  total.hidden = masteryEnabled;
+  total.textContent = masteryEnabled ? '' : 'Сохранено: ' + words.length;
   if (!wordsDialog.open) wordsDialog.showModal();
   wordsList.scrollTop = scrollPosition;
   if (focusedKey) {
@@ -249,9 +310,16 @@ function openVocabulary() {
 let wordTab='learning';
 if(masteryEnabled && wordsDialog){
   const tabs=document.createElement('div');tabs.className='vocabulary-status-tabs';
-  for(const [id,name] of [['learning','На изучении'],['learned','Изучено']]){
-    const button=document.createElement('button');button.type='button';button.dataset.wordTab=id;button.textContent=name;
-    button.onclick=()=>{wordTab=id;openVocabulary();};
+  for(const [id,name] of [['learning','На изучении'],['learned','Изучено'],['archived','Архив']]){
+    const button=document.createElement('button');button.type='button';button.dataset.wordTab=id;
+    if (id === 'archived') button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1.3"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9m-9 4h4"/></svg>';
+    button.append(name);
+    if (id !== 'archived') {
+      const badge = document.createElement('span');
+      badge.className = 'vocabulary-tab-count';
+      button.append(' ', badge);
+    }
+    button.onclick=()=>{wordTab=id;wordsList.scrollTop=0;openVocabulary();};
     tabs.append(button);
   }
   wordsList.before(tabs);
@@ -280,7 +348,7 @@ const firstPracticeAnswer = new Map();
 function recordPracticeAnswer(correct) {
   if (practiceIndex >= practiceWords.length || firstPracticeAnswer.has(practiceIndex)) return;
   firstPracticeAnswer.set(practiceIndex, correct);
-  syncMasteryAttempt(practiceWords[practiceIndex], practiceMode, correct);
+  syncMasteryAttempt(practiceWords[practiceIndex], practiceMode, correct, practiceScope === 'learned');
 }
 function resetPracticeScore() {
   firstPracticeAnswer.clear();
@@ -728,6 +796,7 @@ function setPracticeMode(mode) {
   practiceMode=mode;practiceIndex=0;drawPractice();
 }
 function openPractice(selection = null) {
+  practiceScope = wordTab;
   practiceDistractors = practiceCandidates();
   practiceWords = selection ? practiceDistractors.filter(word => selection.has(masteryKey(word))) : practiceDistractors.slice();
   if (!practiceWords.length) {
