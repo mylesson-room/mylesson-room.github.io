@@ -196,8 +196,8 @@ test('the additional Sweden pilot requires an admin opt-in, a verified roster an
   assert.equal((await (await allowed.probe()).json()).voice,true);
   const extended=await allowed.request();
   assert.equal(extended.status,200);
-  assert.deepEqual(await extended.json(),{sdp:voiceSDP,maxSeconds:120});
-  assert.equal(allowed.scheduled[0].ms,130000);
+  assert.deepEqual(await extended.json(),{sdp:voiceSDP,maxSeconds:60});
+  assert.equal(allowed.scheduled[0].ms,75000);
   const quota=allowed.calls.find(call=>call.url.endsWith('/fluenvia_ai_take_voice_call'));
   assert.deepEqual(JSON.parse(quota.opts.body),{p_actor:actor});
   const notAllowed=[

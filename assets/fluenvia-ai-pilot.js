@@ -240,7 +240,7 @@
         if (!owns()) return;
         if (reply?.status===429) {stop('Лимит голосовых проб исчерпан или недавний звонок ещё завершается. Текстовый чат доступен.');return;}
         if (!reply?.ok || typeof reply.data?.sdp!=='string') throw Error('voice unavailable');
-        const seconds=Math.max(1,Math.min(120,Number(reply.data.maxSeconds)||60));
+        const seconds=Math.max(1,Math.min(60,Number(reply.data.maxSeconds)||60));
         call.deadline=Date.now()+seconds*1000;
         await peer.setRemoteDescription({type:'answer',sdp:reply.data.sdp});
         if (!owns()) return;
