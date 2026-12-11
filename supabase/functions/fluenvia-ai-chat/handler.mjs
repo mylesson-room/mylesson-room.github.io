@@ -46,6 +46,7 @@ function validAudioSdp(value) {
   return typeof value==='string' && value.length<=20000 && /^v=0\r?\n/.test(value)
     && /^m=audio /m.test(value) && !/^m=(?!audio |application )/m.test(value) && !value.includes('\0');
 }
+const uuid=value=>typeof value==='string'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
 async function accountDigest(value) {
   if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value||'')) return '';
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value.toLowerCase()));
@@ -68,17 +69,50 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
     if (!['GET','POST'].includes(req.method)) return json({error:'method'},405);
     const base=get('SUPABASE_URL'), anon=get('SUPABASE_ANON_KEY'), service=get('SUPABASE_SERVICE_ROLE_KEY');
     const api=get('FLUENVIA_OPENAI_API_KEY'), model=get('FLUENVIA_AI_MODEL')||'gpt-4.1-mini';
-    if (get('FLUENVIA_AI_ENABLED')==='false' || !base || !anon || !service || !api || !model ||
-        (!studentRollout && !/^[0-9a-f]{64}$/.test(pilotDigest))) return json({enabled:false},404);
     const url=new URL(req.url);
+    const watchdog=url.searchParams.get('voice-watchdog')==='1';
+    if (!base || !anon || !service || (!watchdog && (get('FLUENVIA_AI_ENABLED')==='false' || !api || !model ||
+        (!studentRollout && !/^[0-9a-f]{64}$/.test(pilotDigest))))) return json({enabled:false},404);
     const voice=url.searchParams.get('voice')==='1';
     const voiceActor=studentRollout && get('FLUENVIA_AI_VOICE_ENABLED')==='true'
       ? get('FLUENVIA_AI_VOICE_ACTOR_SHA256') || '' : '';
     let voiceKey;
-    if (/^[a-f0-9]{64}$/.test(voiceActor) && closeAfter) {
+    if ((watchdog || /^[a-f0-9]{64}$/.test(voiceActor)) && closeAfter) {
       try { voiceKey=get('OPENAI_REALTIME_API_KEY') || get('F voice'); } catch { /* voice only */ }
     }
     const voiceConfigured=!!voiceKey;
+    const dbVoice=(action,body)=>fetcher(base+'/rest/v1/rpc/'+action,{
+      method:'POST',headers:{apikey:service,authorization:'Bearer '+service,'content-type':'application/json'},
+      body:JSON.stringify(body),signal:AbortSignal.timeout(2500)
+    });
+    const hangup=async (id,safety)=>{
+      const response=await fetcher('https://api.openai.com/v1/realtime/calls/'+id+'/hangup',{
+        method:'POST',headers:{authorization:'Bearer '+voiceKey,...(safety?{'OpenAI-Safety-Identifier':safety}:{})},
+        signal:AbortSignal.timeout(5500)
+      });
+      return response.ok || response.status===404 || response.status===410;
+    };
+    if(watchdog) {
+      if(!voiceConfigured || req.method!=='POST' || req.headers.get('authorization')!=='Bearer '+anon ||
+          !/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||'')) return json({error:'forbidden'},403);
+      try {
+        const {ticket,nonce}=await readBody(req,256);
+        if(!uuid(ticket)||typeof nonce!=='string'||!/^[a-f0-9]{64}$/.test(nonce))return json({error:'invalid'},400);
+        const claim=await dbVoice('fluenvia_ai_claim_voice10_call',{p_ticket:ticket,p_nonce:nonce});
+        if(!claim.ok)return json({error:'unavailable'},503);
+        const rows=await claim.json(), task=Array.isArray(rows)&&rows.length===1?rows[0]:null;
+        if(!task)return new Response(null,{status:204});
+        if(typeof task.call_id!=='string'||!/^rtc_[a-z0-9_-]{1,160}$/i.test(task.call_id) ||
+           !uuid(task.claim_id)||!Number.isFinite(task.seconds_until_due)||
+           task.seconds_until_due<0||task.seconds_until_due>70) return json({error:'unavailable'},503);
+        closeAfter(async()=>{
+          let closed=false;
+          try {closed=await hangup(task.call_id);} catch {}
+          await dbVoice('fluenvia_ai_finish_voice10_call',{p_ticket:ticket,p_nonce:nonce,p_claim_id:task.claim_id,p_success:closed});
+        },Math.ceil(task.seconds_until_due*1000));
+        return new Response(null,{status:202});
+      } catch {return json({error:'unavailable'},503);}
+    }
     if (voice && !voiceConfigured) return json({error:'unavailable'},404);
     const bearer=req.headers.get('authorization');
     if (!bearer?.startsWith('Bearer ') || bearer.length>4096) return json({error:'sign_in'},401);
@@ -119,18 +153,28 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
         let offer;
         try { ({sdp:offer}=await readBody(req,24576)); } catch { return json({error:'invalid'},400); }
         if (!validAudioSdp(offer)) return json({error:'invalid'},400);
+        const extended=additionalVoicePilot && who.app_metadata?.fluenvia_ai_voice_10_pilot===true;
+        let ticket=null;
+        if(extended) {
+          const admitted=await dbVoice('fluenvia_ai_take_voice10_call',{p_actor:who.id});
+          if(!admitted.ok)return json({error:'unavailable'},503);
+          ticket=await admitted.json();
+          if(ticket===null)return json({error:'daily_limit'},429);
+          if(!uuid(ticket))return json({error:'unavailable'},503);
+        } else {
         const quota=await fetcher(base+'/rest/v1/rpc/fluenvia_ai_take_voice_call',{
           method:'POST',headers:{apikey:service,authorization:'Bearer '+service,'content-type':'application/json'},
           body:JSON.stringify({p_actor:who.id}),signal:AbortSignal.timeout(1800)
         });
         if (!quota.ok) return json({error:'unavailable'},503);
         if (await quota.json()!==true) return json({error:'daily_limit'},429);
+        }
         const payload=new FormData();
         payload.set('sdp',offer);
         payload.set('session',JSON.stringify({
           type:'realtime',model:get('FLUENVIA_AI_VOICE_MODEL')||'gpt-realtime-2.1-mini',
           instructions:tutor+' Speak in short turns and leave time for the learner to reply. Do not ask for private information.',
-          max_output_tokens:220,audio:{output:{voice:'marin'}}
+          max_output_tokens:extended?420:220,audio:{output:{voice:'marin'}}
         }));
         const callHeaders={authorization:'Bearer '+voiceKey,'OpenAI-Safety-Identifier':actorDigest};
         const calls='https://api.openai.com/v1/realtime/calls';
@@ -138,12 +182,25 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
         if (!provider.ok) return json({error:'voice_unavailable'},502);
         const callId=(provider.headers.get('location')||'').match(/\/realtime\/calls\/(rtc_[a-z0-9_-]{1,160})$/i)?.[1];
         if (!callId) return json({error:'voice_unavailable'},502);
-        closeAfter(async()=>{
-          await fetcher(calls+'/'+callId+'/hangup',{method:'POST',headers:callHeaders,signal:AbortSignal.timeout(5000)});
-        },75000);
+        if(extended) {
+          const nonce=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
+          let registered=false;
+          try {
+            const queued=await dbVoice('fluenvia_ai_register_voice10_call',
+              {p_ticket:ticket,p_call_id:callId,p_nonce:nonce,p_public_anon_jwt:anon});
+            registered=queued.ok && await queued.json()===true;
+          } catch {}
+          if(!registered) {
+            try {await hangup(callId,actorDigest);}catch {closeAfter(()=>hangup(callId,actorDigest),5000);}
+            return json({error:'voice_unavailable'},503);
+          }
+        } else closeAfter(async()=>{await hangup(callId,actorDigest);},75000);
         const sdp=await provider.text();
-        if (!validAudioSdp(sdp)) return json({error:'voice_unavailable'},502);
-        return json({sdp,maxSeconds:60});
+        if (!validAudioSdp(sdp)) {
+          if(extended)try {await hangup(callId,actorDigest);} catch {}
+          return json({error:'voice_unavailable'},502);
+        }
+        return json({sdp,maxSeconds:extended?600:60});
       }
       const contextRollout=get('FLUENVIA_AI_ASSIGNMENT_CONTEXT_ROLLOUT')||'pilot';
       const canLoadContext=loadLearnerContext && studentRollout && (contextRollout==='all' ||
@@ -159,7 +216,7 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
           } catch { assignmentContext={status:'unavailable'}; }
         }
         return json({enabled:true,...(url.searchParams.get('readReceipts')==='1'?{readReceipts:true}:{}),
-          ...(voiceAllowed?{voice:true}:{}),...(canLoadContext?{assignmentContextReady:true}:{}),
+          ...(voiceAllowed?{voice:true}:{}),...(voiceAllowed && additionalVoicePilot && who.app_metadata?.fluenvia_ai_voice_10_pilot===true?{phoneCallUi:true}:{}),...(canLoadContext?{assignmentContextReady:true}:{}),
           ...(studentRollout && authorizedCourses.includes('sweden-a2') && who.app_metadata?.fluenvia_ai_history_pilot===true?{accountHistory:true}:{}),
           ...(assignmentContext?{assignmentContext}:{})});
       }

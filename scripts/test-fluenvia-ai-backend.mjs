@@ -154,7 +154,7 @@ test('denied streaming turns have no acknowledgment and provider failure termina
 });
 
 const voiceSDP='v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n';
-function voiceFixture({actor=id,secret='mock-realtime-key',region='VN',quota=true,ros=['business-ai-finance'],providerCode=201,appMetadata={},userMetadata={},voiceEnabled='true'}={}) {
+function voiceFixture({actor=id,secret='mock-realtime-key',region='VN',quota=true,ros=['business-ai-finance'],providerCode=201,appMetadata={},userMetadata={},voiceEnabled='true',registerOk=true,voice10Slot=true,watchdogGood=true}={}) {
   const calls=[], scheduled=[];
   const config={...env,'F voice':secret,FLUENVIA_AI_VOICE_ENABLED:voiceEnabled,FLUENVIA_AI_VOICE_ACTOR_SHA256:pilotDigest};
   const make=makeHandler({
@@ -165,6 +165,10 @@ function voiceFixture({actor=id,secret='mock-realtime-key',region='VN',quota=tru
       if(url.endsWith('/auth/v1/user'))return Response.json({id:actor,role:'authenticated',app_metadata:appMetadata,user_metadata:userMetadata});
       if(url.endsWith('gostudy_my_destinations'))return Response.json(ros.map(course=>({course})));
       if(url.endsWith('fluenvia_ai_take_voice_call'))return Response.json(quota);
+      if(url.endsWith('fluenvia_ai_take_voice10_call'))return Response.json(voice10Slot?id:null);
+      if(url.endsWith('fluenvia_ai_register_voice10_call'))return Response.json(registerOk);
+      if(url.endsWith('fluenvia_ai_claim_voice10_call'))return Response.json(watchdogGood?[{call_id:'rtc_watchdog',seconds_until_due:34,claim_id:id}]:[]);
+      if(url.endsWith('fluenvia_ai_finish_voice10_call'))return Response.json(true);
       if(url.endsWith('/hangup'))return new Response(null,{status:204});
       if(url.endsWith('/realtime/calls'))return new Response(providerCode===201?voiceSDP:'private error',{status:providerCode,
         headers:providerCode===201?{location:'/v1/realtime/calls/rtc_mock'}:{}});
@@ -173,7 +177,8 @@ function voiceFixture({actor=id,secret='mock-realtime-key',region='VN',quota=tru
   });
   const probe=()=>make(new Request(base+'/fluenvia-ai-chat',{headers:{origin:app,authorization:'Bearer user'}}));
   const request=(sdp=voiceSDP)=>make(new Request(base+'/fluenvia-ai-chat?voice=1',{method:'POST',headers:{origin:app,authorization:'Bearer user','content-type':'application/json'},body:JSON.stringify({sdp})}));
-  return {calls,scheduled,probe,request};
+  const watchdog=(token='anon-key',value='a'.repeat(64))=>make(new Request(base+'/fluenvia-ai-chat?voice-watchdog=1',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({ticket:id,nonce:value})}));
+  return {calls,scheduled,probe,request,watchdog};
 }
 test('voice discovery and provider calls are restricted to the approved account',async ()=>{
   const allowed=voiceFixture();
@@ -320,4 +325,43 @@ test('history capability is returned only for verified opt-in from Auth',async()
   assert.deepEqual(await (await a.run()).json(),{enabled:true,accountHistory:true});
   const b=fixture({auth:{...user,user_metadata:{fluenvia_ai_history_pilot:true}}});
   assert.deepEqual(await (await b.run()).json(),{enabled:true});
+});
+
+const tenPilot={actor:'969d13a1-7750-4480-9860-243815ad3839',ros:['sweden-a2'],appMetadata:{fluenvia_ai_voice_pilot:true,fluenvia_ai_voice_10_pilot:true}};
+test('Olga 10m only with both verified flags and one queued watchdog, never exposes ticket',async()=>{
+  const a=voiceFixture(tenPilot);
+  assert.equal((await (await a.probe()).json()).phoneCallUi,true);
+  const res=await a.request();
+  assert.deepEqual(await res.json(),{sdp:voiceSDP,maxSeconds:600});
+  assert.equal(a.scheduled.length,0);
+  assert.equal(JSON.parse(a.calls.find(c=>c.url.endsWith('/realtime/calls')).opts.body.get('session')).max_output_tokens,420);
+  const slot=a.calls.find(c=>c.url.endsWith('/fluenvia_ai_take_voice10_call'));
+  assert.deepEqual(JSON.parse(slot.opts.body),{p_actor:tenPilot.actor});
+  const q=JSON.parse(a.calls.find(c=>c.url.endsWith('/fluenvia_ai_register_voice10_call')).opts.body);
+  assert.equal(q.p_ticket,id);assert.match(q.p_nonce,/^[a-f0-9]{64}$/);
+  assert.equal(q.p_public_anon_jwt,'anon-key');
+  const b=voiceFixture({...tenPilot,appMetadata:{fluenvia_ai_voice_pilot:true},userMetadata:tenPilot.appMetadata});
+  assert.deepEqual(await (await b.request()).json(),{sdp:voiceSDP,maxSeconds:60});
+});
+test('new voice request fails closed without quota or watchdog registration',async()=>{
+  const a=voiceFixture({...tenPilot,voice10Slot:false});
+  assert.equal((await a.request()).status,429);
+  assert.ok(!a.calls.some(c=>c.url.includes('openai.com')));
+  const b=voiceFixture({...tenPilot,registerOk:false});
+  assert.equal((await b.request()).status,503);
+  assert.ok(b.calls.at(-1).url.endsWith('/rtc_mock/hangup'));
+});
+test('worker route claims due task without disclosure and hangs up even when student feature is off',async()=>{
+  const a=voiceFixture({voiceEnabled:'false'});
+  assert.equal((await a.watchdog('regular-user')).status,403);
+  assert.equal((await a.watchdog('anon-key','invalid')).status,400);
+  assert.equal(a.calls.length,0);
+  const r=await a.watchdog();
+  assert.equal(r.status,202);assert.equal(await r.text(),'');
+  assert.equal(a.scheduled[0].ms,34000);
+  await a.scheduled[0].cb();
+  assert.ok(a.calls.at(-2).url.endsWith('/rtc_watchdog/hangup'));
+  assert.deepEqual(JSON.parse(a.calls.at(-1).opts.body),{p_ticket:id,p_nonce:'a'.repeat(64),p_claim_id:id,p_success:true});
+  const b=voiceFixture({watchdogGood:false});
+  assert.equal((await b.watchdog()).status,204);assert.equal(b.scheduled.length,0);
 });
