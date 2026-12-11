@@ -12,6 +12,17 @@
   ];
   const maxHistory = 60;
   const maxEntry = 4000;
+  const historyEndpoint = '/rest/v1/rpc/fluenvia_ai_history';
+  const historyScopeKey = id => 'fluenvia.ai.account-history.v1:' + encodeURIComponent(id);
+  const accountSeen = id => {
+    try { return localStorage.getItem(historyScopeKey(id)) === '1'; } catch { return false; }
+  };
+  const rememberAccountScope = id => {
+    try { localStorage.setItem(historyScopeKey(id), '1'); } catch { /* optional UX hint */ }
+  };
+  const removeLocalHistory = id => {
+    try { localStorage.removeItem(key(id)); return true; } catch { return false; }
+  };
   const key = id => 'fluenvia.ai.history.v1:' + encodeURIComponent(id);
   const auth = () => window.GoStudyPrivateAccess || window.FluenviaStudentChatAuth || window.GoStudyFinanceAuth;
   const identity = (api = auth()) => {
@@ -73,15 +84,40 @@
   let nextProbe = 0;
   const watchedTiles = new WeakSet();
   const chooseTile = () => document.querySelector('.vocab-feature--ai');
-  async function request(current, method, body, onAccepted) {
+  async function request(current, method, body, onAccepted, showAssignment = false) {
     const {api, id} = current;
     const token = await (typeof api.token === 'function' ? api.token() : api.token);
     if (!token || !valid(current)) return null;
     const wantsStream = onAccepted && current.canStream && api.supportsResponseStream === true && typeof ReadableStream === 'function';
-    const url = method === 'GET' && api.supportsResponseStream === true ? endpoint + '?readReceipts=1' : endpoint;
+    const query = new URLSearchParams();
+    if (method === 'GET' && api.supportsResponseStream === true) query.set('readReceipts','1');
+    if (method === 'GET' && showAssignment) query.set('assignmentContext','1');
+    const params = query.toString();
+    const url = params ? endpoint + '?' + params : endpoint;
     return api.request(url, {method, ...(body ? {body: wantsStream ? {...body, stream:true} : body} : {}),
       ...(wantsStream ? {onResponse: response => parseTurn(response, onAccepted)} : {})}, token);
   }
+  async function historyRequest(current, p_action, extra = {}) {
+    const {api} = current;
+    const token = await (typeof api.token === 'function' ? api.token() : api.token);
+    if (!token || !valid(current)) return null;
+    return api.request(historyEndpoint,{method:'POST',body:{p_action,...extra}},token);
+  }
+  const historySnapshot = data => data?.enabled === true &&
+    ['ok','changed','import_closed'].includes(data.status) &&
+    Number.isSafeInteger(data.revision) && data.revision >= 0 &&
+    Number.isInteger(data.epoch) && data.epoch >= 0 && Array.isArray(data.turns) &&
+    data.turns.length <= maxHistory/2 && data.turns.every(turn => turn &&
+      typeof turn.user === 'string' && turn.user.trim() && turn.user.length <= 1600 &&
+      typeof turn.assistant === 'string' && turn.assistant.trim() && turn.assistant.length <= maxEntry*2);
+  const newTurn = (user, assistant) => {
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 15) | 64;
+    bytes[8] = (bytes[8] & 63) | 128;
+    const hex = Array.from(bytes,b => b.toString(16).padStart(2,'0')).join('');
+    const id = hex.replace(/^(........)(....)(....)(....)(............)$/,'$1-$2-$3-$4-$5');
+    return {id,user,assistant};
+  };
   const valid = current => state === current && auth() === current.api && identity(current.api) === current.id;
   const save = (current, messages = current.messages) => {
     if (!valid(current)) return;
@@ -96,6 +132,7 @@
       delete state.tile.dataset.fluenviaAiReady;
     }
     state.disposeVoice?.();
+    state.disposeHistory?.();
     state.dialog?.remove();
     state = null;
     ++generation;
@@ -224,14 +261,16 @@
         <h2 id="fluenviaAiHeading">Чат с ИИ</h2>
         <details class="ai-chat-data"><summary aria-label="О чате и данных" title="О чате и данных"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg></summary>
           <div class="ai-chat-data-panel">
-          <p>История сохраняется только в этом браузере. Для ответа сообщение и недавняя переписка отправляются в OpenAI. Не отправляй пароли и личные данные.</p>
+          <p class="ai-chat-privacy">История сохраняется только в этом браузере. Для ответа сообщение и недавняя переписка отправляются в OpenAI. Не отправляй пароли и личные данные.</p>
           <p>Для проверки доступности чата сервер определяет страну по IP. <a href="https://db-ip.com" rel="noreferrer noopener" target="_blank">Данные IP-геолокации: DB-IP</a>.</p>
+          <button type="button" class="ai-chat-import" hidden>Перенести переписку из этого браузера</button>
           <button type="button" class="ai-chat-clear">Удалить историю на этом устройстве</button>
           </div>
         </details>
         <form method="dialog"><button aria-label="Закрыть" class="ai-chat-close" autofocus>×</button></form>
       </header>
       <div class="ai-chat-scroll">
+        <p class="ai-chat-assignment" aria-live="polite" hidden></p>
         <ol aria-label="Переписка" id="fluenviaAiMessages" aria-live="polite"></ol>
         <p class="ai-chat-typing" role="status" lang="en" hidden>Typing…</p>
         <div class="ai-chat-chips"></div>
@@ -251,7 +290,8 @@
     if (current.canVoice && window.isSecureContext && navigator.mediaDevices?.getUserMedia && typeof RTCPeerConnection==='function') {
       mountVoice(current,box);
     }
-    current.messages = load(current.id);
+    current.historyMode = !current.canHistory ? 'local' : accountSeen(current.id) ? 'account' : 'unknown';
+    current.messages = accountSeen(current.id) ? [] : load(current.id);
     const scroll = box.querySelector('.ai-chat-scroll');
     const list = box.querySelector('#fluenviaAiMessages');
     const form = box.querySelector('#fluenviaAiForm');
@@ -261,15 +301,114 @@
     const chips = box.querySelector('.ai-chat-chips');
     const typing = box.querySelector('.ai-chat-typing');
     const clear = box.querySelector('.ai-chat-clear');
-    let checkingRegion = false;
-    const syncSend = () => { send.disabled = checkingRegion || current.regionDenied || current.running || !input.value.trim(); };
+    const importButton = box.querySelector('.ai-chat-import');
+    const privacy = box.querySelector('.ai-chat-privacy');
+    const assignment = box.querySelector('.ai-chat-assignment');
+    let assignmentOpen = 0;
+    function renderAssignment(data) {
+      let lines = [];
+      const label = (item, kind) => {
+        if (!item) return (kind === 'Домашка' ? 'Домашка не назначена.' : 'Урок не назначен.');
+        const title = typeof item.title === 'string' ? item.title.trim().slice(0,160) : '';
+        if (item.status !== 'available') return title ? kind + ': ' + title + ' (материал недоступен)' : (kind === 'Домашка' ? 'Домашка пока недоступна.' : 'Урок пока недоступен.');
+        return title ? kind + ': ' + title : (kind === 'Домашка' ? 'Домашка пока недоступна.' : 'Урок пока недоступен.');
+      };
+      if (data?.status === 'current') lines = [label(data.lesson,'Урок'),label(data.homework,'Домашка')];
+      else if (data?.status === 'multiple_courses') lines = ['Открыто несколько курсов. Пока чат не может выбрать нужный урок. Можно прислать текст задания.'];
+      else if (data?.status === 'unavailable') lines = ['Не удалось загрузить текущий урок и домашку.'];
+      assignment.replaceChildren(...lines.map(line => {
+        const item = document.createElement('span');
+        item.textContent = line;
+        item.style.display = 'block';
+        return item;
+      }));
+      assignment.hidden = !lines.length;
+    }
+    async function readAssignment(openId) {
+      if (!current.assignmentReady) return;
+      // Expected absence on accounts outside the pilot.
+      try {
+        const result = await request(current,'GET',undefined,undefined,true);
+        if (!valid(current) || !box.open || assignmentOpen !== openId) return;
+        renderAssignment(result?.ok ? result.data?.assignmentContext : null);
+      } catch {
+        if (valid(current) && box.open && assignmentOpen === openId) renderAssignment(null);
+      }
+    }
+    const localPrivacy = privacy.textContent;
+    const accountPrivacy = 'Переписка сохраняется в твоём аккаунте: до 60 последних сообщений, не дольше 90 дней. Для ответа сообщение и недавняя переписка отправляются в OpenAI. Не отправляй пароли и личные данные.';
+    let checkingRegion = false, refreshing = false, mutatingHistory = false, timer;
+    const syncSend = () => {
+      send.disabled = checkingRegion || current.regionDenied || current.running ||
+        mutatingHistory || (refreshing && current.historyMode !== 'local') || !input.value.trim();
+      clear.disabled = current.running || mutatingHistory || refreshing ||
+        (current.historyMode === 'account' && !Number.isInteger(current.historyEpoch));
+      importButton.disabled = clear.disabled;
+    };
+    function reflectHistory() {
+      const account = current.historyMode === 'account';
+      privacy.textContent = account ? accountPrivacy : localPrivacy;
+      clear.textContent = account ? 'Удалить историю на всех устройствах' : 'Удалить историю на этом устройстве';
+      importButton.hidden = !(account && current.historyEpoch === 0 && load(current.id).length);
+      syncSend();
+    }
+    const messagesFrom = turns => turns.flatMap(({user,assistant}) =>
+      [{role:'user',content:user},{role:'assistant',content:assistant}]);
+    function applyHistory(data) {
+      if (!historySnapshot(data) || data.revision < (current.historyRevision ?? -1)) return false;
+      current.historyMode = 'account';
+      current.historyEpoch = data.epoch;
+      current.historyRevision = data.revision;
+      current.messages = messagesFrom(data.turns);
+      rememberAccountScope(current.id);
+      // Once cleared or expired, legacy entries must never reappear.
+      if (data.epoch !== 0) removeLocalHistory(current.id);
+      reflectHistory();
+      return true;
+    }
+    async function refreshHistory({quiet = false} = {}) {
+      if (!current.canHistory || !valid(current) || refreshing || mutatingHistory || current.running || current.regionDenied) return;
+      refreshing = true;
+      syncSend();
+      try {
+        const result = await historyRequest(current,'get');
+        if (!valid(current)) return;
+        if (result?.ok && applyHistory(result.data)) {
+          if (!quiet) current.status.textContent = importButton.hidden ? ''
+            : 'На этом устройстве есть старая переписка. Перенести её можно через «О чате и данных».';
+          render();
+        } else if (current.historyMode !== 'account' && (result?.status === 404 || result?.data?.enabled === false)) {
+          current.historyMode = 'local';
+          reflectHistory();
+        } else if (!quiet) {
+          current.status.textContent = 'Не удалось загрузить историю из аккаунта.';
+        }
+      } catch {
+        if (!quiet && valid(current)) current.status.textContent = 'Не удалось загрузить историю из аккаунта.';
+      } finally {
+        refreshing = false;
+        if (valid(current)) syncSend();
+      }
+    }
+    function refreshVisible() {
+      if (box.open && document.visibilityState !== 'hidden' && current.historyMode !== 'local') {
+        void refreshHistory({quiet:true});
+      }
+    }
+    document.addEventListener('visibilitychange',refreshVisible);
+    window.addEventListener('focus',refreshVisible);
+    current.disposeHistory = () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange',refreshVisible);
+      window.removeEventListener('focus',refreshVisible);
+    };
     input.addEventListener('input', syncSend);
     input.addEventListener('keydown', event => {
       if (event.key !== 'Enter' || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey || event.isComposing || event.keyCode === 229) return;
       event.preventDefault();
       if (!send.disabled && !event.repeat) form.requestSubmit(send);
     });
-    box.addEventListener('close', () => { info.open = false; });
+    box.addEventListener('close', () => { info.open = false; clearInterval(timer); assignmentOpen++; });
     box.addEventListener('click', event => { if (info.open && !info.contains(event.target)) info.open = false; });
     info.addEventListener('keydown', event => {
       if (event.key === 'Escape' && info.open) { event.preventDefault(); event.stopPropagation(); info.open = false; info.querySelector('summary').focus(); }
@@ -313,30 +452,84 @@
       });
       chips.append(chip);
     });
-    clear.addEventListener('click', () => {
-      if (!valid(current) || current.running) return;
-      try { localStorage.removeItem(key(current.id)); }
-      catch { current.status.textContent = 'Не удалось удалить историю из браузера.'; return; }
-      current.messages = [];
-      current.status.textContent = 'История удалена.';
-      render();
+    clear.addEventListener('click', async () => {
+      if (!valid(current) || clear.disabled) return;
+      if (current.historyMode !== 'account') {
+        if (!removeLocalHistory(current.id)) {
+          current.status.textContent = 'Не удалось удалить историю из браузера.';
+          return;
+        }
+        current.messages = [];
+        current.status.textContent = 'История удалена.';
+        render();
+        return;
+      }
+      if (!window.confirm('Удалить переписку из аккаунта на всех устройствах? Отменить это нельзя.')) return;
+      mutatingHistory = true;
+      syncSend();
+      try {
+        const result = await historyRequest(current,'clear',{p_epoch:current.historyEpoch});
+        if (!valid(current)) return;
+        if (!result?.ok || !applyHistory(result.data)) throw Error('clear failed');
+        current.status.textContent = result.data.status === 'ok' ? 'История в аккаунте удалена.'
+          : 'История уже изменилась. Если нужно, подтверди удаление ещё раз.';
+      } catch {
+        if (valid(current)) current.status.textContent = 'Не удалось подтвердить удаление истории. Попробуй ещё раз.';
+      } finally {
+        mutatingHistory = false;
+        if (valid(current)) render();
+      }
+    });
+    importButton.addEventListener('click',async () => {
+      if (!valid(current) || importButton.hidden || importButton.disabled) return;
+      const local = load(current.id);
+      if (!local.length || !window.confirm('Сохранить переписку из этого браузера в аккаунте, чтобы она открывалась на других устройствах?')) return;
+      mutatingHistory = true;
+      syncSend();
+      try {
+        const turns = [];
+        for (let i=0;i<local.length;i+=2) turns.push(newTurn(local[i].content.slice(0,800), local[i+1].content));
+        const result = await historyRequest(current,'import',{p_epoch:current.historyEpoch,p_turns:turns});
+        if (!valid(current)) return;
+        if (!result?.ok || !applyHistory(result.data)) throw Error('import failed');
+        if (result.data.status === 'ok') {
+          removeLocalHistory(current.id);
+          current.status.textContent = 'Переписка перенесена.';
+        } else {
+          current.status.textContent = 'Старая переписка не перенесена: история уже была очищена.';
+        }
+        reflectHistory();
+      } catch {
+        if (valid(current)) current.status.textContent = 'Не удалось подтвердить перенос. Попробуй ещё раз.';
+      } finally {
+        mutatingHistory = false;
+        if (valid(current)) render();
+      }
     });
     const labelFor = error => error === 'daily_limit' ? 'На сегодня лимит сообщений исчерпан.'
       : error === 'region_unavailable' ? 'Чат недоступен в твоём регионе.'
       : 'Не удалось получить ответ. Попробуй ещё раз.';
     current.open = async () => {
       if (!valid(current) || box.open) return;
+      const openId = ++assignmentOpen;
+      renderAssignment(null);
       box.showModal();
+      reflectHistory();
       render();
-      if (!current.regionDenied) return;
+      clearInterval(timer);
+      timer = window.setInterval(refreshVisible, 20000);
+      if (!current.regionDenied) { await Promise.all([readAssignment(openId),refreshHistory()]); return; }
       checkingRegion = true;
       syncSend();
       current.status.textContent = 'Проверяем доступ…';
       try {
-        const result = await request(current, 'GET');
-        if (!valid(current)) return;
+        const result = await request(current,'GET',undefined,undefined,true);
+        if (!valid(current) || !box.open || assignmentOpen !== openId) return;
         current.regionDenied = !(result?.ok && result?.data?.enabled === true);
         current.canStream = result?.data?.readReceipts === true;
+        current.canHistory = result?.data?.accountHistory === true;
+        current.assignmentReady = result?.data?.assignmentContextReady === true;
+        renderAssignment(result?.data?.assignmentContext);
         current.status.textContent = result?.ok && result?.data?.enabled === true ? '' : labelFor(result?.data?.error);
       } catch {
         if (valid(current)) current.status.textContent = labelFor();
@@ -344,12 +537,14 @@
         checkingRegion = false;
         if (valid(current)) syncSend();
       }
+      if (!current.regionDenied) await refreshHistory();
     };
     form.addEventListener('submit', async ev => {
       ev.preventDefault();
       const content = input.value.trim().slice(0, 800);
       if (!content || current.running || send.disabled || !valid(current)) return;
       const startedAt = performance.now();
+      const historyEpoch = current.historyEpoch;
       const user = {role: 'user', content};
       const messages = [...current.messages.slice(-6).map(m => ({role: m.role, content: m.content.slice(0, 800)})), {role:user.role, content:user.content}];
       const mode = current.mode || 'practice';
@@ -384,9 +579,31 @@
           return;
         }
         accepted = true;
-        current.messages = [...current.messages, user, {role:'assistant', content:result.data.reply.slice(0,maxEntry)}].slice(-maxHistory);
+        const reply = result.data.reply.slice(0,maxEntry);
+        current.messages = [...current.messages, user, {role:'assistant', content:reply}].slice(-maxHistory);
         current.status.textContent = '';
-        save(current);
+        if (current.historyMode === 'account') {
+          current.pending = null;
+          current.typing = false;
+          render();
+          try {
+            // Retry only the database append with the same ID, never the model request.
+            const turn = newTurn(content,reply);
+            const write = () => historyRequest(current,'append',{p_epoch:historyEpoch,p_turns:[turn]});
+            let persisted;
+            try { persisted = await write(); } catch { if (valid(current)) persisted = await write(); }
+            if (!valid(current)) return;
+            if (!persisted?.ok || !applyHistory(persisted.data)) throw Error('append failed');
+            if (persisted.data.status !== 'ok') current.status.textContent = 'История была изменена на другом устройстве. Этот ответ не сохранён.';
+          } catch {
+            if (valid(current)) current.status.textContent = 'Этот ответ не удалось сохранить в аккаунте.';
+          }
+        } else if (current.historyMode === 'local') {
+          save(current);
+        } else {
+          // Do not overwrite a possibly importable legacy copy while account state is unknown.
+          current.status.textContent = 'Не удалось подтвердить сохранение переписки.';
+        }
       } catch {
         if (valid(current)) current.status.textContent = labelFor();
       } finally {
@@ -458,6 +675,8 @@
       if (!valid(current) || captured !== generation) return;
       const enabled = probe?.ok && probe.data?.enabled === true;
       current.canStream = probe?.data?.readReceipts === true;
+      current.canHistory = probe?.data?.accountHistory === true;
+      current.assignmentReady = probe?.data?.assignmentContextReady === true;
       current.canVoice = probe?.data?.voice === true;
       current.regionDenied = probe?.data?.error === 'region_unavailable';
       if (!enabled && !current.regionDenied) {

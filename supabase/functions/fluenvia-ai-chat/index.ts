@@ -1,4 +1,5 @@
 import {makeHandler} from './handler.mjs';
+import {readAssignmentContext,assignmentContextMessage} from './assignment-context.mjs';
 import {makeLocalIpEligibility} from './region-ip.mjs';
 import {loadRanges,versionExpiresAt} from './region-data.mjs';
 const trustedEdge = Deno.env.get('FLUENVIA_AI_TRUST_EDGE_COUNTRY') !== 'false';
@@ -11,6 +12,15 @@ Deno.serve(makeHandler({
   get:(key:string)=>Deno.env.get(key),
   closeAfter: typeof EdgeRuntime === 'undefined' ? null : (hangup:()=>Promise<void>,ms:number) => {
     EdgeRuntime.waitUntil(new Promise<void>(resolve=>setTimeout(resolve,ms)).then(hangup).catch(()=>{}));
+  },
+  loadLearnerContext: async (args: Parameters<typeof readAssignmentContext>[0] & {summaryOnly?:boolean,lastUserText?:string}) => {
+    const context=await readAssignmentContext(args);
+    if(!args.summaryOnly) return assignmentContextMessage(context,args.lastUserText);
+    if(context.status!=='current') return {status:context.status};
+    const summarize=(value?:{title:string,hasMaterial:boolean}|null)=>value?{
+      title:value.title,status:value.hasMaterial?'available':'unavailable',
+    }:null;
+    return {status:'current',lesson:summarize(context.lesson),homework:summarize(context.homework)};
   },
   pilotDigest:Deno.env.get('FLUENVIA_AI_PILOT_DIGEST') || '',
   studentRollout:Deno.env.get('FLUENVIA_AI_STUDENT_ROLLOUT') !== 'false',
