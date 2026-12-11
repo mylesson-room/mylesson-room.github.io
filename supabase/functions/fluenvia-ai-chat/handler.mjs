@@ -1,3 +1,5 @@
+import {makeVoiceAdaptation} from './voice-adaptation.mjs';
+
 // Keep this allowlist aligned with activeCabinetCourses in assets/gostudy-sync.js.
 const APP = 'https://fluenvia.ru';
 const limit = 8192;
@@ -8,6 +10,7 @@ export const studentCourses = Object.freeze([
   'tiktok-a2','feed-b2','first-sales','pharma-c1'
 ]);
 const activeCourseSet = new Set(studentCourses);
+const spokenVoices = new Set(['marin','cedar','coral','sage','verse']);
 // https://help.openai.com/en/articles/7947663-chatgpt-and-openai-api-supported-countries-and-territories
 // Do not include UA without reliable subnational geolocation (the list has exclusions).
 const supportedCountrySet = new Set((
@@ -52,7 +55,7 @@ async function accountDigest(value) {
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value.toLowerCase()));
   return Array.from(new Uint8Array(digest), byte=>byte.toString(16).padStart(2,'0')).join('');
 }
-export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry=()=>null,edgeIpAllowed=()=>false,fetcher=fetch,closeAfter=null,loadLearnerContext=null}) {
+export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry=()=>null,edgeIpAllowed=()=>false,fetcher=fetch,closeAfter=null,loadLearnerContext=null,loadVoiceLesson=null}) {
   return async req => {
     const origin = req.headers.get('origin');
     const cors = origin === APP ? {
@@ -156,6 +159,25 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
       const eligibleRegion = country === null ? await edgeIpAllowed(req) : supportedCountrySet.has(country);
       if (!eligibleRegion) return json({error:'region_unavailable'},403);
       const voiceAllowed=voiceConfigured && (actorDigest===voiceActor || additionalVoicePilot);
+      const voicePreferences=voiceAllowed && get('FLUENVIA_AI_VOICE_PREFERENCES')!=='false';
+      const getPreference=async choice=>{
+        const res=await fetcher(base+'/rest/v1/rpc/fluenvia_ai_voice_preference',{
+          method:'POST',headers:{apikey:service,authorization:'Bearer '+service,'content-type':'application/json'},
+          body:JSON.stringify({p_actor:who.id,p_voice:choice}),signal:AbortSignal.timeout(1400)
+        });
+        const value=res.ok?await res.json():null;
+        if(!spokenVoices.has(value))throw Error('preference unavailable');
+        return value;
+      };
+      if(url.searchParams.get('voice-preference')==='1') {
+        if(!voicePreferences)return json({error:'forbidden'},403);
+        if(req.method!=='POST')return json({error:'method'},405);
+        if(!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||''))return json({error:'invalid'},400);
+        let data;
+        try{data=await readBody(req,192);}catch{return json({error:'invalid'},400);}
+        if(!data||Object.keys(data).length!==1||!spokenVoices.has(data.voice))return json({error:'invalid'},400);
+        try{return json({selectedVoice:await getPreference(data.voice)});}catch{return json({error:'unavailable'},503);}
+      }
       if (voice) {
         if (!voiceAllowed) return json({error:'forbidden'},403);
         if (req.method!=='POST') return json({error:'method'},405);
@@ -181,12 +203,24 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
         if (!quota.ok) return json({error:'unavailable'},503);
         if (await quota.json()!==true) return json({error:'daily_limit'},429);
         }
+        let selectedVoice='marin';
+        if(voicePreferences)try{selectedVoice=await getPreference(null);}catch{/* keep existing call defaults */}
+        let assignedLesson=null;
+        if (loadVoiceLesson && authorizedCourses.length) {
+          const voiceLessonSignal=AbortSignal.any([req.signal,AbortSignal.timeout(1600)]);
+          try {
+            assignedLesson=await loadVoiceLesson({
+              base,anon,bearer,studentId:who.id,courses:authorizedCourses,fetcher,signal:voiceLessonSignal
+            });
+          } catch { /* Context outages must not disable existing voice. */ }
+        }
+        const voiceAdaptation=makeVoiceAdaptation(who.app_metadata?.fluenvia_cefr_level,assignedLesson);
         const payload=new FormData();
         payload.set('sdp',offer);
         payload.set('session',JSON.stringify({
           type:'realtime',model:get('FLUENVIA_AI_VOICE_MODEL')||'gpt-realtime-2.1-mini',
-          instructions:tutor+' Speak in short turns and leave time for the learner to reply. Do not ask for private information.',
-          max_output_tokens:extended?420:220,audio:{output:{voice:'marin'}}
+          instructions:voiceAdaptation.instructions,
+          max_output_tokens:extended?420:220,audio:{output:{voice:selectedVoice,...(voiceAdaptation.speed===undefined?{}:{speed:voiceAdaptation.speed})}}
         }));
         const callHeaders={authorization:'Bearer '+voiceKey,'OpenAI-Safety-Identifier':actorDigest};
         const calls='https://api.openai.com/v1/realtime/calls';
@@ -227,7 +261,9 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
               signal:AbortSignal.any([req.signal,AbortSignal.timeout(2600)])});
           } catch { assignmentContext={status:'unavailable'}; }
         }
-        return json({enabled:true,...(url.searchParams.get('readReceipts')==='1'?{readReceipts:true}:{}),
+        let selectedVoice;
+        if(voicePreferences)try{selectedVoice=await getPreference(null);}catch{/* do not expose broken controls */}
+        return json({enabled:true,...(selectedVoice?{voicePreferences:true,selectedVoice}:{}),...(url.searchParams.get('readReceipts')==='1'?{readReceipts:true}:{}),
           ...(voiceAllowed?{voice:true}:{}),...(voiceAllowed && additionalVoicePilot && who.app_metadata?.fluenvia_ai_voice_10_pilot===true?{phoneCallUi:true}:{}),...(canLoadContext?{assignmentContextReady:true}:{}),
           ...(studentRollout && authorizedCourses.includes('sweden-a2') && who.app_metadata?.fluenvia_ai_history_pilot===true?{accountHistory:true}:{}),
           ...(assignmentContext?{assignmentContext}:{})});

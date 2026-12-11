@@ -118,9 +118,12 @@ function projectMaterial(payload, title) {
     }
   }
   const sectionTitle=bounded(title,140)||bounded(payload?.title,140)||'';
-  return {title:sectionTitle,sections:sectionList.map(projectStep),hasMaterial:sectionList.length>0};
+  const level=bounded(payload?.level,72)||null;
+  const words=Array.isArray(payload?.lessonWords) ? payload.lessonWords.slice(0,12)
+    .map(word=>bounded(word?.en,42)).filter(Boolean) : [];
+  return {title:sectionTitle,sections:sectionList.map(projectStep),hasMaterial:sectionList.length>0,level,words};
 }
-export async function readAssignmentContext({base,anon,bearer,studentId,courses,fetcher=fetch,loadStatic=loadPublicAssignmentDocument,signal}={}) {
+export async function readAssignmentContext({base,anon,bearer,studentId,courses,fetcher=fetch,loadStatic=loadPublicAssignmentDocument,signal,lessonOnly=false}={}) {
   if(!UUID.test(studentId||'')||!base||!anon||!bearer||!Array.isArray(courses)) return {status:'unavailable'};
   if(courses.includes('teacher')||courses.includes('teacher-assigned')) return {status:'unavailable'};
   const normalized=[...new Set(courses.filter(courseName))];
@@ -191,7 +194,7 @@ export async function readAssignmentContext({base,anon,bearer,studentId,courses,
     } catch { return unavailable(); }
   };
   const [lesson,homework]=await Promise.all([material(assignment.lesson,assignment.lessonTitle),
-    material(assignment.homework,assignment.homeworkTitle)]);
+    lessonOnly?null:material(assignment.homework,assignment.homeworkTitle)]);
   return {status:'current',lesson,homework};
 }
 function requestScope(lastUserText) {

@@ -11,7 +11,8 @@ const server=http.createServer((req,res)=>{
     const uri=new URL(req.url,'http://localhost').pathname;
     const file=path.resolve(root,'.'+uri);
     if(!file.startsWith(root+path.sep))return res.writeHead(403).end();
-    res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'}).end(readFileSync(file));
+    const body=readFileSync(file);
+    res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'}).end(body);
   }catch{res.writeHead(404).end();}
 });
 const student='01000000-0000-4000-8000-000000000001',teacher='01000000-0000-4000-8000-000000000002';

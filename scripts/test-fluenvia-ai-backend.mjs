@@ -368,6 +368,50 @@ test('worker route claims due task without disclosure and hangs up even when stu
   assert.equal((await b.watchdog()).status,204);assert.equal(b.scheduled.length,0);
 });
 
+test('voice preference discovery saves a preset to authenticated account, without using OpenAI',async()=>{
+  const calls=[];
+  let chosen='marin', allowed=true, setting=true;
+  const offer='v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n';
+  const cfg={...env,FLUENVIA_AI_VOICE_ENABLED:'true',FLUENVIA_AI_VOICE_ACTOR_SHA256:pilotDigest,OPENAI_REALTIME_API_KEY:'fake-voice-test'};
+  const handler=makeHandler({get:key=>key==='FLUENVIA_AI_VOICE_PREFERENCES'?(setting?'true':'false'):cfg[key],
+    studentRollout:true,edgeCountry:()=> 'VN',closeAfter:()=>{},fetcher:async(url,opts)=>{
+      if(url.endsWith('/auth/v1/user'))return Response.json(allowed?user:{...user,id:'57d330d5-2502-4d47-8ab6-b77465e73468'});
+      if(url.endsWith('/gostudy_my_destinations'))return Response.json([{course:'sweden-a2'}]);
+      if(url.endsWith('/fluenvia_ai_voice_preference')){
+        assert.equal(opts.headers.authorization,'Bearer service-key');
+        const args=JSON.parse(opts.body); assert.equal(args.p_actor,id);
+        if(args.p_voice!==null) chosen=args.p_voice;
+        return Response.json(chosen);
+      }
+      if(url.endsWith('/fluenvia_ai_take_voice_call'))return Response.json(true);
+      if(url==='https://api.openai.com/v1/realtime/calls'){
+        calls.push(JSON.parse(opts.body.get('session')));
+        return new Response(offer,{headers:{location:'/realtime/calls/rtc_test'}});
+      }
+      assert.fail(url);
+    }});
+  const ask=(query='',body)=>handler(new Request(base+query,{method:body?'POST':'GET',
+    headers:{origin:app,authorization:'Bearer signed-user','content-type':'application/json'},
+    ...(body?{body:JSON.stringify(body)}:{})}));
+  assert.deepEqual(await (await ask()).json(),{enabled:true,voice:true,voicePreferences:true,selectedVoice:'marin'});
+  for (const body of [{voice:'invalid'},{voice:'cedar',actor:'other'},{voice:['cedar']}]) {
+    assert.equal((await ask('?voice-preference=1',body)).status,400);
+  }
+  assert.equal((await ask('?voice-preference=1')).status,405);
+  assert.deepEqual(await (await ask('?voice-preference=1',{voice:'cedar'})).json(),{selectedVoice:'cedar'});
+  assert.equal((await(await ask()).json()).selectedVoice,'cedar');
+  assert.equal(calls.length,0);
+  allowed=false;
+  assert.equal((await ask('?voice-preference=1',{voice:'sage'})).status,403);
+  assert.equal((await(await ask()).json()).voicePreferences,undefined);
+  allowed=true;
+  assert.equal((await ask('?voice=1',{sdp:offer,voice:'verse'})).status,200);
+  assert.equal(calls[0].audio.output.voice,'cedar');
+  setting=false;
+  assert.equal((await ask('?voice=1',{sdp:offer})).status,200);
+  assert.equal(calls[1].audio.output.voice,'marin');
+});
+
 test('opaque browser keys still work for legacy voice but never pay for an unconfigured 10m call',async()=>{
   const old=voiceFixture({ros:['sweden-a2'],appMetadata:{fluenvia_ai_voice_pilot:true},callbackKey:null});
   assert.equal((await old.request()).status,200);
