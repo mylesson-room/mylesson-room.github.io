@@ -125,6 +125,7 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
         });
         if (!quota.ok) return json({error:'unavailable'},503);
         if (await quota.json()!==true) return json({error:'daily_limit'},429);
+        const maxSeconds=additionalVoicePilot?120:60;
         const payload=new FormData();
         payload.set('sdp',offer);
         payload.set('session',JSON.stringify({
@@ -140,10 +141,10 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
         if (!callId) return json({error:'voice_unavailable'},502);
         closeAfter(async()=>{
           await fetcher(calls+'/'+callId+'/hangup',{method:'POST',headers:callHeaders,signal:AbortSignal.timeout(5000)});
-        },75000);
+        },additionalVoicePilot?130000:75000);
         const sdp=await provider.text();
         if (!validAudioSdp(sdp)) return json({error:'voice_unavailable'},502);
-        return json({sdp,maxSeconds:60});
+        return json({sdp,maxSeconds});
       }
       const contextRollout=get('FLUENVIA_AI_ASSIGNMENT_CONTEXT_ROLLOUT')||'pilot';
       const canLoadContext=loadLearnerContext && studentRollout && (contextRollout==='all' ||
@@ -159,7 +160,9 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
           } catch { assignmentContext={status:'unavailable'}; }
         }
         return json({enabled:true,...(url.searchParams.get('readReceipts')==='1'?{readReceipts:true}:{}),
-          ...(voiceAllowed?{voice:true}:{}),...(assignmentContext?{assignmentContext}:{})});
+          ...(voiceAllowed?{voice:true}:{}),...(canLoadContext?{assignmentContextReady:true}:{}),
+          ...(studentRollout && authorizedCourses.includes('sweden-a2') && who.app_metadata?.fluenvia_ai_history_pilot===true?{accountHistory:true}:{}),
+          ...(assignmentContext?{assignmentContext}:{})});
       }
       if (!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||'')) return json({error:'invalid'},400);
       let messages, mode, stream;

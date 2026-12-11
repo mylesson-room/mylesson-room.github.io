@@ -240,7 +240,7 @@
         if (!owns()) return;
         if (reply?.status===429) {stop('Лимит голосовых проб исчерпан или недавний звонок ещё завершается. Текстовый чат доступен.');return;}
         if (!reply?.ok || typeof reply.data?.sdp!=='string') throw Error('voice unavailable');
-        const seconds=Math.max(1,Math.min(60,Number(reply.data.maxSeconds)||60));
+        const seconds=Math.max(1,Math.min(120,Number(reply.data.maxSeconds)||60));
         call.deadline=Date.now()+seconds*1000;
         await peer.setRemoteDescription({type:'answer',sdp:reply.data.sdp});
         if (!owns()) return;
@@ -290,8 +290,8 @@
     if (current.canVoice && window.isSecureContext && navigator.mediaDevices?.getUserMedia && typeof RTCPeerConnection==='function') {
       mountVoice(current,box);
     }
-    current.historyMode = accountSeen(current.id) ? 'account' : 'unknown';
-    current.messages = current.historyMode === 'account' ? [] : load(current.id);
+    current.historyMode = !current.canHistory ? 'local' : accountSeen(current.id) ? 'account' : 'unknown';
+    current.messages = accountSeen(current.id) ? [] : load(current.id);
     const scroll = box.querySelector('.ai-chat-scroll');
     const list = box.querySelector('#fluenviaAiMessages');
     const form = box.querySelector('#fluenviaAiForm');
@@ -325,6 +325,7 @@
       assignment.hidden = !lines.length;
     }
     async function readAssignment(openId) {
+      if (!current.assignmentReady) return;
       // Expected absence on accounts outside the pilot.
       try {
         const result = await request(current,'GET',undefined,undefined,true);
@@ -366,7 +367,7 @@
       return true;
     }
     async function refreshHistory({quiet = false} = {}) {
-      if (!valid(current) || refreshing || mutatingHistory || current.running || current.regionDenied) return;
+      if (!current.canHistory || !valid(current) || refreshing || mutatingHistory || current.running || current.regionDenied) return;
       refreshing = true;
       syncSend();
       try {
@@ -526,6 +527,8 @@
         if (!valid(current) || !box.open || assignmentOpen !== openId) return;
         current.regionDenied = !(result?.ok && result?.data?.enabled === true);
         current.canStream = result?.data?.readReceipts === true;
+        current.canHistory = result?.data?.accountHistory === true;
+        current.assignmentReady = result?.data?.assignmentContextReady === true;
         renderAssignment(result?.data?.assignmentContext);
         current.status.textContent = result?.ok && result?.data?.enabled === true ? '' : labelFor(result?.data?.error);
       } catch {
@@ -672,6 +675,8 @@
       if (!valid(current) || captured !== generation) return;
       const enabled = probe?.ok && probe.data?.enabled === true;
       current.canStream = probe?.data?.readReceipts === true;
+      current.canHistory = probe?.data?.accountHistory === true;
+      current.assignmentReady = probe?.data?.assignmentContextReady === true;
       current.canVoice = probe?.data?.voice === true;
       current.regionDenied = probe?.data?.error === 'region_unavailable';
       if (!enabled && !current.regionDenied) {

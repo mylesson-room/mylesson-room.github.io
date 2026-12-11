@@ -194,7 +194,10 @@ test('the additional Sweden pilot requires an admin opt-in, a verified roster an
   const allowedConfig={actor,appMetadata,ros:['sweden-a2']};
   const allowed=voiceFixture(allowedConfig);
   assert.equal((await (await allowed.probe()).json()).voice,true);
-  assert.equal((await allowed.request()).status,200);
+  const extended=await allowed.request();
+  assert.equal(extended.status,200);
+  assert.deepEqual(await extended.json(),{sdp:voiceSDP,maxSeconds:120});
+  assert.equal(allowed.scheduled[0].ms,130000);
   const quota=allowed.calls.find(call=>call.url.endsWith('/fluenvia_ai_take_voice_call'));
   assert.deepEqual(JSON.parse(quota.opts.body),{p_actor:actor});
   const notAllowed=[
@@ -306,8 +309,15 @@ test('visible assignment metadata is opt-in by trusted pilot and uses no quota o
     return output;
   };
   const eligible=fixture({auth:{...user,app_metadata:{fluenvia_ai_context_pilot:true}},contextLoader});
-  assert.deepEqual(await (await eligible.run(null,{},'?assignmentContext=1')).json(),{enabled:true,assignmentContext:output});
+  assert.deepEqual(await (await eligible.run(null,{},'?assignmentContext=1')).json(),{enabled:true,assignmentContextReady:true,assignmentContext:output});
   assert.equal(eligible.calls.length,2);
   const other=fixture({contextLoader:()=>assert.fail('non-pilot requested context')});
   assert.deepEqual(await (await other.run(null,{},'?assignmentContext=1')).json(),{enabled:true});
+});
+
+test('history capability is returned only for verified opt-in from Auth',async()=>{
+  const a=fixture({auth:{...user,app_metadata:{fluenvia_ai_history_pilot:true}}});
+  assert.deepEqual(await (await a.run()).json(),{enabled:true,accountHistory:true});
+  const b=fixture({auth:{...user,user_metadata:{fluenvia_ai_history_pilot:true}}});
+  assert.deepEqual(await (await b.run()).json(),{enabled:true});
 });
