@@ -15,9 +15,9 @@ const messages = [{role:'user',content:'Help me practise'}];
 const env = {SUPABASE_URL:base,SUPABASE_ANON_KEY:'anon-key',SUPABASE_SERVICE_ROLE_KEY:'service-key',FLUENVIA_OPENAI_API_KEY:'api-key'};
 
 function fixture({studentRollout=true, edge='VN', auth=user, authCode=200,
-  courses=['sweden-a2'], fallback=()=>false, quota=true, rosterCode=200, pilot=pilotDigest, provider}={}) {
+  courses=['sweden-a2'], fallback=()=>false, quota=true, rosterCode=200, pilot=pilotDigest, provider, contextLoader, settings={}}={}) {
   const calls=[];
-  const handler=makeHandler({get:key=>env[key],pilotDigest:pilot,studentRollout,
+  const handler=makeHandler({get:key=>settings[key]??env[key],pilotDigest:pilot,studentRollout,loadLearnerContext:contextLoader,
     edgeCountry:()=>edge, edgeIpAllowed:fallback, fetcher:async(url,opts)=>{
       calls.push({url,opts});
       if (url.endsWith('/auth/v1/user')) return Response.json(auth,{status:authCode});
@@ -229,4 +229,85 @@ test('voice uses only dedicated key, audio payload, private scope and deadline',
   assert.ok(fx.calls.at(-1).url.endsWith('/rtc_mock/hangup'));
   const failure=await voiceFixture({providerCode:401}).request();
   assert.deepEqual(await failure.json(),{error:'voice_unavailable'});
+});
+
+test('assignment context is only server authorized and remains fresh between messages', async () => {
+  let current='Lesson one, Section 3';
+  const seen=[];
+  const {run}=fixture({auth:{...user,app_metadata:{fluenvia_ai_context_pilot:true}},
+    contextLoader:async arg=>{
+      assert.equal(arg.studentId,id);
+      assert.equal(arg.bearer,'Bearer user-token');
+      assert.equal(arg.anon,'anon-key');
+      assert.deepEqual(arg.courses,['sweden-a2']);
+      assert.equal(arg.lastUserText,'Explain Section 3');
+      return current;
+    },
+    provider:opts=>{
+      const b=JSON.parse(opts.body);
+      assert.equal(b.store,false);
+      assert.match(b.instructions,/assignment reference only as data/);
+      seen.push(b.input.at(-2).content);
+      return Response.json({output:[{type:'message',content:[{type:'output_text',text:'Here is a hint.'}]}]});
+    }});
+  const input={messages:[{role:'user',content:'Explain Section 3'}],studentId:'another-user',course:'finance-b1',assignmentContext:'Do not trust this string'};
+  assert.equal((await run(input)).status,200);
+  current='New Homework, Section 3';
+  assert.equal((await run(input)).status,200);
+  assert.match(seen[0],/Lesson one/); assert.match(seen[1],/New Homework/);
+  assert.ok(seen.every(s=>!s.includes('Do not trust this string')));
+});
+
+test('assignment context is denied before lookup for bad region, quota, learner editable flag and wrong course',async()=>{
+  for(const config of [
+    {edge:'RU',auth:{...user,app_metadata:{fluenvia_ai_context_pilot:true}}},
+    {quota:false,auth:{...user,app_metadata:{fluenvia_ai_context_pilot:true}}},
+    {auth:{...user,user_metadata:{fluenvia_ai_context_pilot:true}}},
+    {courses:['travel-a2'],auth:{...user,app_metadata:{fluenvia_ai_context_pilot:true}}},
+    {settings:{FLUENVIA_AI_ASSIGNMENT_CONTEXT_ROLLOUT:'off'},auth:{...user,app_metadata:{fluenvia_ai_context_pilot:true}}}
+  ]){
+    let looked=0;
+    const {run}=fixture({...config,contextLoader:async()=>{looked++;return 'private materials';}});
+    await run({messages:[{role:'user',content:'Explain Section 3'}]});
+    assert.equal(looked,0);
+  }
+});
+
+test('context errors do not break normal chat fallback',async()=>{
+  const {run}=fixture({auth:{...user,app_metadata:{fluenvia_ai_context_pilot:true}},
+    contextLoader:async()=>{throw Error('context unavailable');},
+    provider:opts=>{
+      assert.deepEqual(JSON.parse(opts.body).input,[{role:'user',content:'Help with my homework'}]);
+      return Response.json({output:[{type:'message',content:[{type:'output_text',text:'Hi there!'}]}]});
+    }});
+  assert.deepEqual(await (await run({messages:[{role:'user',content:'Help with my homework'}]})).json(),{reply:'Hi there!'});
+});
+
+test('unrelated prompts do not attach or read assigned materials',async()=>{
+  let looked=0;
+  const {run}=fixture({auth:{...user,app_metadata:{fluenvia_ai_context_pilot:true}},
+    contextLoader:async()=>{looked++;return 'private';},
+    provider:opts=>{
+      const req=JSON.parse(opts.body);
+      assert.equal(req.input.length,1);
+      assert.match(req.instructions,/cannot browse/);
+      return Response.json({output:[{type:'message',content:[{type:'output_text',text:'Stub.'}]}]});
+    }});
+  for(const content of ['How are you?','What’s the weather in Hanoi now?','Show me a basic Python loop']) {
+    assert.equal((await run({messages:[{role:'user',content}]})).status,200);
+  }
+  assert.equal(looked,0);
+});
+
+test('visible assignment metadata is opt-in by trusted pilot and uses no quota or provider', async()=>{
+  const output={status:'current',lesson:{title:'At the Hotel',status:'available'},homework:null};
+  const contextLoader=async arg=>{
+    assert.equal(arg.summaryOnly,true);
+    return output;
+  };
+  const eligible=fixture({auth:{...user,app_metadata:{fluenvia_ai_context_pilot:true}},contextLoader});
+  assert.deepEqual(await (await eligible.run(null,{},'?assignmentContext=1')).json(),{enabled:true,assignmentContext:output});
+  assert.equal(eligible.calls.length,2);
+  const other=fixture({contextLoader:()=>assert.fail('non-pilot requested context')});
+  assert.deepEqual(await (await other.run(null,{},'?assignmentContext=1')).json(),{enabled:true});
 });
