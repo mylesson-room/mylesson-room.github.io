@@ -9,7 +9,7 @@ const root=path.join(__dirname,'..'), fallback=process.env.SWEDEN_FIX_FIXTURE ||
 const student='11111111-1111-4111-8111-111111111111';
 const mime={html:'text/html',css:'text/css',js:'text/javascript',svg:'image/svg+xml',webp:'image/webp'};
 const server=createServer(async(req,res)=>{
- const file=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname).slice(1);
+ const file=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname).slice(1).replace(/\/$/,'/index.html');
  if(file.includes('..'))return res.writeHead(403).end();
  try{
   const data=await readFile(path.join(root,file)).catch(()=>readFile(path.join(fallback,file)));
@@ -18,13 +18,33 @@ const server=createServer(async(req,res)=>{
 });
 const cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS'};
 const rpc='/rest/v1/rpc/gostudy_assignment_overrides';
-async function open(browser,base,mobile=false){
+async function open(browser,base,mobile=false,speech=null){
  const ctx=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:900},isMobile:mobile,hasTouch:mobile});
- await ctx.addInitScript(id=>{
+ await ctx.addInitScript(({id,speech})=>{
   const session=JSON.stringify({user:{id,email:'preview@example.invalid'},access_token:'synthetic-only',refresh_token:'preview',expires_at:Date.now()+3600000});
   sessionStorage.setItem('gostudy-cloud-session-v1',session);
   localStorage.setItem('gostudy-student-session-v1',session);
- },student);
+  if (speech!==null) {
+   window.__speechStarts=0;
+   window.SpeechRecognition=undefined;
+   window.webkitSpeechRecognition=class {start(){throw new Error('Remote recognition must not be used')}};
+   if (speech) window.SpeechRecognition=class {
+    static async available(options) {
+     if (!options.processLocally || options.langs[0]!=='en-US') throw new Error('Local English recognition required');
+     return 'available';
+    }
+    get processLocally(){return this.local;}
+    set processLocally(value){this.local=value;}
+    start(){
+     if (this.processLocally!==true) throw new Error('Speech is not local');
+     window.__speechStarts++;
+     window.__recognition=this;
+    }
+    stop(){}
+    abort(){}
+   };
+  }
+ },{id:student,speech});
  const pending=[],errors=[],paths=[];
  let releaseAdapter;
  const adapterDelay=new Promise(r=>releaseAdapter=r);
@@ -41,12 +61,13 @@ async function open(browser,base,mobile=false){
   }
   let answer=[];
   if(url.pathname==='/auth/v1/user')answer={id:student};
+  if(url.pathname.endsWith('/gostudy_sweden_words'))answer=[{en:'sofa',ru:'диван'}];
   if(url.pathname.endsWith('gostudy_my_destinations'))answer=[{course:'sweden-a2'}];
   return route.fulfill({status:200,headers:cors,json:answer});
  });
  const page=await ctx.newPage();
  page.on('pageerror',e=>errors.push(e.message));
- await page.goto(base+'/student-sweden.html',{waitUntil:'commit'});
+ await page.goto(base+(speech===null?'/student-sweden.html':'/cabinet/'),{waitUntil:'commit'});
  // The stylesheet/scripts are real files; only external services are mocked.
  const lesson=page.locator('a.lesson-card-link');
  const homework=page.locator('a.homework-link');
@@ -127,5 +148,47 @@ const selected02='sweden-a2-02-michael.html';
    assert.deepEqual(fallbackCase.errors,[]);
    console.log('PASS authenticated no override keeps the existing 02 default');
   } finally {await fallbackCase.ctx.close();}
+  for(const localSpeech of [true,false]){
+   const f=await open(browser,base,!localSpeech,localSpeech);
+   try {
+    f.releaseAdapter();
+    await f.answer(selection03);
+    await f.waitHref('/cabinet/lesson/');
+    const check=async()=>{
+     const {page}=f;
+     await page.locator('#practiceCard').click();
+     await page.locator('#practiceFromWords').click();
+     await page.locator('#fluenvia-vocab-choice').getByRole('button',{name:'Да',exact:true}).click();
+     const practice=page.locator('#practiceDialog');
+     await practice.getByRole('button',{name:'Сказать слово',exact:true}).click();
+     assert.equal(await practice.locator('#practiceQuestion').innerText(),'диван');
+     assert.equal(await page.evaluate(()=>window.__speechStarts),0,'No microphone before the explicit click');
+     const mic=practice.locator('#practiceSpeechStart');
+     const status=practice.locator('#practiceSpeechStatus');
+     if(localSpeech){
+      await status.getByText('Аудио остаётся на устройстве.',{exact:true}).waitFor();
+      await mic.click();
+      assert.equal(await page.evaluate(()=>window.__speechStarts),1);
+      await page.evaluate(()=>{
+       const r=window.__recognition;
+       r.onresult({resultIndex:0,results:[Object.assign([{transcript:'sofa'}],{isFinal:true})]});
+       r.onend();
+      });
+     }else{
+      await status.getByText(/Можно ответить текстом/).waitFor();
+      assert.equal(await mic.isDisabled(),true);
+      await practice.getByRole('button',{name:'Ответить текстом'}).click();
+      await practice.locator('#practiceInput').fill('sofa');
+      await practice.getByRole('button',{name:'Проверить',exact:true}).click();
+      assert.equal(await page.evaluate(()=>window.__speechStarts),0,'Never fallback to remote audio');
+     }
+     assert.match(await practice.locator('#practiceAnswer').innerText(),/Верно.*sofa/);
+    };
+    await check();await f.page.reload({waitUntil:'commit'});await f.answer(selection03);await f.waitHref('/cabinet/lesson/');
+    await check();
+    assert.deepEqual(f.errors,[]);
+    console.log('PASS canonical Olga cabinet, reload, '+(localSpeech?'opt-in local recognition':'mobile typed fallback; no remote recognition'));
+   }finally{await f.ctx.close();}
+  }
  }finally{await browser.close();server.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});
