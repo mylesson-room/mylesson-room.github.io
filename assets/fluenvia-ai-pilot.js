@@ -132,6 +132,7 @@
       delete state.tile.dataset.fluenviaAiReady;
     }
     state.disposeVoice?.();
+    state.disposeVoicePreferences?.();
     state.disposeHistory?.();
     state.dialog?.remove();
     state = null;
@@ -190,6 +191,170 @@
       }
     };
   }
+  const voiceNames = ['marin','cedar','coral','sage','verse'];
+  const prettyVoice = voice => voice[0].toUpperCase() + voice.slice(1);
+  function mountVoicePreferences(current,box,anchor) {
+    const star=document.createElement('button'), panel=document.createElement('section');
+    const audio=document.createElement('audio');
+    star.type='button';
+    star.className='ai-chat-voice-star';
+    star.setAttribute('aria-label','Выбрать голос');
+    star.title='Выбрать голос';
+    star.setAttribute('aria-controls','fluenviaAiVoicePicker');
+    star.setAttribute('aria-expanded','false');
+    star.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><path d="m12 3 2.8 5.7 6.3.9-4.6 4.5 1.1 6.3-5.6-3-5.6 3 1.1-6.3L3 9.6l6.2-.9L12 3Z" stroke="currentColor" fill="none" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    if (current.phoneCallUi) box.classList.add('ai-chat-voice-library');
+    panel.id='fluenviaAiVoicePicker';
+    panel.className='ai-chat-voice-picker';
+    panel.setAttribute('aria-labelledby','fluenviaAiVoiceTitle');
+    panel.hidden=true;
+    panel.innerHTML=`<div class="ai-chat-voice-picker-head">
+      <h3 id="fluenviaAiVoiceTitle">Голос ИИ</h3>
+      <button type="button" class="ai-chat-voice-picker-close" aria-label="Закрыть выбор голоса">×</button>
+    </div><p>Новый голос включится со следующего звонка.</p>
+    <fieldset><legend>Выбери один из пяти голосов</legend></fieldset>
+    <p role="status" class="ai-chat-voice-picker-status"></p>
+    <button type="button" class="ai-chat-voice-picker-save">Сохранить</button>`;
+    const fieldset=panel.querySelector('fieldset'), status=panel.querySelector('[role=status]');
+    const saveButton=panel.querySelector('.ai-chat-voice-picker-save');
+    const closeButton=panel.querySelector('.ai-chat-voice-picker-close');
+    audio.preload='none';
+    audio.hidden=true;
+    panel.append(audio);
+    const controls=new Map();
+    let selected=current.selectedVoice, draft=selected, playing, loading=false, generation=0;
+    const safePreview = id => {
+      const path=current.voicePreviewUrls?.[id];
+      // Only packaged, voice-identified static assets on this same origin.
+      return typeof path==='string' && new RegExp('^/assets/fluenvia-(?:ai-)?voice-(?:preview-)?' + id
+        + '(?:-[a-z0-9]+)*\\.(?:mp3|m4a|ogg|wav)$').test(path) ? path : '';
+    };
+    function render() {
+      for(const [id,{sample,input}] of controls){
+        input.checked=id===draft;
+        input.disabled=loading;
+        const available=!!safePreview(id);
+        sample.textContent=playing===id?'Стоп':available?'Послушать':'Нет образца';
+        sample.setAttribute('aria-label',playing===id?'Остановить образец '+prettyVoice(id)
+          :available?'Послушать '+prettyVoice(id):'Образец '+prettyVoice(id)+' недоступен');
+        sample.disabled=!available || !!current.voiceCallActive;
+      }
+      saveButton.disabled=loading || draft===selected || !voiceNames.includes(draft);
+    }
+    function stopPreview() {
+      generation++;
+      playing=undefined;
+      audio.pause();
+      if(audio.hasAttribute('src')) {audio.removeAttribute('src');audio.load();}
+      render();
+    }
+    function close(restoreFocus=false) {
+      stopPreview();
+      panel.hidden=true;
+      star.setAttribute('aria-expanded','false');
+      if(restoreFocus && box.open) star.focus();
+    }
+    function toggle() {
+      if(!valid(current)||!box.open) return;
+      if(!panel.hidden){close(true);return;}
+      draft=selected;
+      panel.hidden=false;
+      status.textContent='';
+      star.setAttribute('aria-expanded','true');
+      render();
+      controls.get(selected)?.input.focus();
+    }
+    async function preview(id) {
+      if(!valid(current)||!box.open||panel.hidden||current.voiceCallActive) return;
+      if(playing===id){stopPreview();return;}
+      const url=safePreview(id);
+      if(!url)return;
+      stopPreview();
+      const attempt=generation;
+      playing=id;
+      audio.src=url;
+      render();
+      try {await audio.play();}
+      catch {
+        if(attempt!==generation||!valid(current)||!box.open||panel.hidden)return;
+        stopPreview();
+        status.textContent='Не удалось воспроизвести образец.';
+      }
+    }
+    for(const id of voiceNames){
+      const line=document.createElement('div');
+      const label=document.createElement('label'), input=document.createElement('input');
+      const title=document.createElement('span'), sample=document.createElement('button');
+      line.className='ai-chat-voice-picker-row';
+      input.type='radio';
+      input.name='fluenvia-ai-preferred-voice';
+      input.value=id;
+      title.textContent=prettyVoice(id);
+      title.lang='en';
+      sample.type='button';
+      sample.className='ai-chat-voice-picker-sample';
+      label.append(input,title);
+      line.append(label,sample);
+      fieldset.append(line);
+      controls.set(id,{input,sample});
+      input.addEventListener('change',()=>{if(input.checked){draft=id;status.textContent='';render();}});
+      sample.addEventListener('click',()=>void preview(id));
+    }
+    async function save() {
+      if (!valid(current) || !box.open || panel.hidden || saveButton.disabled) return;
+      const requested = draft;
+      loading=true;
+      current.voicePreferenceRevision=(current.voicePreferenceRevision||0)+1;
+      current.savingVoicePreference=true;
+      status.textContent='Сохраняем…';
+      render();
+      try {
+        const api=current.api;
+        const token=await (typeof api.token==='function'?api.token():api.token);
+        if(!token||!valid(current))throw Error('unavailable');
+        const result=await api.request(endpoint+'?voice-preference=1',{method:'POST',body:{voice:requested}},token);
+        if(!valid(current))return;
+        if(!result?.ok||!voiceNames.includes(result.data?.selectedVoice))throw Error('not saved');
+        selected=draft=result.data.selectedVoice;
+        current.selectedVoice=selected;
+        status.textContent=prettyVoice(selected)+' сохранён. Он включится со следующего звонка.';
+      } catch {
+        if(valid(current))status.textContent='Не удалось сохранить голос. Попробуй ещё раз.';
+      } finally {
+        loading=false;
+        current.savingVoicePreference=false;
+        if(valid(current))render();
+      }
+    }
+    current.updateVoicePreferences = data => {
+      if(data?.voicePreferences!==true || !voiceNames.includes(data.selectedVoice) || loading)return;
+      current.voicePreviewUrls=data.voicePreviewUrls;
+      if(panel.hidden||draft===selected) draft=data.selectedVoice;
+      current.selectedVoice=selected=data.selectedVoice;
+      render();
+    };
+    current.closeVoicePreferences=()=>close();
+    current.onVoiceCallChange=render;
+    const outside=event=>{if(!panel.hidden&&!panel.contains(event.target)&&!star.contains(event.target))close();};
+    const keydown=event=>{
+      if(event.key==='Escape'&&!panel.hidden){event.preventDefault();event.stopPropagation();close(true);}
+    };
+    star.addEventListener('click',toggle);
+    closeButton.addEventListener('click',()=>close(true));
+    saveButton.addEventListener('click',()=>void save());
+    audio.addEventListener('ended',stopPreview);
+    box.addEventListener('click',outside);
+    box.addEventListener('keydown',keydown);
+    box.addEventListener('close',current.closeVoicePreferences);
+    window.addEventListener('pagehide',stopPreview);
+    current.disposeVoicePreferences=()=>{
+      close();
+      window.removeEventListener('pagehide',stopPreview);
+    };
+    anchor.after(star);
+    box.append(panel);
+    render();
+  }
   function mountVoice(current,box) {
     const row=document.createElement('div'), toggle=document.createElement('button');
     const note=document.createElement('p'), audio=document.createElement('audio');
@@ -224,6 +389,8 @@
     function stop(message=phone ? '' : disclosure) {
       const call=active;
       active=undefined;
+      current.voiceCallActive=false;
+      current.onVoiceCallChange?.();
       if (call) {
         clearTimeout(call.timer);
         clearTimeout(call.reconnectTimer);
@@ -248,8 +415,12 @@
     toggle.addEventListener('click',async()=>{
       if (active) { stop('Разговор завершён.'); return; }
       if (!valid(current) || !box.open) return;
+      if (current.savingVoicePreference) return;
+      current.closeVoicePreferences?.();
       const call={sound:phone ? makeConnectingSound() : null};
       active=call;
+      current.voiceCallActive=true;
+      current.onVoiceCallChange?.();
       buttonText(phone ? 'Отменить' : 'Завершить');
       if (phone) row.hidden=false;
       note.textContent='Подключаем голос…';
@@ -350,6 +521,7 @@
         stop(error?.name==='NotAllowedError'?'Микрофон не разрешён. Текстовый чат доступен.':'Голос сейчас недоступен. Текстовый чат работает.');
       }
     });
+    if(current.voicePreferences)mountVoicePreferences(current,box,toggle);
   }
   function makeDrawer(current) {
     const box = document.createElement('dialog');
@@ -431,12 +603,14 @@
       assignment.hidden = !lines.length;
     }
     async function readAssignment(openId) {
-      if (!current.assignmentReady) return;
+      if (!current.assignmentReady && !current.voicePreferences) return;
+      const revision=current.voicePreferenceRevision;
       // Expected absence on accounts outside the pilot.
       try {
-        const result = await request(current,'GET',undefined,undefined,true);
+        const result = await request(current,'GET',undefined,undefined,current.assignmentReady);
         if (!valid(current) || !box.open || assignmentOpen !== openId) return;
         renderAssignment(result?.ok ? result.data?.assignmentContext : null);
+        if (result?.ok && revision===current.voicePreferenceRevision) current.updateVoicePreferences?.(result.data);
       } catch {
         if (valid(current) && box.open && assignmentOpen === openId) renderAssignment(null);
       }
@@ -785,6 +959,11 @@
       current.assignmentReady = probe?.data?.assignmentContextReady === true;
       current.canVoice = probe?.data?.voice === true;
       current.phoneCallUi = current.canVoice && probe?.data?.phoneCallUi === true;
+      current.voicePreferences=current.canVoice && probe?.data?.voicePreferences===true && voiceNames.includes(probe.data.selectedVoice);
+      if(current.voicePreferences){
+        current.selectedVoice=probe.data.selectedVoice;
+        current.voicePreviewUrls=probe.data.voicePreviewUrls;
+      }
       current.regionDenied = probe?.data?.error === 'region_unavailable';
       if (!enabled && !current.regionDenied) {
         state = null;

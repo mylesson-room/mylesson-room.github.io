@@ -137,3 +137,49 @@ body[data-fluenvia-ai-pilot] .vocab-feature--ai:focus-visible .fluenvia-ai-cta{b
   .fluenvia-ai-pilot-dialog.ai-chat-phone-ui .ai-chat-header img{width:36px;height:36px}
   .fluenvia-ai-pilot-dialog.ai-chat-phone-ui .ai-chat-phone-call{padding-inline:8px;font-size:12px}
 }
+
+/* Shared voice preferences, visible only to eligible accounts. */
+.fluenvia-ai-pilot-dialog.ai-chat-phone-ui.ai-chat-voice-library .ai-chat-header{
+  grid-template-columns:42px minmax(0,1fr) auto 44px 44px;
+}
+.fluenvia-ai-pilot-dialog .ai-chat-voice-star{
+  display:grid;place-items:center;width:44px;height:44px;padding:0;
+  color:var(--ai-muted);background:#f3f2f5;border:1px solid var(--ai-line);border-radius:999px;
+}
+.fluenvia-ai-pilot-dialog .ai-chat-voice-star:hover,
+.fluenvia-ai-pilot-dialog .ai-chat-voice-star[aria-expanded=true]{background:var(--ai-line)}
+.fluenvia-ai-pilot-dialog .ai-chat-voice-picker{
+  position:absolute;z-index:4;top:12px;right:12px;width:min(310px,calc(100% - 24px));
+  max-height:calc(100% - 24px);overflow:auto;overscroll-behavior:contain;
+  padding:12px;border:1px solid var(--ai-line);border-radius:15px;background:#fff;color:var(--ai-ink);
+  box-shadow:0 8px 26px rgba(25,31,47,.15);font:inherit;
+}
+.fluenvia-ai-pilot-dialog.ai-chat-phone-ui .ai-chat-voice-picker{top:69px;max-height:calc(100% - 81px)}
+.fluenvia-ai-pilot-dialog .ai-chat-voice-picker[hidden]{display:none}
+.fluenvia-ai-pilot-dialog .ai-chat-voice-picker-head{display:flex;align-items:center;justify-content:space-between}
+.fluenvia-ai-pilot-dialog .ai-chat-voice-picker h3{margin:0;font-size:16px}
+.fluenvia-ai-pilot-dialog .ai-chat-voice-picker-close{
+  border:0;border-radius:10px;width:36px;height:40px;font-size:22px;color:var(--ai-muted);background:transparent;
+}
+.fluenvia-ai-pilot-dialog .ai-chat-voice-picker :is(p,legend){margin:0 0 6px;font-size:12px;color:var(--ai-muted)}
+.fluenvia-ai-pilot-dialog .ai-chat-voice-picker fieldset{min-width:0;margin:0 0 8px;padding:0;border:0}
+.fluenvia-ai-pilot-dialog .ai-chat-voice-picker-row{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px;min-height:44px;
+  border-bottom:1px solid var(--ai-line);
+}
+.fluenvia-ai-pilot-dialog .ai-chat-voice-picker-row label{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.fluenvia-ai-pilot-dialog .ai-chat-voice-picker-row input{accent-color:var(--ai-accent);flex:none}
+.fluenvia-ai-pilot-dialog :is(.ai-chat-voice-picker-sample,.ai-chat-voice-picker-save){
+  color:var(--ai-accent);background:#f3f2f5;border:1px solid var(--ai-line);border-radius:999px;
+  min-height:36px;padding:0 10px;font-size:12px;
+}
+.fluenvia-ai-pilot-dialog .ai-chat-voice-picker-save{min-height:42px;width:100%;font-weight:700}
+.fluenvia-ai-pilot-dialog .ai-chat-voice-picker button:disabled{opacity:.58}
+@media(max-width:390px){
+  .fluenvia-ai-pilot-dialog.ai-chat-phone-ui.ai-chat-voice-library .ai-chat-header{
+    gap:3px;grid-template-columns:30px minmax(0,1fr) auto 44px 40px;padding-inline:8px;
+  }
+  .fluenvia-ai-pilot-dialog.ai-chat-phone-ui.ai-chat-voice-library .ai-chat-header img{width:30px;height:30px}
+  .fluenvia-ai-pilot-dialog.ai-chat-phone-ui.ai-chat-voice-library .ai-chat-header h2{font-size:14px}
+  .fluenvia-ai-pilot-dialog.ai-chat-phone-ui.ai-chat-voice-library .ai-chat-close{width:40px}
+}
