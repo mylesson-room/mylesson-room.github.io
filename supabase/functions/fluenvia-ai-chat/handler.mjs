@@ -85,6 +85,13 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
       method:'POST',headers:{apikey:service,authorization:'Bearer '+service,'content-type':'application/json'},
       body:JSON.stringify(body),signal:AbortSignal.timeout(2500)
     });
+    // Supabase's injected browser key may be opaque, but the cron gateway
+    // needs the project's explicitly provisioned, signed public anon JWT.
+    const callbackCredential=async()=>{
+      const res=await dbVoice('fluenvia_ai_voice10_callback_credential',{});
+      const value=res.ok?await res.json():null;
+      return typeof value==='string'&&value.length<=2048&&/^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(value)?value:null;
+    };
     const hangup=async (id,safety)=>{
       const response=await fetcher('https://api.openai.com/v1/realtime/calls/'+id+'/hangup',{
         method:'POST',headers:{authorization:'Bearer '+voiceKey,...(safety?{'OpenAI-Safety-Identifier':safety}:{})},
@@ -93,11 +100,14 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
       return response.ok || response.status===404 || response.status===410;
     };
     if(watchdog) {
-      if(!voiceConfigured || req.method!=='POST' || req.headers.get('authorization')!=='Bearer '+anon ||
+      if(!voiceConfigured || req.method!=='POST' || !/^Bearer eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(req.headers.get('authorization')||'') ||
           !/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||'')) return json({error:'forbidden'},403);
       try {
         const {ticket,nonce}=await readBody(req,256);
         if(!uuid(ticket)||typeof nonce!=='string'||!/^[a-f0-9]{64}$/.test(nonce))return json({error:'invalid'},400);
+        const callbackKey=await callbackCredential();
+        if(!callbackKey || req.headers.get('authorization')!=='Bearer '+callbackKey)
+          return json({error:'forbidden'},403);
         const claim=await dbVoice('fluenvia_ai_claim_voice10_call',{p_ticket:ticket,p_nonce:nonce});
         if(!claim.ok)return json({error:'unavailable'},503);
         const rows=await claim.json(), task=Array.isArray(rows)&&rows.length===1?rows[0]:null;
@@ -154,8 +164,10 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
         try { ({sdp:offer}=await readBody(req,24576)); } catch { return json({error:'invalid'},400); }
         if (!validAudioSdp(offer)) return json({error:'invalid'},400);
         const extended=additionalVoicePilot && who.app_metadata?.fluenvia_ai_voice_10_pilot===true;
-        let ticket=null;
+        let ticket=null,callbackKey=null;
         if(extended) {
+          callbackKey=await callbackCredential();
+          if(!callbackKey)return json({error:'voice_unavailable'},503);
           const admitted=await dbVoice('fluenvia_ai_take_voice10_call',{p_actor:who.id});
           if(!admitted.ok)return json({error:'unavailable'},503);
           ticket=await admitted.json();
@@ -187,7 +199,7 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
           let registered=false;
           try {
             const queued=await dbVoice('fluenvia_ai_register_voice10_call',
-              {p_ticket:ticket,p_call_id:callId,p_nonce:nonce,p_public_anon_jwt:anon});
+              {p_ticket:ticket,p_call_id:callId,p_nonce:nonce,p_public_anon_jwt:callbackKey});
             registered=queued.ok && await queued.json()===true;
           } catch {}
           if(!registered) {
