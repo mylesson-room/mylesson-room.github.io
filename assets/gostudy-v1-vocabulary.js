@@ -328,7 +328,8 @@ const practiceModes = ['cards','choice','type','listen'];
 const speechPracticeEnabled = document.body.hasAttribute('data-fluenvia-speech-practice') && Boolean(document.querySelector('#practiceSpeechStart'));
 if (speechPracticeEnabled) practiceModes.push('speech');
 // Keep the tab discoverable without starting the unfinished speaking mode.
-const speechModeInDevelopment = speechPracticeEnabled && !document.body.hasAttribute('data-fluenvia-live-speaking');
+let speechPilotActor=null,speechPilotCheck=0;
+let speechModeInDevelopment = speechPracticeEnabled && !document.body.hasAttribute('data-fluenvia-live-speaking');
 let practiceDevelopment;
 if (speechModeInDevelopment) {
   practiceDevelopment = document.createElement('section');
@@ -541,6 +542,29 @@ function stopPracticeSpeech(abortRecognition = true) {
   const label=speechStart()?.querySelector('span');
   if (label) label.textContent='Сказать в микрофон';
 }
+async function verifySpeechPilot() {
+  if (!speechModeInDevelopment || document.body.dataset.cloudVocabulary!=='sweden-a2' ||
+      !document.getElementById('cabinet-settings')) return;
+  const auth=window.FluenviaStudentChatAuth,actor=auth?.userId?.();
+  if (!actor) return;
+  const check=++speechPilotCheck;
+  try {
+    const token=await auth.token();
+    if(!token || auth.userId()!==actor) return;
+    const r=await auth.request('/auth/v1/user',{},token), u=r?.data;
+    if (check!==speechPilotCheck || practiceMode!=='speech' || !practiceDialog.open ||
+        window.FluenviaStudentChatAuth!==auth || auth.userId()!==actor || !r?.ok ||
+        u?.id!==actor || u.role!=='authenticated' || u.is_anonymous===true ||
+        u.app_metadata?.fluenvia_vocab_speech_pilot!==true) return;
+    speechPilotActor=actor;
+    speechModeInDevelopment=false;
+    drawPractice();
+  } catch { /* Fail closed, without starting microphone. */ }
+}
+function resetSpeechPilot() {
+  speechPilotCheck++;
+  if(speechPilotActor) {speechPilotActor=null;speechModeInDevelopment=true;}
+}
 async function checkPracticeSpeech() {
   if (speechModeInDevelopment) return;
   const version=++speechVersion, Ctor=localSpeechConstructor();
@@ -571,14 +595,21 @@ function acceptPracticeAnswer(word,text,showResult=true) {
   return true;
 }
 function startPracticeSpeech() {
-  if (speechModeInDevelopment) return;
+  if (speechModeInDevelopment || (speechPilotActor && window.FluenviaStudentChatAuth?.userId?.()!==speechPilotActor)) return;
   if (requestSpeechFinish) {
     requestSpeechFinish();
     return;
   }
   const Ctor=localSpeechConstructor(), word=practiceWords[practiceIndex], version=speechVersion, index=practiceIndex;
   if (!Ctor || !word || speechSolved || practiceMode!=='speech' || !practiceDialog.open || speechStart().disabled) return;
-  const current = () => version===speechVersion && practiceDialog.open && practiceMode==='speech' && practiceIndex===index;
+  const current = () => {
+    if(speechPilotActor && window.FluenviaStudentChatAuth?.userId?.()!==speechPilotActor) {
+      resetSpeechPilot();
+      stopPracticeSpeech();
+      return false;
+    }
+    return version===speechVersion && practiceDialog.open && practiceMode==='speech' && practiceIndex===index;
+  };
   const retry = text => {
     if (!current()) return;
     stopPracticeSpeech();
@@ -590,8 +621,8 @@ function startPracticeSpeech() {
     recognition.processLocally=true;
     if (recognition.processLocally!==true) throw new Error('Local speech recognition unavailable');
     recognition.lang=speechLanguage;
-    recognition.continuous=true;
-    recognition.interimResults=true;
+    recognition.continuous=!speechPilotActor;
+    recognition.interimResults=!speechPilotActor;
     recognition.maxAlternatives=1;
     speechAttempt=recognition;
     let stopping=false;
@@ -600,11 +631,19 @@ function startPracticeSpeech() {
       if (speechAttempt!==recognition || !current()) return;
       const heard=[...segments.entries()].sort(([a],[b])=>a-b)
         .filter(([,segment])=>segment.final).map(([,segment])=>segment.text).join(' ');
+      const uncertain=[...segments.values()].some(segment=>segment.final &&
+        Number.isFinite(segment.confidence) && segment.confidence>0 && segment.confidence<0.55);
       stopPracticeSpeech(abortRecognition);
       speechStart().disabled=false;
+      if (speechPilotActor && englishAnswer(heard) && !uncertain && englishAnswer(heard)!==englishAnswer(word.en)) {
+        recordPracticeAnswer(false);
+        speechStatus('Распознано: «'+heard.slice(0,120)+'».');
+        showFeedback('Неверно. Попробуйте ещё раз.');
+        return;
+      }
       // A partial or misheard transcript is not a wrong answer. The learner
       // can repeat the whole phrase or explicitly submit a typed answer.
-      if (!heard || englishAnswer(heard)!==englishAnswer(word.en)) {
+      if (!heard || (speechPilotActor && uncertain) || englishAnswer(heard)!==englishAnswer(word.en)) {
         speechStatus(heard ?
           'Распознано: «'+heard+'». Повторите ответ целиком или введите его текстом.' :
           'Не удалось расслышать ответ. Повторите его целиком или введите текстом.');
@@ -632,7 +671,7 @@ function startPracticeSpeech() {
       if (speechAttempt!==recognition || !current()) return;
       for (let i=event.resultIndex || 0;i<event.results.length;i++) {
         const result=event.results[i], text=result?.[0]?.transcript?.trim();
-        if (!segments.get(i)?.final && text) segments.set(i,{text,final:result.isFinal===true});
+        if (!segments.get(i)?.final && text) segments.set(i,{text,final:result.isFinal===true,confidence:result?.[0]?.confidence});
       }
       for (const [i,segment] of segments) {
         if (!segment.final && i>=event.results.length) segments.delete(i);
@@ -645,8 +684,8 @@ function startPracticeSpeech() {
     practiceEl('#practiceAnswer').hidden=true;
     practiceEl('#practiceTypeForm').hidden=true;
     speechStart().querySelector('span').textContent='Готово';
-    speechStatus('Скажите фразу целиком по-английски, затем нажмите «Готово».');
-    speechTimeout=setTimeout(requestSpeechFinish,15000);
+    speechStatus(speechPilotActor?'Скажите ответ по-английски.':'Скажите фразу целиком по-английски, затем нажмите «Готово».');
+    speechTimeout=setTimeout(requestSpeechFinish,speechPilotActor?8000:15000);
     recognition.start();
   } catch {
     retry('Не удалось включить локальное распознавание. Можно ответить текстом.');
@@ -665,6 +704,7 @@ function showFeedback(text,correct=false) {
   if (correct) {practiceEl('#revealWord').hidden=true;practiceEl('#nextWord').hidden=false;}
 }
 function drawPractice() {
+  if(speechPilotActor && window.FluenviaStudentChatAuth?.userId?.()!==speechPilotActor) resetSpeechPilot();
   stopChoiceAdvance();
   if (speechPracticeEnabled) {
     const input = practiceEl('#practiceInput');
@@ -794,6 +834,7 @@ function setPracticeMode(mode) {
   if(!practiceModes.includes(mode)||(mode==='speech'&&mode===practiceMode))return;
   resetPracticeScore();
   practiceMode=mode;practiceIndex=0;drawPractice();
+  if(mode==='speech') void verifySpeechPilot();
 }
 function openPractice(selection = null) {
   practiceScope = wordTab;
@@ -959,7 +1000,7 @@ if (speechPracticeEnabled) {
     input.value='';
     input.focus({preventScroll:false});
   });
-  practiceDialog.addEventListener('close', () => { stopChoiceAdvance(); stopPracticeSpeech(); });
+  practiceDialog.addEventListener('close', () => { resetSpeechPilot(); stopChoiceAdvance(); stopPracticeSpeech(); });
   document.addEventListener('visibilitychange',()=>{
     if (document.hidden && speechAttempt) {
       stopPracticeSpeech();
