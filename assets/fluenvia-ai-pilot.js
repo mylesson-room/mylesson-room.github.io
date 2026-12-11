@@ -138,25 +138,96 @@
     ++generation;
     nextProbe = 0;
   }
+  const phoneIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" width="17" height="17"><path d="M7.1 3.1c.7-.2 1.4.15 1.7.8l1.3 2.9c.27.6.15 1.28-.3 1.75l-1.34 1.4a13.3 13.3 0 0 0 5.6 5.6l1.4-1.34c.47-.45 1.15-.57 1.75-.3l2.9 1.3c.65.3 1 .99.8 1.7l-.58 2.1a2.15 2.15 0 0 1-2.17 1.57C9.85 20.21 3.8 14.15 3.42 5.83A2.15 2.15 0 0 1 5 3.66l2.1-.56Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function makeConnectingSound() {
+    // Unlock audio synchronously from the call button, but do not play while
+    // the user is deciding whether to grant microphone access.
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return null;
+    let context;
+    try { context = new Audio(); } catch { return null; }
+    try { void context.resume().catch(()=>{}); } catch { /* audio is optional */ }
+    let timer, stopped = false;
+    const active = new Set();
+    const play = () => {
+      if (stopped || context.state !== 'running') return;
+      // A quiet original pair of soft sine tones, not a sampled phone sound.
+      try {
+        const now = context.currentTime;
+        for (const [pitch,offset] of [[430,0],[482,.18]]) {
+          const start = now + offset;
+          const oscillator = context.createOscillator(), volume = context.createGain();
+          oscillator.type = 'sine';
+          oscillator.frequency.value = pitch;
+          volume.gain.setValueAtTime(0,start);
+          volume.gain.linearRampToValueAtTime(.035,start+.025);
+          volume.gain.linearRampToValueAtTime(0,start+.14);
+          oscillator.connect(volume);
+          volume.connect(context.destination);
+          active.add({oscillator,volume});
+          oscillator.onended = () => {
+            for (const node of active) if (node.oscillator === oscillator) active.delete(node);
+            oscillator.disconnect();
+            volume.disconnect();
+          };
+          oscillator.start(start);
+          oscillator.stop(start+.15);
+        }
+      } catch { /* unsupported sound does not block calling */ }
+    };
+    return {
+      start() { if (stopped || timer) return; play(); timer = setInterval(play, 2100); },
+      stop() {
+        if (stopped) return;
+        stopped = true;
+        clearInterval(timer);
+        for (const {oscillator,volume} of active) {
+          oscillator.onended = null;
+          try { volume.disconnect(); oscillator.disconnect(); oscillator.stop(); } catch { /* already ended */ }
+        }
+        active.clear();
+        try { void context.close().catch(()=>{}); } catch { /* already closed */ }
+      }
+    };
+  }
   function mountVoice(current,box) {
     const row=document.createElement('div'), toggle=document.createElement('button');
     const note=document.createElement('p'), audio=document.createElement('audio');
+    const phone = current.phoneCallUi;
+    const disclosure = 'Голос передаётся в OpenAI для разговора.';
+    const name = document.createElement('span');
+    const buttonText = text => { if (phone) name.textContent=text; else toggle.textContent=text; };
     row.className='ai-chat-voice';
     toggle.type='button';
-    toggle.textContent='Говорить';
+    if (phone) {
+      toggle.className='ai-chat-phone-call';
+      toggle.innerHTML=phoneIcon;
+      toggle.append(name);
+    }
+    buttonText(phone ? 'Позвонить' : 'Говорить');
     note.setAttribute('role','status');
-    note.textContent='Голос передаётся в OpenAI для разговора.';
+    note.textContent=phone ? '' : disclosure;
     audio.autoplay=true;
     audio.setAttribute('playsinline','');
     audio.hidden=true;
-    row.append(toggle,note,audio);
+    if (phone) {
+      const header=box.querySelector('.ai-chat-header');
+      header.insertBefore(toggle,header.querySelector('form'));
+      row.append(note,audio);
+      row.hidden=true;
+      const voicePrivacy=document.createElement('p');
+      voicePrivacy.textContent=disclosure;
+      box.querySelector('.ai-chat-data-panel').prepend(voicePrivacy);
+    } else row.append(toggle,note,audio);
     box.querySelector('.ai-chat-footer').prepend(row);
     let active;
-    function stop(message='Голос передаётся в OpenAI для разговора.') {
+    function stop(message=phone ? '' : disclosure) {
       const call=active;
       active=undefined;
       if (call) {
         clearTimeout(call.timer);
+        clearTimeout(call.reconnectTimer);
+        call.sound?.stop();
         call.stream?.getTracks().forEach(track=>track.stop());
         call.resumeOffer?.();
         call.peer?.close();
@@ -165,19 +236,22 @@
       }
       audio.hidden=true;
       audio.controls=false;
-      toggle.textContent='Говорить';
+      buttonText(phone ? 'Позвонить' : 'Говорить');
       note.textContent=message;
+      if (phone) row.hidden=!message;
     }
     box.addEventListener('close',()=>stop());
+    if (phone) box.addEventListener('cancel',()=>stop());
     const onPageHide=()=>stop();
     window.addEventListener('pagehide',onPageHide);
     current.disposeVoice=()=>{stop();window.removeEventListener('pagehide',onPageHide);};
     toggle.addEventListener('click',async()=>{
       if (active) { stop('Разговор завершён.'); return; }
       if (!valid(current) || !box.open) return;
-      const call={};
+      const call={sound:phone ? makeConnectingSound() : null};
       active=call;
-      toggle.textContent='Завершить';
+      buttonText(phone ? 'Отменить' : 'Завершить');
+      if (phone) row.hidden=false;
       note.textContent='Подключаем голос…';
       const owns=()=>active===call && valid(current) && box.open;
       call.timer=setTimeout(()=>{if(owns()) stop('Не удалось подключить голос. Текстовый чат доступен.');},20000);
@@ -185,6 +259,7 @@
         const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
         if (!owns()) { stream.getTracks().forEach(track=>track.stop()); return; }
         call.stream=stream;
+        call.sound?.start();
         const peer=new RTCPeerConnection();
         call.peer=peer;
         for (const track of stream.getAudioTracks()) peer.addTrack(track,stream);
@@ -194,6 +269,12 @@
           try {
             const data=JSON.parse(event.data);
             if (data.type==='error') stop('Голосовой разговор прервался. Текстовый чат доступен.');
+            else if(phone && data.type==='response.done' && data.response?.status==='incomplete' &&
+              data.response?.status_details?.reason==='max_output_tokens') {
+              note.textContent='Ответ оборвался. Можно сказать «продолжи» — звонок ещё идёт.';
+            } else if(phone && data.type==='response.created' && peer.connectionState==='connected') {
+              note.textContent='Голос включён.';
+            }
           } catch { /* ignore unrelated events */ }
         });
         peer.addEventListener('track',event=>{
@@ -203,17 +284,33 @@
         });
         peer.addEventListener('connectionstatechange',()=>{
           if (!owns()) return;
-          if (peer.connectionState==='connected') connected();
+          if (peer.connectionState==='connected') {
+            if (call.reconnectTimer) {
+              clearTimeout(call.reconnectTimer);
+              call.reconnectTimer=null;
+              if(call.connected)note.textContent='Голос включён.';
+            }
+            connected();
+          }
+          if(phone && peer.connectionState==='disconnected') {
+            note.textContent='Связь прервалась. Пробуем восстановить…';
+            if(!call.reconnectTimer) call.reconnectTimer=setTimeout(()=>{
+              if(owns() && peer.connectionState==='disconnected')stop('Связь не восстановилась. Можно позвонить снова.');
+            },4000);
+            return;
+          }
           if (['disconnected','failed','closed'].includes(peer.connectionState)) {
             stop('Голосовой разговор прервался. Текстовый чат доступен.');
           }
         });
         function connected() {
+          call.sound?.stop();
           if (!call.deadline || call.connected) return;
           call.connected=true;
+          buttonText('Завершить');
           clearTimeout(call.timer);
-          call.timer=setTimeout(()=>{if(owns())stop('Пробная минута закончилась.');},Math.max(1,call.deadline-Date.now()));
-          note.textContent='Голос включён. Говори по-английски.';
+          call.timer=setTimeout(()=>{if(owns())stop(phone ? 'Время звонка закончилось.' : 'Пробная минута закончилась.');},Math.max(1,call.deadline-Date.now()));
+          note.textContent=phone?'Голос включён.':'Голос включён. Говори по-английски.';
         }
         const offer=await peer.createOffer();
         await peer.setLocalDescription(offer);
@@ -240,7 +337,10 @@
         if (!owns()) return;
         if (reply?.status===429) {stop('Лимит голосовых проб исчерпан или недавний звонок ещё завершается. Текстовый чат доступен.');return;}
         if (!reply?.ok || typeof reply.data?.sdp!=='string') throw Error('voice unavailable');
-        const seconds=Math.max(1,Math.min(60,Number(reply.data.maxSeconds)||60));
+        const provided=Number(reply.data.maxSeconds);
+        const seconds=phone
+          ? (Number.isFinite(provided) && provided > 0 ? Math.min(600,Math.max(1,provided)) : 60)
+          : Math.max(1,Math.min(60,provided||60));
         call.deadline=Date.now()+seconds*1000;
         await peer.setRemoteDescription({type:'answer',sdp:reply.data.sdp});
         if (!owns()) return;
@@ -287,6 +387,12 @@
     document.body.append(box);
     current.dialog = box;
     current.status = box.querySelector('#fluenviaAiStatus');
+    if (current.phoneCallUi) {
+      box.classList.add('ai-chat-phone-ui');
+      const privacy = box.querySelector('.ai-chat-data');
+      privacy.querySelector('summary').textContent = 'О чате и данных';
+      box.querySelector('.ai-chat-footer').append(privacy);
+    }
     if (current.canVoice && window.isSecureContext && navigator.mediaDevices?.getUserMedia && typeof RTCPeerConnection==='function') {
       mountVoice(current,box);
     }
@@ -678,6 +784,7 @@
       current.canHistory = probe?.data?.accountHistory === true;
       current.assignmentReady = probe?.data?.assignmentContextReady === true;
       current.canVoice = probe?.data?.voice === true;
+      current.phoneCallUi = current.canVoice && probe?.data?.phoneCallUi === true;
       current.regionDenied = probe?.data?.error === 'region_unavailable';
       if (!enabled && !current.regionDenied) {
         state = null;
