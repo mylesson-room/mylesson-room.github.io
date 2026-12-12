@@ -17,8 +17,8 @@ test('voice picker opt-in, native keyboard, secure preview, account choice and c
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const browser=await chromium.launch({executablePath:process.env.FLUENVIA_CHROME||undefined,args:['--no-sandbox']});
   let selectedVoice='marin', saves=[], started=[], polls=0;
-  const device=async ({phone=true,setting=true,voice=true}={})=>{
-    const page=await browser.newPage({viewport:{width:320,height:650},isMobile:true,hasTouch:true});
+  const device=async ({phone=true,setting=true,voice=true,bundled=false,width=320}={})=>{
+    const page=await browser.newPage({viewport:{width,height:650},isMobile:width===320,hasTouch:width===320});
     page.setDefaultTimeout(6000);
     await page.exposeFunction('edge', async ({url,method,body,token})=>{
       assert.equal(token,'synthetic-profile');
@@ -26,7 +26,7 @@ test('voice picker opt-in, native keyboard, secure preview, account choice and c
       if(method==='GET'){
         polls++;
         return {ok:true,data:{enabled:true,voice,...(phone?{phoneCallUi:true}:{}),...(setting?{
-          voicePreferences:true,selectedVoice,voicePreviewUrls:{marin:'/assets/fluenvia-ai-voice-preview-marin.mp3',cedar:'/assets/fluenvia-voice-cedar-v1.wav',coral:'//example.org/sample.mp3',sage:'/assets/fluenvia-voice-verse-v1.wav'}
+          voicePreferences:true,selectedVoice,...(bundled?{}:{voicePreviewUrls:{marin:'/assets/fluenvia-ai-voice-preview-marin.mp3',cedar:'/assets/fluenvia-voice-cedar-v1.wav',coral:'//example.org/sample.mp3',sage:'/assets/fluenvia-voice-verse-v1.wav'}})
         }:{})}};
       }
       if(url.endsWith('?voice-preference=1')) {
@@ -78,6 +78,10 @@ test('voice picker opt-in, native keyboard, secure preview, account choice and c
     assert.equal(await picker.getByRole('button',{name:'Образец Verse недоступен'}).isDisabled(),true);
     await picker.getByRole('button',{name:'Послушать Marin'}).click();
     await picker.getByRole('button',{name:'Послушать Cedar'}).click();
+    assert.equal(await picker.getByRole('radio',{name:'Marin'}).isChecked(),true);
+    assert.deepEqual(saves,[]);
+    assert.equal(await picker.locator('.is-selected').count(),1);
+    assert.match(await picker.locator('.is-selected').innerText(),/Marin/);
     assert.deepEqual(await p.evaluate(()=>mediaActions.filter(x=>x[0]==='play')),[
       ['play','/assets/fluenvia-ai-voice-preview-marin.mp3'],['play','/assets/fluenvia-voice-cedar-v1.wav']
     ]);
@@ -88,16 +92,26 @@ test('voice picker opt-in, native keyboard, secure preview, account choice and c
     await star.click();
     await p.keyboard.press('ArrowDown');
     assert.equal(await picker.getByRole('radio',{name:'Cedar'}).isChecked(),true);
-    await picker.getByRole('button',{name:'Сохранить'}).click();
+    assert.equal(await picker.getByRole('button',{name:'Сохранить'}).count(),0);
     await picker.getByText(/Cedar сохранён/).waitFor();
     assert.deepEqual(saves,[{voice:'cedar'}]);
+    assert.match(await picker.locator('.is-selected').innerText(),/Cedar/);
     // Start carries only SDP. Server gets the stored choice; browser preference never overrides a call.
     await call.click();
     await p.getByText('Голос сейчас недоступен. Текстовый чат работает.').waitFor();
     assert.deepEqual(started,[{voice:'cedar',body:{sdp:'v=0'}}]);
+    const desktop=await device({bundled:true,width:1100});
+    await desktop.getByRole('button',{name:'Выбрать голос'}).click();
+    for(const name of ['Marin','Cedar','Coral','Sage','Verse']){
+      await desktop.getByRole('button',{name:'Послушать '+name}).click();
+      assert.equal((await desktop.evaluate(()=>mediaActions.filter(x=>x[0]==='play').at(-1)))[1],'/assets/fluenvia-ai-voice-preview-'+name.toLowerCase()+'.mp3');
+    }
+    assert.equal(await desktop.getByRole('radio',{name:'Cedar'}).isChecked(),true);
+    await desktop.close();
     const second=await device({phone:false});
     await second.getByRole('button',{name:'Выбрать голос'}).click();
     assert.equal(await second.getByRole('radio',{name:'Cedar'}).isChecked(),true);
+    assert.equal(await second.getByRole('button',{name:'Сохранить'}).count(),1);
     selectedVoice='verse';const previous=polls;
     await p.getByRole('button',{name:'Закрыть',exact:true}).click();
     await p.getByRole('button',{name:'Чат с ИИ'}).click();
