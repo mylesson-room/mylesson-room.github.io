@@ -44,7 +44,7 @@ async function boot(){
   // Private Art lessons reuse the verified session for JaaS and the live workbook.
   if(document.body.dataset.classroomCourse==='art-b1' &&
      (slug==='art-conservation-b1-05' || slug==='art-conservation-b1-05-homework' ||
-      slug==='art-public-mural-b1-06' || slug==='art-public-mural-b1-06-homework')){
+      slug==='art-public-mural-b1-06' || slug==='art-public-mural-b1-06-homework' || slug==='art-seurat-b1-07')){
    window.GoStudyFinanceAuth={
     userId:auth.userId,token:auth.token,request:auth.request,
     classroomStudent:auth.userId()===row.teacher_id?row.student_id:null

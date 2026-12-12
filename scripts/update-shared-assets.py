@@ -169,6 +169,7 @@ CLEAN_ROUTE_LESSONS = {
     'art-b1-04.html',
     'art-b1-05.html',
     'art-b1-06.html',
+    'art-b1-07.html',
     'barcelona-appeal-b2-04.html',
     'business-ai-b2c1-03.html',
     'engineering-c1-01.html',
