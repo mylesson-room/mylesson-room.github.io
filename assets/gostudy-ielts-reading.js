@@ -57,6 +57,71 @@ function questionsOf(type){
   return '<div class="gostudy-ielts-question" data-question="'+esc(id)+'"><label for="reading-answer-'+id+'"><b>'+id+'.</b> '+esc(question)+'</label>'+input+'<p class="gostudy-ielts-feedback" role="status"></p></div>';
  }).join('');
 }
+const extraPages=[
+ {label:'Extra reading',minutes:6},
+ {label:'Extra · Matching headings',minutes:5},
+ {label:'Extra · True / False / Not Given',minutes:4},
+ {label:'Extra · Sentence completion',minutes:4}
+];
+let extraPractice=null;
+function getExtraPractice(value){
+ const nonEmpty=s=>typeof s==='string'&&s.trim().length>0;
+ if(!value||!nonEmpty(value.title)||!Array.isArray(value.paragraphs)||value.paragraphs.length!==6||!value.paragraphs.every(nonEmpty)||
+    !Array.isArray(value.headings)||value.headings.length!==8||!value.headings.every(row=>Array.isArray(row)&&row.length===2&&row.every(nonEmpty))||
+    !Array.isArray(value.sets)||value.sets.length!==3)return null;
+ const keys=['headings','facts','completion'], counts=[6,4,3], seen=new Set();
+ const valid=value.sets.every((set,i)=>set?.key===keys[i]&&nonEmpty(set.label)&&nonEmpty(set.instruction)&&
+   Array.isArray(set.questions)&&set.questions.length===counts[i]&&set.questions.every(q=>{
+    if(!Array.isArray(q)||q.length!==4||!Number.isInteger(q[0])||q[0]<1||q[0]>13||seen.has(q[0])||!q.slice(1).every(nonEmpty))return false;
+    seen.add(q[0]);return true;
+   }));
+ return valid?value:null;
+}
+function makeExtraPages(p){
+ if(!p)return [];
+ const extraPassage='<div class="gostudy-ielts-passage" lang="en">'+p.paragraphs.map((t,i)=>'<p><b>'+String.fromCharCode(65+i)+'.</b> '+esc(t)+'</p>').join('')+'</div>';
+ return [panel(p.title,extraPassage,'Extra practice · Read the new passage, then continue to Questions 1–13.'),...p.sets.map((set,i)=>{
+   const choices=set.key==='headings'?p.headings.map(r=>r[0]):['TRUE','FALSE','NOT GIVEN'];
+   const questions=set.questions.map(([number,prompt])=>{
+    const key='extra1-'+number;
+    const control=set.key==='completion'?'<input type="text" autocomplete="off" placeholder="Answer" id="'+key+'">':
+      '<select id="'+key+'"><option value="">Choose…</option>'+choices.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('')+'</select>';
+    return '<div class="gostudy-ielts-question" data-extra-question="'+key+'"><label for="'+key+'"><b>'+number+'.</b> '+esc(prompt)+'</label>'+control+'<p class="gostudy-ielts-feedback" role="status"></p></div>';
+   }).join('');
+   const headings=set.key==='headings'?'<dl class="tip">'+p.headings.map(([id,title])=>'<div><strong>'+esc(id)+'.</strong> '+esc(title)+'</div>').join('')+'</dl>':'';
+   const start=set.questions[0][0],end=set.questions.at(-1)[0];
+   return panel(set.label,'<div data-extra-set="'+i+'"><p>'+esc(set.instruction)+'</p>'+headings+questions+'<details class="tip"><summary>Show reading passage</summary>'+extraPassage+'</details><div class="gostudy-ielts-actions"><button type="button" class="primary" data-extra-check>Check answers</button></div><p role="status" data-extra-score></p></div>','Extra practice · Questions '+start+'–'+end);
+ })];
+}
+function bindExtraPractice(){
+ if(!extraPractice)return;
+ extraPractice.sets.forEach((set,i)=>{
+  const panel=$('[data-extra-set="'+i+'"]');
+  const score=panel.querySelector('[data-extra-score]');
+  const controls=set.questions.map(([number,,expected,evidence])=>{
+   const key='extra1-'+number, row=panel.querySelector('[data-extra-question="'+key+'"]');
+   const input=row.querySelector('input,select'), feedback=row.querySelector('.gostudy-ielts-feedback');
+   input.value=state.answers[key]||'';
+   input.addEventListener('input',()=>{
+    state.answers[key]=input.value;
+    row.classList.remove('gostudy-ielts-correct','gostudy-ielts-incorrect');
+    feedback.textContent='';score.textContent='';save();
+   });
+   return {row,input,feedback,expected,evidence};
+  });
+  panel.querySelector('[data-extra-check]').addEventListener('click',()=>{
+   let points=0;
+   controls.forEach(({row,input,feedback,expected,evidence})=>{
+    const correct=normalize(input.value)===normalize(expected);
+    if(correct)points++;
+    row.classList.toggle('gostudy-ielts-correct',correct);
+    row.classList.toggle('gostudy-ielts-incorrect',!correct);
+    feedback.textContent=(correct?'Correct. ':'Answer: '+expected+'. ')+evidence;
+   });
+   score.textContent=points+' / '+controls.length+' correct';
+  });
+ });
+}
 function makePages(){
  const p=payload;
  return [
@@ -66,7 +131,8 @@ function makePages(){
  panel('Yes / No / Not Given','<p><b>YES</b>: agrees with the writer. <b>NO</b>: contradicts the writer. <b>NOT GIVEN</b>: not stated.</p>'+questionsOf('claims'),'Questions 5–8 · Is the claim supported, contradicted, or absent?'),
  panel('Summary completion','<p>Complete with <b>NO MORE THAN TWO WORDS</b> from the reading passage.</p><div class="tip">'+esc(p.summary)+'</div>'+questionsOf('completion'),'Questions 9–12 · Use words from the passage.'),
  panel('Review & reflection','<p>Locate the exact evidence before checking. Incorrect answers show the relevant paragraph.</p><div class="gostudy-ielts-actions"><button id="reading-check" class="primary" type="button">Проверить ответы</button><button id="reading-clear" type="button">Очистить ответы</button></div><p id="reading-score" role="status" aria-live="polite"></p><details id="reading-keys"><summary>Ответы и объяснения</summary><div id="reading-key-list"></div></details><label for="reading-reflection">Why is a change in bird counts not proof that lighting caused it?</label><textarea id="reading-reflection" rows="4" placeholder="The difference is..."></textarea>','Make your evidence explicit.'),
- panel('Vocabulary','<p>Choose useful academic words for your personal dictionary and training.</p><div id="reading-words" class="gostudy-ielts-words"></div>','Your words are shown in the GoStudy cabinet.')
+ panel('Vocabulary','<p>Choose useful academic words for your personal dictionary and training.</p><div id="reading-words" class="gostudy-ielts-words"></div>','Your words are shown in the GoStudy cabinet.'),
+ ...makeExtraPages(extraPractice)
  ];
 }
 function drawNav(){
@@ -90,7 +156,7 @@ function go(index,scroll=true){
    else element.removeAttribute('aria-current');
   }
  });
- const b=$('#back'),n=$('#next');b.disabled=state.page===0;n.disabled=state.page===pages.length-1;n.textContent=state.page===pages.length-2?'Словарь →':'Продолжить →';
+ const b=$('#back'),n=$('#next');b.disabled=state.page===0;n.disabled=state.page===pages.length-1;n.textContent=pages[state.page+1]?.label==='Vocabulary'?'Словарь →':'Продолжить →';
  const menu=$('.lesson-section-menu');if(menu&&!window.FluenviaClassroom)menu.open=false;
  window.FluenviaClassroom?.updatePage(state.page,pages);
  if(scroll)window.scrollTo({top:0,behavior:'auto'});
@@ -120,7 +186,7 @@ function renderFeedback(){
  $('#reading-score').textContent=score+' / '+payload.questions.length+' · '+(score===payload.questions.length?'Отлично!':'Проверьте доказательства и исправьте ошибки.');
 }
 function clearFeedback(){
- document.querySelectorAll('.gostudy-ielts-question').forEach(el=>{
+ document.querySelectorAll('[data-question].gostudy-ielts-question').forEach(el=>{
   el.classList.remove('gostudy-ielts-correct','gostudy-ielts-incorrect');
   el.querySelector('.gostudy-ielts-feedback').textContent='';
  });
@@ -220,6 +286,7 @@ function renderWords(){
 }
 function bind(){
  drawNav();
+ bindExtraPractice();
  for(const [id] of payload.questions){
   const element=$('[data-question="'+id+'"]');
   const input=element.querySelector('select,input');
@@ -233,7 +300,7 @@ function bind(){
  hypothesis.addEventListener('input',()=>{state.prediction=hypothesis.value;save();});
  reflection.addEventListener('input',()=>{state.reflection=reflection.value;save();});
  $('#reading-check').addEventListener('click',()=>{state.checked=true;renderFeedback();save();});
- $('#reading-clear').addEventListener('click',()=>{if(!confirm('Очистить ответы только IELTS Reading 04?'))return;state.answers={};state.checked=false;for(const node of document.querySelectorAll('.gostudy-ielts-question select,.gostudy-ielts-question input'))node.value='';clearFeedback();save();});
+ $('#reading-clear').addEventListener('click',()=>{if(!confirm('Очистить ответы только IELTS Reading 04?'))return;for(const [id] of payload.questions)delete state.answers[id];state.checked=false;for(const node of document.querySelectorAll('[data-question] select,[data-question] input'))node.value='';clearFeedback();save();});
  const dictBtn=$('#openLessonDictionary'), dialog=$('#lessonDictionary');
  if(dictBtn&&dialog)dictBtn.addEventListener('click',()=>{renderWords();if(window.FluenviaClassroom)window.FluenviaClassroom.openDictionary();else dialog.showModal();});
  const source=$('#dictionarySource'),translation=$('#dictionaryTranslation');
@@ -315,6 +382,8 @@ async function start(){
   const data=Array.isArray(result.data)?result.data[0]:null;
   if(!data?.lesson_payload)throw Error('Нет доступа к материалам урока.');
   payload=data.lesson_payload;
+  extraPractice=getExtraPractice(payload.extraPractice);
+  pages.splice(7,pages.length-7,...(extraPractice?extraPages:[]));
   if(!Array.isArray(payload.questions)||!Array.isArray(payload.words))throw Error('Некорректный формат урока.');
   await fetchCloud();
   const cabinet=isStudent()?'student-ielts-reading.html':'gostudy-teacher.html?selected='+encodeURIComponent('ielts_reading:'+owner);
