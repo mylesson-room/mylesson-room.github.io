@@ -1829,6 +1829,12 @@
           homework:central.homework,homeworkTitle:central.homeworkTitle};
         return {...catalog,lessons:[...lessons.filter(lesson=>lesson!==existing),active]};
       }
+      if(catalog && student.course==='art_b1'){
+        // A catalog release alone must not switch the teacher's classroom link.
+        const entry=catalog.lessons.find(lesson=>lesson.lesson===student.artLessonPath)
+          || catalog.lessons.find(lesson=>lesson.lesson==='art-b1-06.html');
+        if(entry)return {...catalog,lessons:[...catalog.lessons.filter(lesson=>lesson!==entry),entry]};
+      }
       const assigned = student.travelPlanAssigned ? travelPlanLesson : student.swedenLesson || student.placementLesson;
       return assigned ? {...catalog,lessons:[...catalog.lessons,assigned]} : catalog;
     }
@@ -2094,6 +2100,14 @@
           const travelPlan = course === 'travel_a2' && response.data.length
             ? await assignedTravelPlanStudents(access, {teacher_id:'eq.'+session.user.id}).catch(() => null)
             : null;
+          let artAssignments;
+          if (course === 'art_b1' && response.data.length) {
+            const query = new URLSearchParams({select:'student_id,lesson_path',teacher_id:'eq.'+session.user.id});
+            const selection = await request('/rest/v1/gostudy_art_lesson_selection?'+query, {}, access).catch(()=>null);
+            if(selection?.ok && Array.isArray(selection.data)){
+              artAssignments = new Map(selection.data.map(row=>[row.student_id,row.lesson_path]));
+            }
+          }
           let swedenAssignments;
           if (course === 'sweden_a2' && response.data.length) {
             const query = new URLSearchParams({select:'student_id,lesson_path',teacher_id:'eq.'+session.user.id});
@@ -2105,6 +2119,7 @@
           rosterByCourse.set(course, response.data.map(row => ({
             ...row,course,selection:course+':'+row.id,
             travelPlanAssigned:travelPlan?.has(row.id) || undefined,
+            artLessonPath:artAssignments?.get(row.id),
             swedenLesson:swedenAssignments?.has(row.id) ? {
               number:3,title:'A Day Trip from Stockholm',lesson:'sweden-a2-03.html',homework:'sweden-a2-03-homework.html'
             } : undefined,
