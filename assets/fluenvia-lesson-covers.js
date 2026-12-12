@@ -14,6 +14,7 @@
     'business-ai-finance-b2-04.html': 'assets/fluenvia-train-refund-cover.webp',
     'business-ai-b2c1-03.html': 'assets/business-ai-bad-decision-cover.svg',
     // Verified existing lesson artwork. Reuse assets only for matching topics.
+    'art-b1-07.html': 'assets/art07-gallery.webp',
     'art-b1-06.html': 'assets/art-b1-06-mural-proposals.jpg',
     'feed-b2-beyond-tourist-trail.html': 'assets/beyond-tourist-trail-cover.svg',
     'positive-thinking-a2.html': 'assets/positive-thinking-cover.svg',
