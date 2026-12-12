@@ -65,9 +65,18 @@ for (const route of newProtectedSharedLessons) {
  assert.ok(body.includes('data-fluenvia-classroom="shared"') && body.includes('data-room-auth-only') && !body.includes('data-homework-only'),route+' shared protected lesson');
  assert.ok(source.includes('id="gostudyAccessGate"') && source.includes('gostudy-finance-private-lesson.js'),route+' protected private workbook');
 }
+// Art 7 uses the existing authenticated Art classroom without any auth or room changes.
+const nextArtRoute = 'art-b1-07.html';
+const nextArt = fs.readFileSync(nextArtRoute,'utf8');
+assert.equal(nextArt
+  .replace('Up Close, From Far Away','Which Mural Belongs Here?')
+  .replaceAll('art-seurat-b1-07','art-public-mural-b1-06')
+  .replaceAll('art07-seurat','art06-public-mural')
+  .replace('data-page-scope="art7"','data-page-scope="art6"'),
+  fs.readFileSync('art-b1-06.html','utf8'),nextArtRoute+' preserves the Art classroom and access gate');
 for(const route of fs.readdirSync('.').filter(name=>name.endsWith('.html'))){
  const source=fs.readFileSync(route,'utf8');
- assert.equal(/<body[^>]* data-fluenvia-video-panel-pilot(?:[ >])/.test(source),sharedVideoActive.has(route)||newProtectedMichaelLessons.has(route)||newProtectedSharedLessons.has(route),
+ assert.equal(/<body[^>]* data-fluenvia-video-panel-pilot(?:[ >])/.test(source),sharedVideoActive.has(route)||newProtectedMichaelLessons.has(route)||newProtectedSharedLessons.has(route)||route===nextArtRoute,
    route+' panel rollout scope (never activate it in homework or archived lessons)');
 }
 console.log('All 18 rollout lesson routes accounted for.'+(exact?' Source verified: 17 opt-ins only; homework and Michael unchanged.':''));
