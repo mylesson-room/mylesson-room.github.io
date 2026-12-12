@@ -152,17 +152,18 @@
     const active = new Set();
     const play = () => {
       if (stopped || context.state !== 'running') return;
-      // A quiet original pair of soft sine tones, not a sampled phone sound.
+      // Two blended frequencies make one sustained ringback, followed by silence.
       try {
-        const now = context.currentTime;
-        for (const [pitch,offset] of [[430,0],[482,.18]]) {
-          const start = now + offset;
+        const start = context.currentTime + .13;
+        for (const [pitch,weight] of [[440,.59],[480,.41]]) {
+          const level = .14 * weight;
           const oscillator = context.createOscillator(), volume = context.createGain();
           oscillator.type = 'sine';
           oscillator.frequency.value = pitch;
           volume.gain.setValueAtTime(0,start);
-          volume.gain.linearRampToValueAtTime(.035,start+.025);
-          volume.gain.linearRampToValueAtTime(0,start+.14);
+          volume.gain.linearRampToValueAtTime(level,start+.018);
+          volume.gain.setValueAtTime(level,start+1.957);
+          volume.gain.linearRampToValueAtTime(0,start+2);
           oscillator.connect(volume);
           volume.connect(context.destination);
           active.add({oscillator,volume});
@@ -172,12 +173,12 @@
             volume.disconnect();
           };
           oscillator.start(start);
-          oscillator.stop(start+.15);
+          oscillator.stop(start+2);
         }
       } catch { /* unsupported sound does not block calling */ }
     };
     return {
-      start() { if (stopped || timer) return; play(); timer = setInterval(play, 2100); },
+      start() { if (stopped || timer) return; play(); timer = setInterval(play, 6000); },
       stop() {
         if (stopped) return;
         stopped = true;
