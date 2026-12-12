@@ -152,17 +152,18 @@
     const active = new Set();
     const play = () => {
       if (stopped || context.state !== 'running') return;
-      // A quiet original pair of soft sine tones, not a sampled phone sound.
+      // Two blended frequencies make one sustained ringback, followed by silence.
       try {
-        const now = context.currentTime;
-        for (const [pitch,offset] of [[430,0],[482,.18]]) {
-          const start = now + offset;
+        const start = context.currentTime + .13;
+        for (const [pitch,weight] of [[440,.59],[480,.41]]) {
+          const level = .14 * weight;
           const oscillator = context.createOscillator(), volume = context.createGain();
           oscillator.type = 'sine';
           oscillator.frequency.value = pitch;
           volume.gain.setValueAtTime(0,start);
-          volume.gain.linearRampToValueAtTime(.035,start+.025);
-          volume.gain.linearRampToValueAtTime(0,start+.14);
+          volume.gain.linearRampToValueAtTime(level,start+.018);
+          volume.gain.setValueAtTime(level,start+1.957);
+          volume.gain.linearRampToValueAtTime(0,start+2);
           oscillator.connect(volume);
           volume.connect(context.destination);
           active.add({oscillator,volume});
@@ -172,12 +173,12 @@
             volume.disconnect();
           };
           oscillator.start(start);
-          oscillator.stop(start+.15);
+          oscillator.stop(start+2);
         }
       } catch { /* unsupported sound does not block calling */ }
     };
     return {
-      start() { if (stopped || timer) return; play(); timer = setInterval(play, 2100); },
+      start() { if (stopped || timer) return; play(); timer = setInterval(play, 6000); },
       stop() {
         if (stopped) return;
         stopped = true;
@@ -196,6 +197,9 @@
   function mountVoicePreferences(current,box,anchor) {
     const star=document.createElement('button'), panel=document.createElement('section');
     const audio=document.createElement('audio');
+    const immediate=current.phoneCallUi===true;
+    const speaker='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M3 9v6h4l5 4V5L7 9H3Zm13 0a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+    const stopIcon='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>';
     star.type='button';
     star.className='ai-chat-voice-star';
     star.setAttribute('aria-label','Выбрать голос');
@@ -205,16 +209,16 @@
     star.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><path d="m12 3 2.8 5.7 6.3.9-4.6 4.5 1.1 6.3-5.6-3-5.6 3 1.1-6.3L3 9.6l6.2-.9L12 3Z" stroke="currentColor" fill="none" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     if (current.phoneCallUi) box.classList.add('ai-chat-voice-library');
     panel.id='fluenviaAiVoicePicker';
-    panel.className='ai-chat-voice-picker';
+    panel.className='ai-chat-voice-picker'+(immediate?' ai-chat-voice-picker-immediate':'');
     panel.setAttribute('aria-labelledby','fluenviaAiVoiceTitle');
     panel.hidden=true;
     panel.innerHTML=`<div class="ai-chat-voice-picker-head">
       <h3 id="fluenviaAiVoiceTitle">Голос ИИ</h3>
       <button type="button" class="ai-chat-voice-picker-close" aria-label="Закрыть выбор голоса">×</button>
-    </div><p>Новый голос включится со следующего звонка.</p>
+    </div><p>${immediate?'Послушай образец справа. Выбранный голос включится при следующем звонке.':'Новый голос включится со следующего звонка.'}</p>
     <fieldset><legend>Выбери один из пяти голосов</legend></fieldset>
     <p role="status" class="ai-chat-voice-picker-status"></p>
-    <button type="button" class="ai-chat-voice-picker-save">Сохранить</button>`;
+    ${immediate?'':'<button type="button" class="ai-chat-voice-picker-save">Сохранить</button>'}`;
     const fieldset=panel.querySelector('fieldset'), status=panel.querySelector('[role=status]');
     const saveButton=panel.querySelector('.ai-chat-voice-picker-save');
     const closeButton=panel.querySelector('.ai-chat-voice-picker-close');
@@ -224,22 +228,25 @@
     const controls=new Map();
     let selected=current.selectedVoice, draft=selected, playing, loading=false, generation=0;
     const safePreview = id => {
-      const path=current.voicePreviewUrls?.[id];
+      const path=current.voicePreviewUrls?.[id] ?? (immediate && current.voicePreviewUrls==null
+        ? '/assets/fluenvia-ai-voice-preview-'+id+'.mp3' : '');
       // Only packaged, voice-identified static assets on this same origin.
       return typeof path==='string' && new RegExp('^/assets/fluenvia-(?:ai-)?voice-(?:preview-)?' + id
         + '(?:-[a-z0-9]+)*\\.(?:mp3|m4a|ogg|wav)$').test(path) ? path : '';
     };
     function render() {
-      for(const [id,{sample,input}] of controls){
+      for(const [id,{line,sample,input}] of controls){
+        if(immediate)line.classList.toggle('is-selected',id===selected);
         input.checked=id===draft;
         input.disabled=loading;
         const available=!!safePreview(id);
-        sample.textContent=playing===id?'Стоп':available?'Послушать':'Нет образца';
+        if(immediate)sample.innerHTML=playing===id?stopIcon:speaker;
+        else sample.textContent=playing===id?'Стоп':available?'Послушать':'Нет образца';
         sample.setAttribute('aria-label',playing===id?'Остановить образец '+prettyVoice(id)
           :available?'Послушать '+prettyVoice(id):'Образец '+prettyVoice(id)+' недоступен');
         sample.disabled=!available || !!current.voiceCallActive;
       }
-      saveButton.disabled=loading || draft===selected || !voiceNames.includes(draft);
+      if(saveButton)saveButton.disabled=loading || draft===selected || !voiceNames.includes(draft);
     }
     function stopPreview() {
       generation++;
@@ -296,12 +303,16 @@
       label.append(input,title);
       line.append(label,sample);
       fieldset.append(line);
-      controls.set(id,{input,sample});
-      input.addEventListener('change',()=>{if(input.checked){draft=id;status.textContent='';render();}});
-      sample.addEventListener('click',()=>void preview(id));
+      controls.set(id,{line,input,sample});
+      input.addEventListener('change',()=>{
+        if(!input.checked)return;
+        draft=id;status.textContent='';render();
+        if(immediate)void save();
+      });
+      sample.addEventListener('click',event=>{event.stopPropagation();void preview(id);});
     }
     async function save() {
-      if (!valid(current) || !box.open || panel.hidden || saveButton.disabled) return;
+      if (!valid(current) || !box.open || panel.hidden || loading || draft===selected || !voiceNames.includes(draft)) return;
       const requested = draft;
       loading=true;
       current.voicePreferenceRevision=(current.voicePreferenceRevision||0)+1;
@@ -319,7 +330,10 @@
         current.selectedVoice=selected;
         status.textContent=prettyVoice(selected)+' сохранён. Он включится со следующего звонка.';
       } catch {
-        if(valid(current))status.textContent='Не удалось сохранить голос. Попробуй ещё раз.';
+        if(valid(current)){
+          if(immediate)draft=selected;
+          status.textContent='Не удалось сохранить голос. Попробуй ещё раз.';
+        }
       } finally {
         loading=false;
         current.savingVoicePreference=false;
@@ -341,7 +355,7 @@
     };
     star.addEventListener('click',toggle);
     closeButton.addEventListener('click',()=>close(true));
-    saveButton.addEventListener('click',()=>void save());
+    saveButton?.addEventListener('click',()=>void save());
     audio.addEventListener('ended',stopPreview);
     box.addEventListener('click',outside);
     box.addEventListener('keydown',keydown);
