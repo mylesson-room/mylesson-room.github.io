@@ -207,10 +207,11 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
         if(voicePreferences)try{selectedVoice=await getPreference(null);}catch{/* keep existing call defaults */}
         let assignedLesson=null;
         if (loadVoiceLesson && authorizedCourses.length) {
-          const voiceLessonSignal=AbortSignal.any([req.signal,AbortSignal.timeout(1600)]);
+          const includeMaterials=extended && get('FLUENVIA_AI_ASSIGNMENT_CONTEXT_ROLLOUT')!=='off' && who.app_metadata?.fluenvia_ai_context_pilot===true;
+          const voiceLessonSignal=AbortSignal.any([req.signal,AbortSignal.timeout(includeMaterials?3200:1600)]);
           try {
             assignedLesson=await loadVoiceLesson({
-              base,anon,bearer,studentId:who.id,courses:authorizedCourses,fetcher,signal:voiceLessonSignal
+              base,anon,bearer,studentId:who.id,courses:authorizedCourses,fetcher,includeMaterials,signal:voiceLessonSignal
             });
           } catch { /* Context outages must not disable existing voice. */ }
         }
