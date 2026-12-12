@@ -1,3 +1,4 @@
+import {voiceAssignmentReference} from './voice-assignment.mjs';
 import {makeHandler} from './handler.mjs';
 import {readAssignmentContext,assignmentContextMessage} from './assignment-context.mjs';
 import {makeLocalIpEligibility} from './region-ip.mjs';
@@ -22,11 +23,10 @@ Deno.serve(makeHandler({
     }:null;
     return {status:'current',lesson:summarize(context.lesson),homework:summarize(context.homework)};
   },
-  loadVoiceLesson: async (args: Parameters<typeof readAssignmentContext>[0]) => {
-    const context=await readAssignmentContext({...args,lessonOnly:true});
-    return context.status==='current' && context.lesson
-      ? {level:context.lesson.level}
-      : null;
+  loadVoiceLesson: async ({includeMaterials,...args}: Parameters<typeof readAssignmentContext>[0] & {includeMaterials?:boolean}) => {
+    const context=await readAssignmentContext({...args,lessonOnly:!includeMaterials});
+    const level=context.status==='current' ? context.lesson?.level : undefined;
+    return {level,...(includeMaterials?{reference:voiceAssignmentReference(context)}:{})};
   },
   pilotDigest:Deno.env.get('FLUENVIA_AI_PILOT_DIGEST') || '',
   studentRollout:Deno.env.get('FLUENVIA_AI_STUDENT_ROLLOUT') !== 'false',

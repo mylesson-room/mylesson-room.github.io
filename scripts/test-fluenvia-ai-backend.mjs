@@ -1,3 +1,4 @@
+import {voiceAssignmentReference} from '../supabase/functions/fluenvia-ai-chat/voice-assignment.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -155,11 +156,11 @@ test('denied streaming turns have no acknowledgment and provider failure termina
 
 const voiceSDP='v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n';
 const callbackJwt='eyJ0ZXN0.asserted.fixture';
-function voiceFixture({actor=id,secret='mock-realtime-key',region='VN',quota=true,ros=['business-ai-finance'],providerCode=201,appMetadata={},userMetadata={},voiceEnabled='true',registerOk=true,voice10Slot=true,watchdogGood=true,callbackKey=callbackJwt}={}) {
+function voiceFixture({actor=id,secret='mock-realtime-key',region='VN',quota=true,ros=['business-ai-finance'],providerCode=201,appMetadata={},userMetadata={},voiceEnabled='true',registerOk=true,voice10Slot=true,watchdogGood=true,callbackKey=callbackJwt,loadVoiceLesson=null,contextRollout='pilot'}={}) {
   const calls=[], scheduled=[];
-  const config={...env,'F voice':secret,FLUENVIA_AI_VOICE_ENABLED:voiceEnabled,FLUENVIA_AI_VOICE_ACTOR_SHA256:pilotDigest};
+  const config={...env,FLUENVIA_AI_ASSIGNMENT_CONTEXT_ROLLOUT:contextRollout,'F voice':secret,FLUENVIA_AI_VOICE_ENABLED:voiceEnabled,FLUENVIA_AI_VOICE_ACTOR_SHA256:pilotDigest};
   const make=makeHandler({
-    get:key=>config[key],studentRollout:true,edgeCountry:()=>region,
+    get:key=>config[key],studentRollout:true,edgeCountry:()=>region,loadVoiceLesson,
     closeAfter:(cb,ms)=>scheduled.push({cb,ms}),
     fetcher:async(url,opts)=>{
       calls.push({url,opts});
@@ -423,4 +424,45 @@ test('opaque browser keys still work for legacy voice but never pay for an uncon
   assert.equal((await empty.watchdog()).status,403);
   assert.equal((await old.watchdog('eyJbm90.the.configured')).status,403);
   assert.equal(old.scheduled.length,1);
+});
+
+test('voice call sends current lesson and homework only for the dual-flag pilot',async()=>{
+  const appMetadata={...tenPilot.appMetadata,fluenvia_ai_context_pilot:true};
+  const section={number:3,title:'Speak',instruction:'Give advice',source:'Assigned reading',prompts:['Student prompt'],key:'SECRET_KEY'};
+  const material=(title)=>({title,hasMaterial:true,sections:[section]});
+  let newHomework='Current homework';
+  const loader=args=>{
+    assert.equal(args.studentId,tenPilot.actor);
+    assert.deepEqual(args.courses,['sweden-a2']);
+    assert.match(args.bearer,/^Bearer /);
+    return {level:'A2',...(args.includeMaterials?{reference:voiceAssignmentReference({
+      status:'current',lesson:material('Current lesson'),homework:material(newHomework)
+    })}:{})};
+  };
+  const voices=voiceFixture({...tenPilot,appMetadata,loadVoiceLesson:loader});
+  const settings=(fixture)=>JSON.parse(fixture.calls.findLast(c=>c.url.endsWith('/realtime/calls')).opts.body.get('session'));
+  assert.equal((await voices.request()).status,200);
+  assert.match(settings(voices).instructions,/Current lesson.*Student prompt.*Current homework.*Assigned reading/);
+  assert.doesNotMatch(settings(voices).instructions,/SECRET_KEY/);
+  assert.equal(settings(voices).audio.output.speed,0.85);
+  newHomework='Replacement homework';
+  assert.equal((await voices.request()).status,200);
+  assert.match(settings(voices).instructions,/Replacement homework/);
+  assert.doesNotMatch(settings(voices).instructions,/Current homework/);
+  for(const options of [{appMetadata:tenPilot.appMetadata,userMetadata:appMetadata},{appMetadata,contextRollout:'off'}]){
+    const other=voiceFixture({...tenPilot,...options,loadVoiceLesson:loader});
+    assert.equal((await other.request()).status,200);
+    assert.doesNotMatch(settings(other).instructions,/CURRENT ASSIGNMENTS/);
+  }
+});
+test('voice assignment reference keeps both section indexes and fits the budget',()=>{
+  const part={title:'Title',hasMaterial:true,sections:Array.from({length:24},(_,i)=>({
+    number:i+1,title:'T'.repeat(110),instruction:'I'.repeat(240),source:'S'.repeat(1350),prompts:Array(14).fill('P'.repeat(200))
+  }))};
+  const ref=voiceAssignmentReference({status:'current',lesson:part,homework:part});
+  assert.equal(ref.lesson.sections.at(-1).number,24);
+  assert.equal(ref.homework.sections.at(-1).number,24);
+  assert.ok(ref.homework.sections[0].instruction);
+  assert.ok(JSON.stringify(ref).length<=10800);
+  assert.deepEqual(voiceAssignmentReference({status:'multiple_courses'}),{status:'unavailable'});
 });
