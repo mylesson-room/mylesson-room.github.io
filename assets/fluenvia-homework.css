@@ -187,3 +187,30 @@ body[data-fluenvia-homework] .fluenvia-homework-word-status:empty{display:none}
   body[data-fluenvia-homework] :is(.layout,.fluenvia-homework-layout){display:block;height:auto;overflow:visible}
   body[data-fluenvia-homework] .fluenvia-homework-layout>.lesson{height:auto}
 }
+
+/* Opt-in homework: keep each numbered task and its saved answer keys, without pagination. */
+body[data-homework-single-page] #lessonPages {
+  display: grid;
+  gap: clamp(18px, 3vw, 30px);
+}
+body[data-homework-single-page] #lessonPages > .page {
+  display: block;
+  min-width: 0;
+  scroll-margin-top: 16px;
+}
+body[data-homework-single-page] #lessonPages > .page > .panel {
+  min-height: 0;
+  padding: clamp(12px, 3vw, 30px);
+  border: 1px solid var(--hw-line);
+}
+body[data-homework-single-page] .pager {
+  display: none;
+}
+body[data-homework-single-page] .footer {
+  padding-bottom: 0;
+}
+@media(max-width:800px) {
+  body[data-homework-single-page] #lessonPages > .page {
+    scroll-margin-top: 88px;
+  }
+}

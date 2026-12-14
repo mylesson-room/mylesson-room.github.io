@@ -55,7 +55,8 @@ function setValue(k,v){
   state.values[k]=v;save();sendAnswer(k,v);
 }
 function getValue(k){return state.values[k]??""}
-function go(n){
+const singlePageHomework = document.body.hasAttribute("data-homework-single-page");
+function go(n, reveal = false){
   state.page=Math.max(0,Math.min(n,LESSONS.length-1));
   document.querySelectorAll(".page").forEach((page,index)=>page.classList.toggle("active",index===state.page));
   document.querySelectorAll('#lessonSections button').forEach((button,index) => {
@@ -67,8 +68,19 @@ function go(n){
   window.FluenviaClassroom?.updatePage(state.page, LESSONS);
   setLessonNavigationAccess();
   updateMoveStudentButton();
-  $(".lesson-content").scrollTop=0;
-  if(window.matchMedia("(max-width: 800px)").matches){
+  if (singlePageHomework && reveal) {
+    const section = document.getElementById("page-"+state.page);
+    requestAnimationFrame(() => {
+      const heading = section?.querySelector("h2");
+      if (heading) {
+        heading.tabIndex = -1;
+        heading.focus({preventScroll:true});
+      }
+      section?.scrollIntoView({block:"start"});
+    });
+  }
+  if (!singlePageHomework) $(".lesson-content").scrollTop=0;
+  if(!singlePageHomework && window.matchMedia("(max-width: 800px)").matches){
     const content=$(".lesson-content");
     const headerHeight=$("header").getBoundingClientRect().height;
     window.scrollTo({top:Math.max(0,window.scrollY+content.getBoundingClientRect().top-headerHeight),behavior:"instant"});
@@ -88,7 +100,7 @@ function sendPagePresence(){
 }
 function navigateFromControls(nextPage){
   // Each participant moves locally. Position reports do not navigate the other participant.
-  go(nextPage);
+  go(nextPage, true);
   sendPagePresence();
 }
 function setLessonNavigationAccess(){
