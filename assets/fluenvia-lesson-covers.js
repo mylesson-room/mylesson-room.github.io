@@ -5,6 +5,10 @@
 (() => {
   'use strict';
   const covers=Object.freeze({
+    'art-b1-08.html': 'assets/wave.webp',
+    'general-english-b1-stories-03.html': 'assets/market-street.webp',
+    'irina-hotel-a2-07.html': 'assets/irina07-lobby.webp',
+    'pharma-c1-ai-accountability.html': 'assets/decision-meeting.webp',
     'irina-hotel-a2-06.html': 'assets/irina-hotel-stay-cover.svg',
     'alla-apartment-a2-02.html': 'assets/alla-apartment-a2-cover.svg',
     'business-ai-finance-b2-02.html': 'assets/fluenvia-michael-finance.jpg',
