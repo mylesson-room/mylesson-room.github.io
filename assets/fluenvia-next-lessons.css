@@ -1,0 +1,10 @@
+.next-lesson-photo{margin: 0 0 18px;max-inline-size:100%;min-inline-size:0}
+.next-lesson-photo img{display:block;inline-size:min(100%,760px);block-size:auto;max-block-size:425px;object-fit:contain;object-position:left center;background:#f0f2f4;border-radius:16px}
+.next-lesson-photo figcaption{font-size:.82rem;color:#51586b;margin-block-start:6px}
+.next-lesson-word{padding:9px 12px;border:1px solid #dce4ee;background:#f6f9fc;border-radius:12px;margin:8px 0;max-inline-size:100%;overflow-wrap:anywhere}
+.next-lesson-word p{margin:.3rem 0}
+.next-lesson-word button{margin-inline-start:8px;min-inline-size:44px;min-block-size:44px}
+body[data-page-scope="art-b1-08"] .unified-question label,
+body[data-page-scope="general-english-b1-stories-03"] .unified-question label,
+body[data-page-scope="irina-hotel-a2-07"] .unified-question label,
+body[data-page-scope="pharma-c1-ai-accountability"] .unified-question label{min-block-size:44px;box-sizing:border-box;display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}

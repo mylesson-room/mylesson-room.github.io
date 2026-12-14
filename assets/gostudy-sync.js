@@ -449,6 +449,16 @@
     });
     window.addEventListener('pageshow',event=>{if(event.persisted&&authorizedStudent)refreshCentralCabinet(centralCourse,authorizedStudent);});
     window.addEventListener('focus',()=>{if(authorizedStudent)refreshCentralCabinet(centralCourse,authorizedStudent);});
+    // An open cabinet for these courses reflects teacher assignment without reload.
+    if (['country-house','pharma-c1','general-english-b1-stories'].includes(centralCourse)) {
+      let polling=false;
+      setInterval(async()=>{
+        if(!authorizedStudent||document.hidden||polling)return;
+        polling=true;
+        try{await refreshCentralCabinet(centralCourse,authorizedStudent);}
+        finally{polling=false;}
+      }, 4000);
+    }
   }
   if (document.body?.hasAttribute('data-finance-live')) {
     window.GoStudyFinanceAuth = {token, request, supportsResponseStream:true, userId: () => session?.user?.id, getUser: () => session?.user, classroomStudent};

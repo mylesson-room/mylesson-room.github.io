@@ -165,6 +165,11 @@ CLEAN_ROUTE_CABINETS = {
     'student-travel-a2.html',
 }
 CLEAN_ROUTE_LESSONS = {
+    'art-b1-08.html',
+    'general-english-b1-stories-03.html',
+    'irina-hotel-a2-07.html',
+    'pharma-c1-ai-accountability.html',
+
     'alla-apartment-a2-02.html',
     'art-b1-03.html',
     'art-b1-04.html',

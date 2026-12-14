@@ -20,7 +20,7 @@
       if (data.kind === 'route') return cards(data.stops,'case-column');
       return '<div class="tip"><strong>'+escape(data.icon)+' '+escape(data.title)+'</strong><p>'+escape(data.detail)+'</p></div>';
     }
-    const pickerPlaceholder = singlePageHomework ? 'Выбрать' : 'Choose…';
+    const pickerPlaceholder = (singlePageHomework || document.body.hasAttribute('data-localized-exercise-labels')) ? 'Выбрать' : 'Choose…';
     function exercise(step, page) {
       if (step.type === 'choice' || step.type === 'match' || step.type === 'gap') {
         return step.items.map(([prompt,options,correct],slot) => {
@@ -116,6 +116,8 @@
               '<button type="button" data-lesson-word="'+index+'">+ '+escape(word.en)+'</button>'
             ).join('')+'</div>';
         }
+      }
+      if (!step.html || step.sharedExerciseAfterHtml === true) {
         if (step.teacherNotes) {
           content += '<details data-teacher-only hidden><summary>Карточка преподавателя</summary><p>'+escape(step.teacherNotes)+'</p></details>';
         }
