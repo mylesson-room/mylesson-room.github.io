@@ -601,6 +601,7 @@
 
   const destinations = new Map([
     ['business-ai-finance', {name:'AI in Finance · B2',path:'student-business-ai-finance.html'}],
+    ['general-english-a1', {name:'General English · A1',path:'student-general-english-a1.html'}],
     ['engineering-c1', {name:'Engineering English · C1',path:'student-engineering-c1.html'}],
     ['general-english-b2', {name:'General English B2',path:'student-general-english-b2.html',keys:generalB2Keys}],
     ['sports-b2', {name:'World Football Academies · B2',path:'student-sports-b2.html',keys:sportsB2Keys}],
@@ -1663,6 +1664,7 @@
     const financeLesson = 'business-ai-finance-b2-02.html';
     const legacyTeacherCourses = new Set(['art_b1','ielts_reading','sweden_a2']);
     const teacherCatalog = {...classroomCatalog,
+      general_english_a1:{name:'General English · A1',lessons:[{number:1,title:'First Meetings',lesson:'general-english-a1-01.html',lessonKey:'gostudy-general-english-a1-01-v1'}]},
       engineering_c1:{name:'Engineering English · C1',lessons:[{number:1,title:'AI in wind turbines and satellites',lesson:'engineering-c1-01.html',lessonKey:'gostudy-engineering-c1-01-v1'}]},
       art_b1:{name:'Art & Mosaics · B1',lessons:[{title:'Small pieces, big ideas',lesson:'art-mosaics-b1.html',homework:'art-b1-homework.html'},{title:'Every picture has a story',lesson:'art-b1-02.html',homework:'art-b1-02-homework.html'},{title:'The Gallery Makeover',lesson:'art-b1-03.html',lessonKey:'gostudy-art-b1-03-v1',homework:'art-b1-03-homework.html',homeworkKey:'gostudy-art-b1-03-homework-v1'},{number:4,title:'The Story Behind the Mosaic',lesson:'art-b1-04.html',lessonKey:'gostudy-art-b1-04-v1',homework:'art-b1-04-homework.html',homeworkKey:'gostudy-art-b1-04-homework-v1'},{number:5,title:'Can We Save the Past?',lesson:'art-b1-05.html',lessonKey:'gostudy-art-b1-05-v1',homework:'art-b1-05-homework.html',homeworkKey:'gostudy-art-b1-05-homework-v1'},{number:6,title:'Which Mural Belongs Here?',lesson:'art-b1-06.html',lessonKey:'gostudy-art-b1-06-v1',homework:'art-b1-06-homework.html',homeworkKey:'gostudy-art-b1-06-homework-v1'},{number:7,title:'Up Close, From Far Away',lesson:'art-b1-07.html',lessonKey:'gostudy-art-b1-07-v1',homework:'art-b1-06-homework.html',homeworkKey:'gostudy-art-b1-06-homework-v1'}]},
       ielts_reading:{name:'IELTS Reading',lessons:[{title:'IELTS Reading · Lesson 1',lesson:'ielts-reading-01.html',homework:'ielts-reading-01-homework.html'},{number:4,title:'IELTS Academic Reading 04',lesson:'ielts-reading-04.html'}]},
