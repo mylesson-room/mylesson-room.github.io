@@ -22,8 +22,8 @@ for file in sorted(ROOT.glob('*.html')):
     elif ('data-fluenvia-clean-lesson' in html or (file.name.startswith('business-ai-finance-b2-')
           and 'gostudy-clean-lesson-entry.js' in html)):
         manifest['lesson'].append('/' + file.name)
-if len(manifest['cabinet']) != 18:
-    raise SystemExit(f'Expected 18 canonical student destinations: {manifest["cabinet"]}')
+if len(manifest['cabinet']) != 19 or '/student-general-english-a1.html' not in manifest['cabinet'] or '/general-english-a1-01.html' not in manifest['lesson']:
+    raise SystemExit(f'Expected 19 canonical student destinations including General English A1: {manifest["cabinet"]}')
 manifest_asset = 'assets/gostudy-student-route-manifest.json'
 manifest_bytes = json.dumps(manifest, ensure_ascii=False, separators=(',', ':')).encode()
 (ROOT / manifest_asset).write_bytes(manifest_bytes)
