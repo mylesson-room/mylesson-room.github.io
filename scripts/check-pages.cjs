@@ -1502,7 +1502,8 @@ async function main() {
     const catalog = runInNewContext('('+source.match(/const classroomCatalog = ([^\n]+);/)[1]+')');
     const destinationBlock = source.match(/const destinations = new Map\(\[([\s\S]*?)\n  \]\);/)[1];
     const activePaths = destinationBlock.split('\n').filter(line=>/student-[\w-]+\.html/.test(line)&&!line.includes('archived:true')).map(line=>line.match(/student-[\w-]+\.html/)[0]);
-    assert.equal(new Set(activePaths).size,18,'Confirmed active cabinet registry');
+    assert.equal(new Set(activePaths).size,19,'Confirmed active cabinet registry');
+    assert.ok(activePaths.includes('student-general-english-a1.html'),'New A1 cabinet is registered');
     assert.ok(!activePaths.includes('student-travel-b2.html')&&!activePaths.includes('student-turkey.html'),'Archived cabinets excluded from active registry');
     const studentId = '11111111-1111-4111-8111-111111111111';
     // Run the changed B1 parity case first, then all other regressions.
