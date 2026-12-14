@@ -153,6 +153,7 @@ CLEAN_ROUTE_CABINETS = {
     'student-feed-b2.html',
     'student-finance-b1.html',
     'student-first-sales.html',
+    'student-general-english-a1.html',
     'student-general-english-b1-stories.html',
     'student-general-english-b1.html',
     'student-general-english-b2.html',
@@ -177,6 +178,7 @@ CLEAN_ROUTE_LESSONS = {
     'finance-b1-exchange-rate.html',
     'finance-b1-business-models.html',
     'first-sales-c1-03.html',
+    'general-english-a1-01.html',
     'general-english-b1-01.html',
     'general-english-b1-stories-01.html',
     'general-english-b1-stories-02.html',
@@ -196,6 +198,9 @@ CLEAN_ROUTE_LESSONS = {
 }
 
 def enable_student_ai(path, html):
+    # This course is a protected lesson rollout only, not part of AI or voice.
+    if path.name == 'student-general-english-a1.html':
+        return html
     if path.name not in CLEAN_ROUTE_CABINETS | {'student-business-ai-finance.html'}:
         return html
     css = 'assets/fluenvia-ai-pilot.css'

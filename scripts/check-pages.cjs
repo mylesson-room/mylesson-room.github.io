@@ -1216,11 +1216,22 @@ async function checkStudentWithoutCourse(browser, origin) {
     await sp.locator('#unified-login-email').fill(pupilEmail);
     await sp.locator('#unified-password').fill(password);
     await sp.locator('#unified-login button[type=submit]').click();
-    await sp.getByRole('heading',{name:'Личный кабинет',exact:true}).waitFor();
-    await sp.getByText('Преподаватель пока не назначил курс.').waitFor();
-    assert.equal(await sp.locator('#unified-destinations button').count(),0);
+    async function checkEmptyCabinet() {
+      await sp.waitForURL('**/cabinet/');
+      const welcome = 'Добро пожаловать!';
+      const main = sp.getByRole('main',{name:welcome,exact:true});
+      await main.getByRole('heading',{name:welcome,level:1,exact:true}).waitFor();
+      await main.getByText('Преподаватель пока не назначил курс.',{exact:true}).waitFor();
+      await main.getByRole('heading',{name:'Уроки',level:2,exact:true}).waitFor();
+      await main.getByRole('heading',{name:'Домашние задания',level:2,exact:true}).waitFor();
+      assert.equal(await main.getByRole('link').count(),0);
+      assert.deepEqual(await main.getByRole('button').allTextContents(),['Выйти']);
+      assert.equal(await sp.locator('#unified-login').isVisible(),false);
+      assert.equal(await sp.locator('.login-visual').isVisible(),false);
+    }
+    await checkEmptyCabinet();
     await sp.reload();
-    await sp.getByRole('heading',{name:'Личный кабинет',exact:true}).waitFor();
+    await checkEmptyCabinet();
 
     await course.selectOption('travel_a2');
     await create();
@@ -1230,7 +1241,12 @@ async function checkStudentWithoutCourse(browser, origin) {
     assert.equal(await roster.locator('.teacher-student-identity strong').innerText(),pupilName,'Later enrollment keeps the original name');
     assert.equal(await roster.getByText('Без курса',{exact:true}).count(),0);
     await sp.reload();
-    await sp.waitForURL('**/student-travel-a2.html');
+    await sp.waitForFunction(() => window.FluenviaStudentRoutes?.source === '/student-travel-a2.html');
+    assert.equal(new URL(sp.url()).pathname,'/cabinet/');
+    await sp.locator('meta[name="gostudy-course"][content="travel-a2"]').waitFor({state:'attached'});
+    await sp.locator('.hello h1').filter({hasText:/^Hi(?:, .+)?!$/}).waitFor({state:'attached'});
+    await sp.locator('.lesson-card-link').waitFor({state:'attached'});
+    assert.equal(await sp.locator('#unassigned-cabinet').count(),0);
     console.log('No-course onboarding: teacher creation, retry, authorization, mobile empty cabinet, reload and later enrollment verified');
   } finally {
     await Promise.all([teacherContext.close(),studentContext.close()]);
@@ -1506,7 +1522,8 @@ async function main() {
     const catalog = runInNewContext('('+source.match(/const classroomCatalog = ([^\n]+);/)[1]+')');
     const destinationBlock = source.match(/const destinations = new Map\(\[([\s\S]*?)\n  \]\);/)[1];
     const activePaths = destinationBlock.split('\n').filter(line=>/student-[\w-]+\.html/.test(line)&&!line.includes('archived:true')).map(line=>line.match(/student-[\w-]+\.html/)[0]);
-    assert.equal(new Set(activePaths).size,18,'Confirmed active cabinet registry');
+    assert.equal(new Set(activePaths).size,19,'Confirmed active cabinet registry');
+    assert.ok(activePaths.includes('student-general-english-a1.html'),'New A1 cabinet is registered');
     assert.ok(!activePaths.includes('student-travel-b2.html')&&!activePaths.includes('student-turkey.html'),'Archived cabinets excluded from active registry');
     const studentId = '11111111-1111-4111-8111-111111111111';
     // Run the changed B1 parity case first, then all other regressions.

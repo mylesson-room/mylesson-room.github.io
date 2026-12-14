@@ -601,6 +601,7 @@
 
   const destinations = new Map([
     ['business-ai-finance', {name:'AI in Finance · B2',path:'student-business-ai-finance.html'}],
+    ['general-english-a1', {name:'General English · A1',path:'student-general-english-a1.html'}],
     ['engineering-c1', {name:'Engineering English · C1',path:'student-engineering-c1.html'}],
     ['general-english-b2', {name:'General English B2',path:'student-general-english-b2.html',keys:generalB2Keys}],
     ['sports-b2', {name:'World Football Academies · B2',path:'student-sports-b2.html',keys:sportsB2Keys}],
@@ -649,6 +650,21 @@
       form.hidden = !!session;
       dashboard.hidden = !session;
       email.textContent = session?.user?.email || '';
+    }
+
+    function renderUnassignedCabinet() {
+      const cabinet = document.getElementById('unassigned-cabinet');
+      const shell = cabinet?.closest('.login-shell');
+      const heading = document.getElementById('unassigned-title');
+      if (!cabinet || !shell || !heading) return false;
+      const name = session?.user?.user_metadata?.display_name;
+      const displayName = typeof name === 'string' ? name.trim().slice(0, 80) : '';
+      heading.textContent = displayName ? `Привет, ${displayName}!` : 'Добро пожаловать!';
+      for (const block of shell.querySelectorAll(':scope > .login-content, :scope > .login-visual')) block.hidden = true;
+      shell.setAttribute('aria-labelledby', heading.id);
+      shell.setAttribute('data-no-course-cabinet', '');
+      cabinet.hidden = false;
+      return true;
     }
 
     async function open(destination) {
@@ -712,14 +728,16 @@
       if (!options.length && session.user.app_metadata?.gostudy_without_course === true) {
         rememberedKey = studentSessionKey;
         localStorage.setItem(rememberedKey, JSON.stringify(session));
-        if (canonicalLogin || studentRoutes?.mode === 'lesson' || studentRoutes?.mode === 'homework') {
+        if (location.pathname !== '/cabinet/') {
           studentResume(true);navigating=true;location.replace('/cabinet/');return;
         }
         document.title = 'Личный кабинет · Fluenvia';
-        document.getElementById('unified-title').textContent = 'Личный кабинет';
-        document.getElementById('unified-description').textContent = 'Преподаватель пока не назначил курс.';
         list.replaceChildren();
         status.textContent = '';
+        if (!renderUnassignedCabinet()) {
+          document.getElementById('unified-title').textContent = 'Личный кабинет';
+          document.getElementById('unified-description').textContent = 'Преподаватель пока не назначил курс.';
+        }
         return;
       }
       const preferred = studentRoutes?.phase === 'bootstrap'
@@ -750,12 +768,14 @@
       });
     });
     retry.addEventListener('click', () => run(loadDestinations));
-    signout.addEventListener('click', () => {
+    function handleSignout() {
       studentResume(true);
       if (savedSession()?.user.id === session?.user.id) localStorage.removeItem(rememberedKey);
       storeTabSession(null);
       location.reload();
-    });
+    }
+    signout.addEventListener('click', handleSignout);
+    document.getElementById('unassigned-signout')?.addEventListener('click', handleSignout);
     renderSession();
     if (session) run(loadDestinations);
     else if (studentRoutes?.phase === 'bootstrap') loginForStudentRoute();
@@ -1663,6 +1683,7 @@
     const financeLesson = 'business-ai-finance-b2-02.html';
     const legacyTeacherCourses = new Set(['art_b1','ielts_reading','sweden_a2']);
     const teacherCatalog = {...classroomCatalog,
+      general_english_a1:{name:'General English · A1',lessons:[{number:1,title:'First Meetings',lesson:'general-english-a1-01.html',lessonKey:'gostudy-general-english-a1-01-v1'}]},
       engineering_c1:{name:'Engineering English · C1',lessons:[{number:1,title:'AI in wind turbines and satellites',lesson:'engineering-c1-01.html',lessonKey:'gostudy-engineering-c1-01-v1'}]},
       art_b1:{name:'Art & Mosaics · B1',lessons:[{title:'Small pieces, big ideas',lesson:'art-mosaics-b1.html',homework:'art-b1-homework.html'},{title:'Every picture has a story',lesson:'art-b1-02.html',homework:'art-b1-02-homework.html'},{title:'The Gallery Makeover',lesson:'art-b1-03.html',lessonKey:'gostudy-art-b1-03-v1',homework:'art-b1-03-homework.html',homeworkKey:'gostudy-art-b1-03-homework-v1'},{number:4,title:'The Story Behind the Mosaic',lesson:'art-b1-04.html',lessonKey:'gostudy-art-b1-04-v1',homework:'art-b1-04-homework.html',homeworkKey:'gostudy-art-b1-04-homework-v1'},{number:5,title:'Can We Save the Past?',lesson:'art-b1-05.html',lessonKey:'gostudy-art-b1-05-v1',homework:'art-b1-05-homework.html',homeworkKey:'gostudy-art-b1-05-homework-v1'},{number:6,title:'Which Mural Belongs Here?',lesson:'art-b1-06.html',lessonKey:'gostudy-art-b1-06-v1',homework:'art-b1-06-homework.html',homeworkKey:'gostudy-art-b1-06-homework-v1'},{number:7,title:'Up Close, From Far Away',lesson:'art-b1-07.html',lessonKey:'gostudy-art-b1-07-v1',homework:'art-b1-06-homework.html',homeworkKey:'gostudy-art-b1-06-homework-v1'}]},
       ielts_reading:{name:'IELTS Reading',lessons:[{title:'IELTS Reading · Lesson 1',lesson:'ielts-reading-01.html',homework:'ielts-reading-01-homework.html'},{number:4,title:'IELTS Academic Reading 04',lesson:'ielts-reading-04.html'}]},

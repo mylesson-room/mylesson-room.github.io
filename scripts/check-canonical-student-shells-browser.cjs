@@ -208,34 +208,66 @@ const server=http.createServer((req,res)=>{
     console.log('PASS guest canonical login, authorized multi-course selection, once-only resume, and no homework');
   }finally{await signedOut.close();}
 
-  const withoutCourse=await browser.newContext();
-  try{
-    await withoutCourse.route('**/*',route=>{
-      const req=route.request(),url=new URL(req.url());
-      if(url.origin===base)return route.continue();
-      if(!url.hostname.endsWith('.supabase.co'))return route.abort();
-      if(url.pathname==='/auth/v1/token') return route.fulfill({json:{
-        user:{id:syntheticStudent,email:'unassigned@example.test',app_metadata:{gostudy_without_course:true}},
-        access_token:'no-course-fixture',refresh_token:'fixture-refresh',expires_in:3600
-      }});
-      assert.equal(req.headers().authorization,'Bearer no-course-fixture');
-      if(url.pathname.endsWith('/gostudy_my_destinations'))return route.fulfill({json:[]});
-      throw Error('No private content should be requested before a course is assigned');
-    });
-    const page=await withoutCourse.newPage(),paths=[];
-    page.on('framenavigated',frame=>{if(frame===page.mainFrame())paths.push(new URL(frame.url()).pathname);});
-    await page.goto(base+'/login/?next=https://untrusted.example.test/',{waitUntil:'commit'});
-    const form=page.locator('#unified-login');
-    await form.locator('[name=email]').fill('unassigned@example.test');
-    await form.locator('[name=password]').fill('synthetic-password');
-    await form.locator('button').click();
-    await page.getByText('Преподаватель пока не назначил курс.',{exact:true}).waitFor();
-    assert.deepEqual(paths,['/login/','/cabinet/'],'untrusted return query never controls navigation');
-    assert.equal(await page.locator('.lesson-card-link').count(),0);
-    await page.reload({waitUntil:'commit'});
-    await page.getByText('Преподаватель пока не назначил курс.',{exact:true}).waitFor();
-    assert.equal(new URL(page.url()).pathname,'/cabinet/');
-    console.log('PASS canonical no-course landing, reload, and ignored outside return hint');
-  }finally{await withoutCourse.close();}
+  for (const legacy of [false,true]) {
+    const withoutCourse=await browser.newContext({viewport:legacy?{width:1366,height:900}:{width:360,height:800}});
+    try {
+      let enrolled=false, pendingPrivateReads=0;
+      const displayName=legacy?'<b>Лариса</b>':'Лариса';
+      await withoutCourse.route('**/*',route=>{
+        const req=route.request(),url=new URL(req.url());
+        if(url.origin===base)return route.continue();
+        if(!url.hostname.endsWith('.supabase.co'))return route.abort();
+        const user={id:syntheticStudent,email:'unassigned@example.test',app_metadata:{gostudy_without_course:true},user_metadata:{display_name:displayName}};
+        if(url.pathname==='/auth/v1/token') return route.fulfill({json:{
+          user, access_token:'no-course-fixture',refresh_token:'fixture-refresh',expires_in:3600
+        }});
+        assert.equal(req.headers().authorization,'Bearer no-course-fixture');
+        if(url.pathname.endsWith('/gostudy_my_destinations'))return route.fulfill({json:enrolled?[{course:'travel-a2'}]:[]});
+        if(!enrolled) pendingPrivateReads++;
+        if(url.pathname==='/auth/v1/user')return route.fulfill({json:user});
+        if(url.pathname.endsWith('/gostudy_classroom_rooms'))return route.fulfill({json:[{id:room,student_id:syntheticStudent,teacher_id:teacher,course:'travel-a2',lesson_path:'travel-a2-change-of-plan.html'}]});
+        if(url.pathname.endsWith('/gostudy_current_cabinet_assignments'))return route.fulfill({json:[{student_id:syntheticStudent,course:'travel-a2',source:'cabinet_assignment',lesson_path:'travel-a2-change-of-plan.html',title:'Assigned fixture',homework_path:null,homework_title:null}]});
+        return route.fulfill({json:[]});
+      });
+      const page=await withoutCourse.newPage(),paths=[];
+      page.on('framenavigated',frame=>{if(frame===page.mainFrame())paths.push(new URL(frame.url()).pathname);});
+      const initial=legacy?'/login.html':'/login/';
+      await page.goto(base+initial+'?next=https://untrusted.example.test/',{waitUntil:'commit'});
+      const form=page.locator('#unified-login'), cabinet=page.locator('#unassigned-cabinet');
+      async function signIn() {
+        await form.locator('[name=email]').fill('unassigned@example.test');
+        await form.locator('[name=password]').fill('synthetic-password');
+        await form.locator('button').click();
+        await cabinet.waitFor({state:'visible'});
+      }
+      await form.waitFor({state:'visible'});
+      assert.equal(await cabinet.isVisible(),false);
+      await signIn();
+      assert.deepEqual(paths,[initial,'/cabinet/'],'untrusted return query never controls navigation');
+      assert.equal(await cabinet.locator('h1').textContent(),`Привет, ${displayName}!`);
+      assert.equal(await cabinet.locator('h1 b').count(),0,'display name renders as text, not markup');
+      assert.equal(await cabinet.locator('h2').count(),2);
+      assert.equal(await cabinet.locator('a').count(),0,'no lesson or homework links before enrollment');
+      assert.equal(await form.isVisible(),false);
+      assert.equal(await page.locator('.login-visual').isVisible(),false);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+      await page.reload({waitUntil:'commit'});
+      await cabinet.waitFor({state:'visible'});
+      assert.equal(pendingPrivateReads,0,'only course discovery before enrollment');
+      if (legacy) {
+        await cabinet.getByRole('button',{name:'Выйти'}).click();
+        await form.waitFor({state:'visible'});
+        assert.equal(await cabinet.isVisible(),false);
+        assert.equal(new URL(page.url()).pathname,'/login/');
+      } else {
+        enrolled=true;
+        await page.reload({waitUntil:'commit'});
+        await page.waitForFunction(()=>window.FluenviaStudentRoutes?.source==='/student-travel-a2.html');
+        assert.equal(new URL(page.url()).pathname,'/cabinet/');
+        assert.equal(await cabinet.count(),0,'assigned course opens the ordinary cabinet');
+      }
+      console.log('PASS unassigned student cabinet: '+(legacy?'legacy login and sign out':'mobile canonical login and enrollment'));
+    }finally{await withoutCourse.close();}
+  }
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);server.close();process.exitCode=1;});

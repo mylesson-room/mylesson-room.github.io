@@ -18,7 +18,10 @@ for(const file of files.filter(file=>file.startsWith('student-')||file.includes(
 const current=['assets/fluenvia-ai-pilot.js','assets/fluenvia-ai-pilot.css'];
 for(const file of cabinets) {
  const html=read(file);
- for(const path of current) assert.ok(html.includes(stamp(path)),file+': stale or absent shared chat asset');
+ if(file==='student-general-english-a1.html'){
+  for(const path of current)assert.ok(!html.includes(path),file+': lesson-only rollout must not load the AI assets');
+  assert.ok(!html.includes('data-fluenvia-ai-pilot'),file+': AI pilot must remain off');
+ }else for(const path of current) assert.ok(html.includes(stamp(path)),file+': stale or absent shared chat asset');
  const sync='assets/gostudy-sync.js';
  if(html.includes(sync))assert.ok(html.includes(stamp(sync)),file+': stale sync adapter');
 }
