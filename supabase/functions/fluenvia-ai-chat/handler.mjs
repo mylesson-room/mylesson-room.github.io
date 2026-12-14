@@ -7,7 +7,7 @@ export const studentCourses = Object.freeze([
   'business-ai-finance','engineering-c1','general-english-b2','sports-b2',
   'general-english-b1-stories','general-english-b1','country-house','business-ai',
   'art-b1','ielts-reading','english-placement','sweden-a2','travel-a2','finance-b1',
-  'tiktok-a2','feed-b2','first-sales','pharma-c1'
+  'tiktok-a2','feed-b2','first-sales','pharma-c1','general-english-a1'
 ]);
 const activeCourseSet = new Set(studentCourses);
 const spokenVoices = new Set(['marin','cedar','coral','sage','verse']);
@@ -158,7 +158,9 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
       const country = edgeCountry(req);
       const eligibleRegion = country === null ? await edgeIpAllowed(req) : supportedCountrySet.has(country);
       if (!eligibleRegion) return json({error:'region_unavailable'},403);
-      const voiceAllowed=voiceConfigured && (actorDigest===voiceActor || additionalVoicePilot);
+      // The new A1-only cohort gets the standard written chat, not voice.
+      const hasVoiceEligibleCourse=authorizedCourses.some(course=>course!=='general-english-a1');
+      const voiceAllowed=voiceConfigured && hasVoiceEligibleCourse && (actorDigest===voiceActor || additionalVoicePilot);
       const voicePreferences=voiceAllowed && get('FLUENVIA_AI_VOICE_PREFERENCES')!=='false';
       const getPreference=async choice=>{
         const res=await fetcher(base+'/rest/v1/rpc/fluenvia_ai_voice_preference',{
