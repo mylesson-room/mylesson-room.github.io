@@ -651,6 +651,21 @@
       email.textContent = session?.user?.email || '';
     }
 
+    function renderUnassignedCabinet() {
+      const cabinet = document.getElementById('unassigned-cabinet');
+      const shell = cabinet?.closest('.login-shell');
+      const heading = document.getElementById('unassigned-title');
+      if (!cabinet || !shell || !heading) return false;
+      const name = session?.user?.user_metadata?.display_name;
+      const displayName = typeof name === 'string' ? name.trim().slice(0, 80) : '';
+      heading.textContent = displayName ? `Привет, ${displayName}!` : 'Добро пожаловать!';
+      for (const block of shell.querySelectorAll(':scope > .login-content, :scope > .login-visual')) block.hidden = true;
+      shell.setAttribute('aria-labelledby', heading.id);
+      shell.setAttribute('data-no-course-cabinet', '');
+      cabinet.hidden = false;
+      return true;
+    }
+
     async function open(destination) {
       if (destination.keys) {
         keys.clear();
@@ -712,14 +727,16 @@
       if (!options.length && session.user.app_metadata?.gostudy_without_course === true) {
         rememberedKey = studentSessionKey;
         localStorage.setItem(rememberedKey, JSON.stringify(session));
-        if (canonicalLogin || studentRoutes?.mode === 'lesson' || studentRoutes?.mode === 'homework') {
+        if (location.pathname !== '/cabinet/') {
           studentResume(true);navigating=true;location.replace('/cabinet/');return;
         }
         document.title = 'Личный кабинет · Fluenvia';
-        document.getElementById('unified-title').textContent = 'Личный кабинет';
-        document.getElementById('unified-description').textContent = 'Преподаватель пока не назначил курс.';
         list.replaceChildren();
         status.textContent = '';
+        if (!renderUnassignedCabinet()) {
+          document.getElementById('unified-title').textContent = 'Личный кабинет';
+          document.getElementById('unified-description').textContent = 'Преподаватель пока не назначил курс.';
+        }
         return;
       }
       const preferred = studentRoutes?.phase === 'bootstrap'
@@ -750,12 +767,14 @@
       });
     });
     retry.addEventListener('click', () => run(loadDestinations));
-    signout.addEventListener('click', () => {
+    function handleSignout() {
       studentResume(true);
       if (savedSession()?.user.id === session?.user.id) localStorage.removeItem(rememberedKey);
       storeTabSession(null);
       location.reload();
-    });
+    }
+    signout.addEventListener('click', handleSignout);
+    document.getElementById('unassigned-signout')?.addEventListener('click', handleSignout);
     renderSession();
     if (session) run(loadDestinations);
     else if (studentRoutes?.phase === 'bootstrap') loginForStudentRoute();
