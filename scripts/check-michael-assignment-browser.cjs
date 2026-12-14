@@ -78,7 +78,7 @@ const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while
     if(req.method()==='POST'){const body=req.postDataJSON();events.push({...body,actor,seq:++seq,created_at:new Date().toISOString()});return json(null,201);}
     const cursor=Number((url.searchParams.get('seq')||'gt.0').slice(3));return json(events.filter(e=>e.seq>cursor).slice(0,500));
    }
-   if(url.pathname.endsWith('/gostudy_teacher_student_emails'))return json([{id:STUDENT,email:'student@example.test'}]);
+   if(url.pathname.endsWith('/gostudy_teacher_student_directory'))return json([{id:STUDENT,email:'student@example.test',without_course:false}]);
    if(url.pathname.includes('/rpc/'))return json([]);
    return json([]);
   });
