@@ -1218,7 +1218,7 @@ async function checkStudentWithoutCourse(browser, origin) {
     await sp.locator('#unified-login button[type=submit]').click();
     async function checkEmptyCabinet() {
       await sp.waitForURL('**/cabinet/');
-      const welcome = 'Добро пожаловать!';
+      const welcome = `Привет, ${pupilName}!`;
       const main = sp.getByRole('main',{name:welcome,exact:true});
       await main.getByRole('heading',{name:welcome,level:1,exact:true}).waitFor();
       await main.getByText('Преподаватель пока не назначил курс.',{exact:true}).waitFor();
