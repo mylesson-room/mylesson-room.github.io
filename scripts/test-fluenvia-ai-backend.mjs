@@ -35,7 +35,7 @@ function fixture({studentRollout=true, edge='VN', auth=user, authCode=200,
   return {calls,run};
 }
 
-test('matches active cabinet courses, except explicit non-AI rollout scopes',async()=>{
+test('matches active cabinet courses',async()=>{
   const src=await readFile(new URL('../assets/gostudy-sync.js',import.meta.url),'utf8');
   const map=src.split('const destinations = new Map([\n')[1].split('\n  ]);')[0];
   const courses=map.split('\n').filter(line=>!line.includes('archived:true')).map(line=>{
@@ -43,17 +43,27 @@ test('matches active cabinet courses, except explicit non-AI rollout scopes',asy
     if (token.startsWith("'")) return token.slice(1,-1);
     return src.match(new RegExp("const "+token+" = '([^']+)'"))[1];
   }).filter(code=>code!=='teacher');
-  const lessonOnlyCourses = new Set(['general-english-a1']);
-  for (const code of lessonOnlyCourses) {
-    assert.ok(courses.includes(code), 'Expected lesson-only cabinet to be active: '+code);
-    assert.ok(!studentCourses.includes(code), 'Lesson-only cabinet must not be eligible for AI: '+code);
-  }
-  assert.deepEqual([...studentCourses].sort(),courses.filter(code=>!lessonOnlyCourses.has(code)).sort());
+  assert.deepEqual([...studentCourses].sort(),courses.sort());
 });
 
-test('blocks the new A1 cabinet from AI discovery, chat and voice without quota or provider calls',async()=>{
-  for (const [payload, search] of [[undefined,''],[{messages},''],[undefined,'?voice=1']]) {
-    const {calls,run}=fixture({courses:['general-english-a1'],pilot:'',closeAfter:()=>assert.fail('Unexpected watchdog'),settings:{OPENAI_REALTIME_API_KEY:'synthetic-a1-voice-key',FLUENVIA_AI_VOICE_ENABLED:'true',FLUENVIA_AI_VOICE_ACTOR_SHA256:pilotDigest}});
+test('A1-only students get standard written chat, with no pilot context, account history or voice',async()=>{
+  const config={courses:['general-english-a1'],pilot:'',contextLoader:()=>assert.fail('Unexpected pilot context'),
+    auth:{...user,app_metadata:{fluenvia_ai_voice_pilot:true,fluenvia_ai_history_pilot:true,fluenvia_ai_context_pilot:true}},
+    closeAfter:()=>assert.fail('Unexpected watchdog'),settings:{OPENAI_REALTIME_API_KEY:'synthetic-a1-voice-key',
+      FLUENVIA_AI_VOICE_ENABLED:'true',FLUENVIA_AI_VOICE_ACTOR_SHA256:pilotDigest}};
+  const discovery=fixture(config);
+  const probe=await discovery.run(undefined,{},'?assignmentContext=1&readReceipts=1');
+  assert.equal(probe.status,200);
+  assert.deepEqual(await probe.json(),{enabled:true,readReceipts:true});
+  assert.equal(discovery.calls.length,2);
+  const chat=fixture(config);
+  const reply=await chat.run({messages});
+  assert.equal(reply.status,200);
+  assert.equal((await reply.json()).reply,'Hi there!');
+  assert.equal(chat.calls.length,4);
+  assert.ok(chat.calls[2].url.endsWith('/fluenvia_ai_take_student_turn'));
+  for (const [payload,search] of [[{sdp:'no call'},'?voice=1'],[{voice:'marin'},'?voice-preference=1']]) {
+    const {calls,run}=fixture(config);
     assert.equal((await run(payload,{},search)).status,403);
     assert.equal(calls.length,2);
     assert.ok(calls[1].url.endsWith('/gostudy_my_destinations'));

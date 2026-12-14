@@ -198,9 +198,6 @@ CLEAN_ROUTE_LESSONS = {
 }
 
 def enable_student_ai(path, html):
-    # This course is a protected lesson rollout only, not part of AI or voice.
-    if path.name == 'student-general-english-a1.html':
-        return html
     if path.name not in CLEAN_ROUTE_CABINETS | {'student-business-ai-finance.html'}:
         return html
     css = 'assets/fluenvia-ai-pilot.css'
