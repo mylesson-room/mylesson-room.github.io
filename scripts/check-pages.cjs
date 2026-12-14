@@ -1237,7 +1237,12 @@ async function checkStudentWithoutCourse(browser, origin) {
     await roster.getByRole('link',{name:/Войти в класс/}).waitFor();
     assert.equal(await roster.count(),1);
     await sp.reload();
-    await sp.waitForURL('**/student-travel-a2.html');
+    await sp.waitForFunction(() => window.FluenviaStudentRoutes?.source === '/student-travel-a2.html');
+    assert.equal(new URL(sp.url()).pathname,'/cabinet/');
+    await sp.locator('meta[name="gostudy-course"][content="travel-a2"]').waitFor({state:'attached'});
+    await sp.locator('.hello h1').filter({hasText:/^Hi(?:, .+)?!$/}).waitFor({state:'attached'});
+    await sp.locator('.lesson-card-link').waitFor({state:'attached'});
+    assert.equal(await sp.locator('#unassigned-cabinet').count(),0);
     console.log('No-course onboarding: teacher creation, retry, authorization, mobile empty cabinet, reload and later enrollment verified');
   } finally {
     await Promise.all([teacherContext.close(),studentContext.close()]);
