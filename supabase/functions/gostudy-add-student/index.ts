@@ -1,9 +1,11 @@
-const origin = 'https://mylesson-room.github.io';
-const cors = {'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'};
-const courses = new Set(['travel_a2','finance_b1','feed_b2','first_sales','pharma_c1','tiktok_a2','travel_b2','art_b1','ielts_reading','sweden_a2']);
-const respond = (status, body) => Response.json(body,{status,headers:cors});
+const ALLOWED_ORIGINS = new Set(['https://mylesson-room.github.io','https://fluenvia.ru','https://www.fluenvia.ru']);
+const BASE_CORS = {'Vary':'Origin','Access-Control-Allow-Origin':'https://mylesson-room.github.io','Access-Control-Allow-Headers':'authorization, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'};
+const courses = new Set(['travel_a2','finance_b1','feed_b2','first_sales','pharma_c1','tiktok_a2','travel_b2','art_b1','ielts_reading','sweden_a2','sports_b2']);
 Deno.serve(async req => {
-  if (req.headers.get('origin') && req.headers.get('origin') !== origin) return respond(403,{error:'Недопустимый сайт.'});
+  const requestOrigin=req.headers.get('origin');
+  const cors={...BASE_CORS,'Access-Control-Allow-Origin':requestOrigin && ALLOWED_ORIGINS.has(requestOrigin)?requestOrigin:'https://mylesson-room.github.io'};
+  const respond = (status, body) => Response.json(body,{status,headers:cors});
+  if (requestOrigin && !ALLOWED_ORIGINS.has(requestOrigin)) return respond(403,{error:'Недопустимый сайт.'});
   if (req.method === 'OPTIONS') return new Response(null,{status:204,headers:cors});
   if (req.method !== 'POST') return respond(405,{error:'Недопустимый запрос.'});
   const jwt = req.headers.get('authorization');
@@ -29,6 +31,10 @@ Deno.serve(async req => {
     const email = typeof body?.email==='string'?body.email.trim().toLowerCase():'';
     const password = body?.password;
     const course = body?.course;
+    const displayName = typeof body?.displayName === 'string' ? body.displayName.trim() : '';
+    if (body?.displayName != null && (typeof body.displayName !== 'string' ||
+        displayName.length > 80 || /[\p{Cc}\p{Cf}]/u.test(displayName) || /^[^\s@]+@[^\s@]+$/.test(displayName)))
+      return respond(400,{error:'Укажите имя ученика (до 80 символов, без email).'});
     const withoutCourse = course === null;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||
         typeof password!=='string'||password.length<10||new TextEncoder().encode(password).length>72||
@@ -44,7 +50,8 @@ Deno.serve(async req => {
     if (!student) {
       const appMetadata = {gostudy_created_by:teacher, ...(withoutCourse ? {gostudy_without_course:true} : {})};
       const create = await call('/auth/v1/admin/users',serviceKey,serviceAuth,
-        {email,password,email_confirm:true,app_metadata:appMetadata});
+        {email,password,email_confirm:true,app_metadata:appMetadata,
+         ...(displayName ? {user_metadata:{display_name:displayName}} : {})});
       if (create.ok && withoutCourse) return respond(200,{ok:true});
       if (!create.ok && !(student = await provision(false))) {
         const data = await create.json().catch(()=>({}));

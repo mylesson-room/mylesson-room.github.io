@@ -1099,6 +1099,7 @@ async function checkStudentWithoutCourse(browser, origin) {
   const teacher = {id:'11111111-1111-4111-8111-111111111111',email:'teacher@example.invalid'};
   const pupilId = '22222222-2222-4222-8222-222222222222';
   const pupilEmail = 'new-student@example.invalid';
+  const pupilName = 'Лариса (тест)';
   const password = 'test-password';
   const project = 'https://kawfqlohguwvmmplvrny.supabase.co';
   const createPath = '/functions/v1/gostudy-add-student';
@@ -1125,7 +1126,8 @@ async function checkStudentWithoutCourse(browser, origin) {
     if (path === '/auth/v1/admin/users') {
       assert.equal(data.email,pupilEmail);
       assert.equal(data.password,password);
-      student = {id:pupilId,email:data.email,app_metadata:data.app_metadata};
+      assert.equal(data.user_metadata?.display_name,pupilName);
+      student = {id:pupilId,email:data.email,app_metadata:data.app_metadata,user_metadata:data.user_metadata};
       return Response.json(student,{status:201});
     }
     if (path === '/auth/v1/admin/users/'+pupilId) return Response.json(student);
@@ -1162,13 +1164,11 @@ async function checkStudentWithoutCourse(browser, origin) {
     if (path.endsWith('/gostudy_my_destinations')) {
       return route.fulfill({json:isTeacher ? [{course:'teacher'}] : assignedCourse ? [{course:assignedCourse.replaceAll('_','-')}] : []});
     }
-    if (path.endsWith('/gostudy_students_without_course')) {
+    if (path.endsWith('/gostudy_teacher_student_directory')) {
       assert.ok(isTeacher);
-      return route.fulfill({json:student ? [{id:student.id,email:student.email}] : []});
-    }
-    if (path.endsWith('/gostudy_teacher_student_emails')) {
-      assert.ok(isTeacher);
-      return route.fulfill({json:assignedCourse ? [{id:student.id,email:student.email}] : []});
+      return route.fulfill({json:student ? [{
+        id:student.id,email:student.email,display_name:student.user_metadata.display_name,without_course:!assignedCourse,
+      }] : []});
     }
     if (path.endsWith('/gostudy_travel_a2_teacher_view')) {
       const enrolled = [{id:'33333333-3333-4333-8333-333333333333',label:'Existing student'}];
@@ -1189,15 +1189,17 @@ async function checkStudentWithoutCourse(browser, origin) {
     const course=form.locator('select');
     assert.equal(await course.inputValue(),'');
     assert.equal(await course.locator('option').first().textContent(),'— Без курса');
-    async function create() {
+    async function create(name = '') {
+      if (name) await form.getByLabel('Имя ученика').fill(name);
       await form.locator('input[type=email]').fill(pupilEmail);
       await form.locator('input[type=password]').fill(password);
       await form.getByRole('button',{name:/Создать аккаунт/}).click();
     }
-    await create();
+    await create(pupilName);
     await form.getByRole('status').getByText(/Личный кабинет создан/).waitFor();
     const roster=tp.locator('.teacher-student-row').filter({hasText:pupilEmail});
     await roster.getByText('Без курса',{exact:true}).waitFor();
+    assert.equal(await roster.locator('.teacher-student-identity strong').innerText(),pupilName);
     assert.equal(await roster.getByRole('link',{name:/Войти в класс/}).count(),0);
     assert.equal(assignedCourse,undefined);
     const retry=await handler(new Request(project+createPath,{method:'POST',
@@ -1225,6 +1227,8 @@ async function checkStudentWithoutCourse(browser, origin) {
     await form.getByRole('status').getByText(/Курс назначен/).waitFor();
     await roster.getByRole('link',{name:/Войти в класс/}).waitFor();
     assert.equal(await roster.count(),1);
+    assert.equal(await roster.locator('.teacher-student-identity strong').innerText(),pupilName,'Later enrollment keeps the original name');
+    assert.equal(await roster.getByText('Без курса',{exact:true}).count(),0);
     await sp.reload();
     await sp.waitForURL('**/student-travel-a2.html');
     console.log('No-course onboarding: teacher creation, retry, authorization, mobile empty cabinet, reload and later enrollment verified');
@@ -1627,8 +1631,8 @@ async function main() {
                 steps:[{id:'test-choice',title:data.p_homework ? 'Homework' : 'What happened?',instruction:'Choose a reply.',type:'choice',items:[['What did they do?',['Changed dinner plans','Went home alone'],0]]}],
               }});
             }
-            if (action === 'gostudy_teacher_student_emails' && role==='teacher' && course==='general_english_b1_stories') {
-              return route.fulfill({json:[{id:studentId,email:'current-login@example.invalid'}]});
+            if (action === 'gostudy_teacher_student_directory' && role==='teacher' && course==='general_english_b1_stories') {
+              return route.fulfill({json:[{id:studentId,email:'current-login@example.invalid',without_course:false}]});
             }
             const rows = url.endsWith('gostudy_' + course + '_teacher_view')
               ? [{ id: studentId, label: course==='general_english_b1_stories'?'Жанна':'Test student', ...(course==='general_english_b1_stories'?{email:'old-label@example.invalid'}:{}), words: [], assigned, progress: [...progress.values()].map(row => ({key:row.lesson_key, answers:row.state.answers})) }]

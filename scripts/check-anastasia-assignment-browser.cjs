@@ -76,7 +76,7 @@ const waitFor=async(fn,label,timeout=15000)=>{const end=Date.now()+timeout;while
    }
    if(url.pathname.endsWith('/rpc/gostudy_legacy_teacher_view')&&req.postDataJSON().p_course==='art_b1')
     return json(actor===TEACHER?[{id:STUDENT,label:'Анастасия',words:[],assigned:[],progress:[]}]:[]);
-   if(url.pathname.endsWith('/gostudy_teacher_student_emails'))return json([{id:STUDENT,email:'student@example.test'}]);
+   if(url.pathname.endsWith('/gostudy_teacher_student_directory'))return json([{id:STUDENT,email:'student@example.test',without_course:false}]);
    if(url.pathname.includes('/rpc/'))return json([]);
    return json([]);
   });

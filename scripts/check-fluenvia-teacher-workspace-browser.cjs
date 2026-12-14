@@ -1,4 +1,4 @@
-/* Exercise the real shared teacher entry with two synthetic roles and no live backend. */
+/* Exercise the real shared teacher entry, named and legacy directory data, with no live backend. */
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -30,9 +30,11 @@ const server = http.createServer((req,res) => {
   const financeId = '10000000-0000-4000-8000-000000000006';
   const legacyId = '10000000-0000-4000-8000-000000000007';
   const assignedId = '10000000-0000-4000-8000-000000000005';
+  const newStudentId = '10000000-0000-4000-8000-000000000008';
   const browser = await chromium.launch({executablePath:process.env.GOSTUDY_CHROME || undefined});
   try {
-    for(const assigned of [false,true]) {
+    for(const scenario of ['directory','legacy','assigned']) {
+      const assigned = scenario === 'assigned';
       for(const width of [1280,350]) {
         const ctx = await browser.newContext({viewport:{width,height:850}});
         try {
@@ -40,6 +42,13 @@ const server = http.createServer((req,res) => {
           const page = await ctx.newPage();
           page.on('pageerror',error=>errors.push(error.message));
           const called = new Set();
+          let created;
+          const assignedAccounts = [
+            {id:namedId,email:'very-long-student-address@example.test'},
+            {id:financeId,email:'finance-login@example.test'},
+            {id:assignedId,email:'placement-login@example.test'},
+            {id:legacyId,email:'new-login@example.test'},
+          ];
           await ctx.route('**/*',route=>{
             const req=route.request(),url=new URL(req.url());
             if(url.origin===base)return route.continue();
@@ -67,12 +76,22 @@ const server = http.createServer((req,res) => {
             else if(name==='gostudy_legacy_teacher_view' && req.postDataJSON()?.p_course==='ielts_reading')json=[
               {id:legacyId,label:'Legacy (test)',email:'obsolete@example.test'}
             ];
-            else if(name==='gostudy_teacher_student_emails')json=[
-              {id:namedId,email:'very-long-student-address@example.test'},
-              {id:financeId,email:'finance-login@example.test'},
-              {id:assignedId,email:'placement-login@example.test'},
-              {id:legacyId,email:'new-login@example.test'}
-            ];
+            else if(name==='gostudy_teacher_student_directory') {
+              assert.equal(assigned,false,'limited teacher cannot read directory');
+              if(scenario==='legacy')return route.fulfill({status:404,headers,json:{code:'PGRST202'}});
+              json=[
+                ...assignedAccounts.map(row=>row.id===namedId?{...row,display_name:'Имя из анкеты'}:row),
+                {id:unassignedId,email:'no-name@example.test',display_name:'Лариса (тест)',without_course:true},
+                ...(created?[{id:newStudentId,email:created.email,display_name:created.displayName,without_course:!created.course}]:[]),
+              ];
+            } else if(name==='gostudy-add-student'){
+              assert.equal(scenario,'directory');
+              const {email,course,displayName} = req.postDataJSON();
+              created={email,course,displayName};
+              json={ok:true};
+            } else if(name==='gostudy_travel_a2_teacher_view' && created?.course==='travel_a2') {
+              json=[{id:newStudentId,label:created.email}];
+            } else if(name==='gostudy_teacher_student_emails')json=assignedAccounts;
             else if(name==='gostudy_students_without_course')json=[{id:unassignedId,email:'no-name@example.test'}];
             return route.fulfill({status:200,headers,json});
           });
@@ -91,11 +110,15 @@ const server = http.createServer((req,res) => {
           assert.equal(await page.locator('#teacher-add-student').isVisible(),!assigned);
           if(assigned) {
             assert.equal(await rows.first().locator('.teacher-student-identity').innerText(),'Алла (тест)');
+            assert.equal(called.has('gostudy_teacher_student_directory'),false,'assigned teacher never calls the named directory');
             assert.equal(called.has('gostudy_teacher_student_emails'),false,'assigned teacher keeps current permissions');
             assert.equal(called.has('gostudy_students_without_course'),false,'assigned teacher does not see owner-only students');
           } else {
-            const identity=rows.filter({hasText:'Ученик Имя'}).locator('.teacher-student-identity');
-            assert.equal(await identity.locator('strong').innerText(),'Ученик Имя');
+            const ownedLabel=scenario==='directory'?'Имя из анкеты':'Ученик Имя';
+            const identity=rows.filter({hasText:ownedLabel}).locator('.teacher-student-identity');
+            assert.equal(await identity.locator('strong').innerText(),ownedLabel);
+            assert.equal(called.has('gostudy_teacher_student_emails'),scenario==='legacy');
+            assert.equal(called.has('gostudy_students_without_course'),scenario==='legacy');
             assert.equal(await identity.locator('small').innerText(),'very-long-student-address@example.test');
             assert.equal(await identity.evaluate(el=>el.querySelector('small').getBoundingClientRect().top>=el.querySelector('strong').getBoundingClientRect().bottom),true,'email below name');
             assert.equal(await rows.filter({hasText:'Имя без адреса'}).locator('.teacher-student-identity').innerText(),'Имя без адреса');
@@ -103,7 +126,7 @@ const server = http.createServer((req,res) => {
             assert.equal(await rows.filter({hasText:'Алла (тест)'}).locator('.teacher-student-email').innerText(),'placement-login@example.test');
             assert.equal(await rows.filter({hasText:'Legacy (test)'}).locator('.teacher-student-email').innerText(),'new-login@example.test');
             assert.equal(await page.getByText('obsolete@example.test').count(),0,'historical roster email is never shown as current login');
-            assert.equal(await rows.last().locator('.teacher-student-identity strong').innerText(),'Ученик');
+            assert.equal(await rows.last().locator('.teacher-student-identity strong').innerText(),scenario==='directory'?'Лариса (тест)':'Ученик');
             assert.equal(await rows.last().locator('.teacher-student-email').innerText(),'no-name@example.test');
             assert.equal(await rows.last().locator('.teacher-student-no-course').innerText(),'Без курса');
             if(width>760){
@@ -131,8 +154,29 @@ const server = http.createServer((req,res) => {
           await page.locator('#teacher-words-tab').click();
           assert.equal(await page.locator('#teacher-words-panel').isVisible(),true);
           assert.equal(new URL(page.url()).pathname,target,'teacher route remains stable after sign-in');
+          if(scenario==='directory') {
+            const form = page.locator('#teacher-add-student form');
+            if(width<760)await page.locator('#teacher-mobile-picker').click();
+            await page.locator('#teacher-student-search').fill('');
+            await page.locator('#teacher-add-student summary').click();
+            const name = form.getByLabel('Имя ученика');
+            const email = form.getByLabel('Почта ученика');
+            assert.ok((await name.boundingBox()).y < (await email.boundingBox()).y,'name above email');
+            await name.fill('Новый ученик');
+            await email.fill('new-student@example.test');
+            await form.getByLabel('Пароль для входа').fill('fixture-password');
+            const course = width<760?null:'travel_a2';
+            if(course)await form.getByLabel('Курс').selectOption(course);
+            await form.locator('button[type=submit]').click();
+            const newRow = rows.filter({hasText:'Новый ученик'});
+            await newRow.waitFor({state:'visible',timeout:10_000});
+            assert.deepEqual(created,{email:'new-student@example.test',course,displayName:'Новый ученик'});
+            assert.equal(await newRow.locator('.teacher-student-email').innerText(),'new-student@example.test');
+            assert.equal(await newRow.locator('.teacher-student-no-course').count(),course?0:1);
+            assert.equal(await name.inputValue(),'','successful creation resets name');
+          }
           assert.deepEqual(errors,[]);
-          console.log('PASS '+(assigned?'assigned teacher':'primary teacher')+' at '+width+'px');
+          console.log('PASS '+scenario+' at '+width+'px');
         }finally{await ctx.close();}
       }
     }
