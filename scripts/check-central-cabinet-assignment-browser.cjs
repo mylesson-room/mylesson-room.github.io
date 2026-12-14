@@ -20,6 +20,7 @@ const mapping={
  'first-sales':'first-sales',
  'pharma':'pharma-c1',
  'engineering-c1':'engineering-c1',
+ 'general-english-a1':'general-english-a1',
  'ielts-reading':'ielts-reading',
  'general-english-b2':'general-english-b2'
 };
