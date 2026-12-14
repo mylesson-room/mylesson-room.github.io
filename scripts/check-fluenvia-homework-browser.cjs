@@ -268,7 +268,9 @@ const server = http.createServer((req, res) => {
     });
     assert.ok(privateHomeworks.includes('art-b1-06-homework.html'));
     assert.ok(privateHomeworks.includes('general-english-b1-01-homework.html'));
+    assert.ok(privateHomeworks.includes('general-english-a1-01-to-be-homework.html'));
     for (const file of privateHomeworks) {
+      const singlePage = file === 'general-english-a1-01-to-be-homework.html';
       const html = fs.readFileSync(path.join(root,file),'utf8');
       const config = JSON.parse(html.match(/id="private-access-config">([^<]+)/)[1]);
       // No real credentials: the exact statically accepted IDs are used only
@@ -301,7 +303,8 @@ const server = http.createServer((req, res) => {
             json=[{student_id:uid,teacher_id:owner,lesson_payload:{...payload,cabinet,
               title:'Homework layout fixture',key:'layout-fixture',steps:[
                 {id:'layout-one',type:'write',title:'First exercise',instruction:'Write one sentence.'},
-                {id:'layout-two',type:'write',title:'Second exercise',instruction:'Write another sentence.'}
+                {id:'layout-two',type:'write',title:'Second exercise',instruction:'Write another sentence.'},
+                ...(singlePage ? [{id:'layout-three',type:'gap',title:'Pick a word',items:[['I ___ here.',['am','is','are'],0]]}] : [])
               ]}}];
           }
           return r.fulfill({status:200,headers,json});
@@ -319,8 +322,15 @@ const server = http.createServer((req, res) => {
           assert.ok(exerciseBox.y>=0 && exerciseBox.y+exerciseBox.height<=810,
             file+' first exercise must actually be onscreen when opening: '+JSON.stringify(exerciseBox));
           assert.ok(wordBox.x+wordBox.width-tabBox.x<245,file+' controls are grouped at the left');
+          if(singlePage){
+            assert.equal(await page.locator('.pager:visible').count(),0);
+            assert.equal(await page.locator('#lessonPages .page:visible').count(),3);
+            assert.equal(await page.locator('#page-0 h2').textContent(),'Задание 1. First exercise');
+            assert.equal(await page.locator('#page-2 summary').textContent(),'Выбрать');
+          }
           if(width<500){
-            for(const selector of ['.pager #next','#page-0 .finance-reset']){
+            const touchTargets = singlePage ? ['#page-0 .finance-reset'] : ['.pager #next','#page-0 .finance-reset'];
+            for(const selector of touchTargets){
               const target=await page.locator(selector).boundingBox();
               assert.ok(target?.width>=44 && target?.height>=44,
                 file+' '+width+'px '+selector+' touch area: '+JSON.stringify(target));
@@ -336,6 +346,10 @@ const server = http.createServer((req, res) => {
           await sections.click();
           await page.locator('#lessonSections').getByRole('button',{name:'Second exercise'}).click();
           await page.locator('#page-1.active textarea').first().waitFor();
+          if(singlePage){
+            await page.waitForFunction(()=>document.activeElement?.id==='homework-task-1');
+            assert.equal(await page.locator('#page-0 textarea').first().isVisible(),true);
+          }
           if(await sections.getAttribute('aria-expanded')==='false')await sections.click();
           await page.locator('#lessonSections').getByRole('button',{name:'First exercise'}).click();
           assert.equal(await first.inputValue(),'My answer survives switching.');
