@@ -95,8 +95,10 @@ const server=http.createServer((req,res)=>{
     assert.equal(shown.homework,initialRow.homework_path,course);
     assert.equal(shown.homeworkTitle,initialRow.homework_title||'',course);
     assert.equal(await page.evaluate(()=>localStorage.getItem('central-assignment-preserved')),'unchanged');
-    await page.locator('#practiceModes [data-mode="speech"]').waitFor({state:'attached'});
-    assert.equal(await page.locator('#practiceModes button').count(),5,course+': five practice modes');
+    const speechEnabled=html.includes('data-fluenvia-speech-practice');
+    if(speechEnabled) await page.locator('#practiceModes [data-mode="speech"]').waitFor({state:'attached'});
+    else assert.equal(await page.locator('#practiceModes [data-mode="speech"]').count(),0,course+': no unapproved speech practice');
+    assert.equal(await page.locator('#practiceModes button').count(),speechEnabled?5:4,course+': matching practice modes');
     assert.equal(await page.locator('header .nav').isVisible(),false,course+': duplicate navigation hidden');
     assert.equal(await page.locator('#practiceCard').getAttribute('aria-controls'),'words');
     await page.locator('.student-account-menu__trigger').click();
@@ -155,6 +157,6 @@ const server=http.createServer((req,res)=>{
     console.log('PASS '+course+' central assignment and homework');
    }finally{allowFirstRead();await ctx.close();}
   }
-  console.log('PASS: all 13 central assignment readers; existing auth first; independent homework; invalid, missing and denied responses preserve assignment.');
+  console.log('PASS: all '+Object.keys(mapping).length+' central assignment readers; existing auth first; independent homework; invalid, missing and denied responses preserve assignment.');
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);server.close();process.exitCode=1;});
