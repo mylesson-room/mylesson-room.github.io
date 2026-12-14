@@ -114,3 +114,71 @@
   .login-description { margin-bottom:18px; }
   .fluenvia-login .login-top__right { font-size:12px; text-align:right; }
 }
+
+/* A signed-in learner awaiting a course has a real cabinet, not the login layout. */
+.login-shell[data-no-course-cabinet] {
+  display:block;
+  max-width:1100px;
+}
+.unassigned-cabinet{min-width:0}
+.unassigned-hero,.unassigned-card {
+  border:1px solid #fff;
+  border-radius:24px;
+  background:var(--entry-tile);
+  box-shadow:var(--shadow);
+}
+.unassigned-hero {
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  flex-wrap:wrap;
+  gap:14px 22px;
+  padding:clamp(20px,4vw,40px);
+}
+.unassigned-hero-message{min-width:0}
+.unassigned-kicker {
+  margin:0 0 8px;
+  color:var(--muted);
+  font-size:12px;
+  text-transform:uppercase;
+  letter-spacing:.14em;
+  font-weight:800;
+}
+.unassigned-hero h1 {
+  margin:0 0 10px;
+  font-size:clamp(29px,4.25vw,50px);
+  font-weight:800;
+  letter-spacing:-.045em;
+  line-height:1.16;
+  overflow-wrap:anywhere;
+}
+.unassigned-hero-message>p:last-child,.unassigned-card p {
+  margin:0;
+  color:var(--muted);
+}
+#unassigned-signout {
+  flex:none;
+  min-height:44px;
+  padding:8px 16px;
+  border:1px solid #dfe1e8;
+  border-radius:13px;
+  background:#fff;
+  color:var(--ink);
+  font:inherit;
+  font-weight:750;
+  cursor:pointer;
+}
+#unassigned-signout:hover{background:#eff1f6}
+.unassigned-cards {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:16px;
+  margin-top:16px;
+}
+.unassigned-card{padding:clamp(17px,3vw,28px)}
+.unassigned-card .entry-icon{background:#eef0f5;color:#3d485e}
+.unassigned-card h2{margin:11px 0 5px;font-size:21px;line-height:1.25}
+@media(max-width:620px) {
+  .unassigned-cards{grid-template-columns:1fr;gap:12px;margin-top:12px}
+  .unassigned-hero,.unassigned-card{border-radius:20px}
+}
