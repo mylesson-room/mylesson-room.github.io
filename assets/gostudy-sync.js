@@ -1694,13 +1694,14 @@
       courseSelect.addEventListener('change',updateButton);
       addStudentForm.addEventListener('submit',async event => {
         event.preventDefault();
+        const displayName = addStudentForm.elements.displayName?.value.trim() || '';
         const email = addStudentForm.elements.email.value.trim();
         const password = addStudentForm.elements.password.value;
         const course = courseSelect.value || null;
         button.disabled = true;
         addStudentStatus.textContent = course ? 'Создаём аккаунт и назначаем курс…' : 'Создаём личный кабинет…';
         try {
-          const result = await request('/functions/v1/gostudy-add-student',{method:'POST',body:{email,password,course}},await token());
+          const result = await request('/functions/v1/gostudy-add-student',{method:'POST',body:{email,password,course,...(displayName ? {displayName} : {})}},await token());
           if (!result.ok || result.data?.ok !== true) throw new Error(result.data?.error || 'Не удалось добавить ученика.');
           addStudentForm.reset();
           updateButton();
@@ -1718,6 +1719,7 @@
     let centralAssignments = new Map();
     let students = [];
     let studentEmails = new Map();
+    let studentNames = new Map();
     let loginsCheckedAt = 0;
     let signature = '';
     let busy = false;
@@ -1840,7 +1842,8 @@
     }
 
     function rosterStudentLabel(student) {
-      const storedName = typeof student.label === 'string' ? student.label.trim() : '';
+      const storedName = (typeof student.displayName === 'string' && student.displayName.trim()) ||
+        (typeof student.label === 'string' ? student.label.trim() : '');
       const email = typeof student.email === 'string' ? student.email.trim() : '';
       return storedName && storedName.toLowerCase() !== email.toLowerCase() &&
         !/^[^\s@]+@[^\s@]+$/.test(storedName) ? storedName : 'Ученик';
@@ -2025,26 +2028,38 @@
         const canProvision = destinations.some(row => row.course === 'teacher');
         const assignedOnly = !canProvision && destinations.some(row => row.course === 'teacher-assigned');
         if (addStudent) addStudent.hidden = !canProvision;
-        const lookup = async () => {
+        const lookupDirectory = async () => {
           if (!canProvision) {
             studentEmails.clear();
+            studentNames.clear();
+            rosterByCourse.delete(withoutCourse);
             loginsCheckedAt = 0;
             return;
           }
-          // Refresh real Auth logins independently from lesson/answer polling.
           if (Date.now() - loginsCheckedAt < 30_000) return;
-          studentEmails.clear();
-          const response = await request('/rest/v1/rpc/gostudy_teacher_student_emails',{method:'POST',body:{}},access);
-          if (!response.ok || !Array.isArray(response.data)) throw new Error('Не удалось загрузить почту учеников.');
-          studentEmails = new Map(response.data.map(row => [row.id,row.email]));
-          loginsCheckedAt = Date.now();
-        };
-        const lookupWithoutCourse = async () => {
-          const response = await request('/rest/v1/rpc/gostudy_students_without_course',{method:'POST',body:{}},access);
-          if (!response.ok || !Array.isArray(response.data)) throw new Error('Не удалось загрузить учеников без курса.');
-          rosterByCourse.set(withoutCourse,response.data.map(row=>({
-            id:row.id,label:row.email,email:row.email,course:withoutCourse,selection:withoutCourse+':'+row.id,
+          const readDirectory = rpc => request('/rest/v1/rpc/'+rpc,{method:'POST',body:{}},access);
+          const response = await readDirectory('gostudy_teacher_student_directory');
+          let accounts, without;
+          if (response.ok && Array.isArray(response.data)) {
+            accounts = response.data;
+            without = accounts.filter(row=>row.without_course === true);
+          } else if (response.status === 404) {
+            // Older installations still have the two initial ownership-checked reads.
+            const [oldAssigned,oldWithout] = await Promise.all([
+              readDirectory('gostudy_teacher_student_emails'),readDirectory('gostudy_students_without_course'),
+            ]);
+            if (!oldAssigned.ok || !Array.isArray(oldAssigned.data) || !oldWithout.ok || !Array.isArray(oldWithout.data))
+              throw new Error('Не удалось загрузить список учеников.');
+            accounts = [...oldAssigned.data,...oldWithout.data];
+            without = oldWithout.data;
+          } else throw new Error('Не удалось загрузить список учеников.');
+          studentEmails = new Map(accounts.map(row=>[row.id,row.email]));
+          studentNames = new Map(accounts.filter(row=>typeof row.display_name === 'string').map(row=>[row.id,row.display_name]));
+          rosterByCourse.set(withoutCourse,without.map(row=>({
+            id:row.id,label:row.email,email:row.email,displayName:studentNames.get(row.id),
+            course:withoutCourse,selection:withoutCourse+':'+row.id,
           })));
+          loginsCheckedAt = Date.now();
         };
         const availableCourses = assignedOnly ? [[placement,courses.get(placement)]] : courses;
         const readCentralAssignments = async () => {
@@ -2067,7 +2082,7 @@
           }
           centralAssignments=next;
         };
-        const lookups = [lookup(),...(canProvision ? [lookupWithoutCourse(),readCentralAssignments()] : [])];
+        const lookups = [lookupDirectory(),...(canProvision ? [readCentralAssignments()] : [])];
         const results = await Promise.allSettled([...lookups,...Array.from(availableCourses, async ([course,label]) => {
           if (course === financeCourse) {
             const response = await request('/rest/v1/gostudy_finance_room?select=student_id&teacher_id=eq.' + encodeURIComponent(session.user.id), {}, access);
@@ -2125,7 +2140,7 @@
             } : undefined,
           })));
         })]);
-        const roster = Array.from(courses.keys()).flatMap(course => (rosterByCourse.get(course) || []).map(row => ({...row,email:canProvision ? studentEmails.get(row.id) : undefined,centralAssignment:centralAssignments.get(row.selection)})));
+        const roster = Array.from(courses.keys()).flatMap(course => (rosterByCourse.get(course) || []).map(row => ({...row,email:canProvision ? studentEmails.get(row.id) : undefined,displayName:canProvision ? studentNames.get(row.id) : undefined,centralAssignment:centralAssignments.get(row.selection)})));
         const assigned = new Set(roster.map(student=>student.id));
         if (canProvision) roster.push(...(rosterByCourse.get(withoutCourse) || []).filter(student=>!assigned.has(student.id)));
         const next = JSON.stringify(roster);
