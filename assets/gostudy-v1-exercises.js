@@ -1,5 +1,6 @@
 (() => {
   function render(lesson, escape) {
+    const singlePageHomework = document.body.hasAttribute("data-homework-single-page");
     const fields = new Map();
     const groups = [];
     const sections = [];
@@ -19,6 +20,7 @@
       if (data.kind === 'route') return cards(data.stops,'case-column');
       return '<div class="tip"><strong>'+escape(data.icon)+' '+escape(data.title)+'</strong><p>'+escape(data.detail)+'</p></div>';
     }
+    const pickerPlaceholder = singlePageHomework ? 'Выбрать' : 'Choose…';
     function exercise(step, page) {
       if (step.type === 'choice' || step.type === 'match' || step.type === 'gap') {
         return step.items.map(([prompt,options,correct],slot) => {
@@ -30,7 +32,7 @@
             ).join('')+'</div><p class="result" data-grade></p></fieldset>';
           }
           const [before,after] = prompt.split('___');
-          const picker = optionPicker.markup(options.map((label,value)=>({label,value})),'Choose…',prompt)
+          const picker = optionPicker.markup(options.map((label,value)=>({label,value})),pickerPlaceholder,prompt)
             .replace('<details ', '<details data-exercise-field="'+escape(key)+'" ');
           return '<div class="gap-item unified-gap" data-answer-row><div class="gap-prompt">'+escape(before)+
             ' '+picker+' '+escape(after ?? '')+'</div><small class="feedback" data-grade></small></div>';
@@ -42,7 +44,7 @@
       }
       if (step.type === 'write') {
         register(step.id,page,undefined,step.id);
-        return '<label class="field-label">Your answer<textarea rows="5" data-exercise-field="'+escape(step.id)+'"></textarea></label>';
+        return '<label class="field-label">'+(singlePageHomework ? 'Твой ответ' : 'Your answer')+'<textarea rows="5" data-exercise-field="'+escape(step.id)+'"></textarea></label>';
       }
       return '';
     }
@@ -119,8 +121,9 @@
         }
         content += exercise(step,page);
       }
-      return '<section id="page-'+page+'" class="page"><div class="panel">'+
-        '<div class="activity-head"><div class="activity-titles"><h2>'+escape(step.title)+'</h2></div></div>'+
+      const title = singlePageHomework ? 'Задание '+(page+1)+'. '+step.title.replace(/^\d+\s*·\s*/, '') : step.title;
+      return '<section id="page-'+page+'" class="page"'+(singlePageHomework ? ' aria-labelledby="homework-task-'+page+'"' : '')+'><div class="panel">'+
+        '<div class="activity-head"><div class="activity-titles"><h2'+(singlePageHomework ? ' id="homework-task-'+page+'"' : '')+'>'+escape(title)+'</h2></div></div>'+
         (step.instruction ? '<p class="lead">'+escape(step.instruction)+'</p>' : '')+content+'</div></section>';
     });
     document.addEventListener('finance-ready',()=> {
@@ -146,7 +149,7 @@
       const choices = [...field.options].filter(option=>option.value !== '')
         .map(option=>({label:option.textContent,value:option.value}));
       const template = document.createElement('template');
-      template.innerHTML = optionPicker.markup(choices,field.options[0]?.textContent || 'Choose…',field.getAttribute('aria-label') || '');
+      template.innerHTML = optionPicker.markup(choices,singlePageHomework ? pickerPlaceholder : (field.options[0]?.textContent || pickerPlaceholder),field.getAttribute('aria-label') || '');
       const picker = template.content.firstElementChild;
       picker.id = field.id;
       picker.dataset.exerciseField = field.id;
@@ -230,7 +233,7 @@
         const row = control?.closest('[data-answer-row]');
         const result = row?.querySelector('[data-grade]');
         if (result) {
-          result.textContent = !attempted ? '' : correct ? '✓ Correct' : 'Try again';
+          result.textContent = !attempted ? '' : correct ? (singlePageHomework ? '✓ Верно' : '✓ Correct') : (singlePageHomework ? 'Попробуй ещё раз' : 'Try again');
           result.classList.toggle('good',correct);
           result.classList.toggle('bad',attempted && !correct);
         }
