@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
 <link rel="icon" href="assets/fluenvia-wordmark.svg">
-<link rel="stylesheet" href="assets/fluenvia-public-entry.css?v=1">
+<link rel="stylesheet" href="assets/fluenvia-public-entry.css?v=empty-cabinet-1">
 <script src="assets/gostudy-sync.js?v=michael-cabinet-1" defer></script>
 </head>
 <body class="cloud-account fluenvia-entry fluenvia-login">
@@ -51,6 +51,28 @@
   </ul>
 </div>
 </aside>
+<section id="unassigned-cabinet" class="unassigned-cabinet" aria-labelledby="unassigned-title" hidden>
+  <div class="unassigned-hero">
+    <div class="unassigned-hero-message">
+      <p class="unassigned-kicker">Личный кабинет</p>
+      <h1 id="unassigned-title">Добро пожаловать!</h1>
+      <p>Преподаватель пока не назначил курс.</p>
+    </div>
+    <button id="unassigned-signout" type="button">Выйти</button>
+  </div>
+  <div class="unassigned-cards">
+    <article class="unassigned-card" aria-labelledby="unassigned-lesson-title">
+      <span class="entry-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="14" rx="3"/><path d="m17 10 4-3v10l-4-3"/></svg></span>
+      <h2 id="unassigned-lesson-title">Уроки</h2>
+      <p>Первый урок появится здесь после назначения курса.</p>
+    </article>
+    <article class="unassigned-card" aria-labelledby="unassigned-homework-title">
+      <span class="entry-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="m8 12 2 2 5-5"/></svg></span>
+      <h2 id="unassigned-homework-title">Домашние задания</h2>
+      <p>Здесь будут задания, когда их назначит преподаватель.</p>
+    </article>
+  </div>
+</section>
 </main>
 </body>
 </html>
