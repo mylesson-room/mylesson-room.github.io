@@ -556,7 +556,6 @@
         <form method="dialog"><button aria-label="Закрыть" class="ai-chat-close" autofocus>×</button></form>
       </header>
       <div class="ai-chat-scroll">
-        <p class="ai-chat-assignment" aria-live="polite" hidden></p>
         <ol aria-label="Переписка" id="fluenviaAiMessages" aria-live="polite"></ol>
         <p class="ai-chat-typing" role="status" lang="en" hidden>Typing…</p>
         <div class="ai-chat-chips"></div>
@@ -595,27 +594,7 @@
     const clear = box.querySelector('.ai-chat-clear');
     const importButton = box.querySelector('.ai-chat-import');
     const privacy = box.querySelector('.ai-chat-privacy');
-    const assignment = box.querySelector('.ai-chat-assignment');
     let assignmentOpen = 0;
-    function renderAssignment(data) {
-      let lines = [];
-      const label = (item, kind) => {
-        if (!item) return (kind === 'Домашка' ? 'Домашка не назначена.' : 'Урок не назначен.');
-        const title = typeof item.title === 'string' ? item.title.trim().slice(0,160) : '';
-        if (item.status !== 'available') return title ? kind + ': ' + title + ' (материал недоступен)' : (kind === 'Домашка' ? 'Домашка пока недоступна.' : 'Урок пока недоступен.');
-        return title ? kind + ': ' + title : (kind === 'Домашка' ? 'Домашка пока недоступна.' : 'Урок пока недоступен.');
-      };
-      if (data?.status === 'current') lines = [label(data.lesson,'Урок'),label(data.homework,'Домашка')];
-      else if (data?.status === 'multiple_courses') lines = ['Открыто несколько курсов. Пока чат не может выбрать нужный урок. Можно прислать текст задания.'];
-      else if (data?.status === 'unavailable') lines = ['Не удалось загрузить текущий урок и домашку.'];
-      assignment.replaceChildren(...lines.map(line => {
-        const item = document.createElement('span');
-        item.textContent = line;
-        item.style.display = 'block';
-        return item;
-      }));
-      assignment.hidden = !lines.length;
-    }
     async function readAssignment(openId) {
       if (!current.assignmentReady && !current.voicePreferences) return;
       const revision=current.voicePreferenceRevision;
@@ -623,10 +602,9 @@
       try {
         const result = await request(current,'GET',undefined,undefined,current.assignmentReady);
         if (!valid(current) || !box.open || assignmentOpen !== openId) return;
-        renderAssignment(result?.ok ? result.data?.assignmentContext : null);
         if (result?.ok && revision===current.voicePreferenceRevision) current.updateVoicePreferences?.(result.data);
       } catch {
-        if (valid(current) && box.open && assignmentOpen === openId) renderAssignment(null);
+        // Optional assignment and voice metadata must not block opening chat.
       }
     }
     const localPrivacy = privacy.textContent;
@@ -807,7 +785,6 @@
     current.open = async () => {
       if (!valid(current) || box.open) return;
       const openId = ++assignmentOpen;
-      renderAssignment(null);
       box.showModal();
       reflectHistory();
       render();
@@ -824,7 +801,6 @@
         current.canStream = result?.data?.readReceipts === true;
         current.canHistory = result?.data?.accountHistory === true;
         current.assignmentReady = result?.data?.assignmentContextReady === true;
-        renderAssignment(result?.data?.assignmentContext);
         current.status.textContent = result?.ok && result?.data?.enabled === true ? '' : labelFor(result?.data?.error);
       } catch {
         if (valid(current)) current.status.textContent = labelFor();
