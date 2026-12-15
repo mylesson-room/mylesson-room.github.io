@@ -172,9 +172,7 @@
   menu.querySelector('summary').hidden = true;
   const transfer = document.createElement('div');
   transfer.className = 'fluenvia-teacher-transfer';
-  const studentPosition = document.createElement('p');
-  studentPosition.hidden = true;
-  transfer.append(studentPosition, $('#moveStudent'));
+  transfer.append($('#moveStudent'));
   sections.append(menu);
 
   const chatPanel = document.createElement('section');
@@ -320,12 +318,8 @@
         button.textContent = hasPrefix ? title : `${String(i + 1).padStart(2, '0')} · ${title}`;
       }
     },
-    updateStudentPage(index) {
-      const teacher = window.FinanceLive?.connected() && window.FinanceLive.teacher();
-      const item = (lesson.labels || lesson.steps || [])[index];
-      const label = item?.label || item?.title;
-      studentPosition.hidden = !teacher || index === null || !label;
-      studentPosition.textContent = studentPosition.hidden ? '' : `Ученик: ${label}`;
+    // Shared lesson sync still calls this hook; no visual student-position label.
+    updateStudentPage() {
     }
   };
   body.setAttribute('data-fluenvia-ui-ready', '');
