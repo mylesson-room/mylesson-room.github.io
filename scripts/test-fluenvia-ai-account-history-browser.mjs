@@ -14,9 +14,11 @@ test('two devices restore, import and clear only their own account; authorized w
   const browser = await chromium.launch({executablePath:process.env.FLUENVIA_CHROME || process.env.GOSTUDY_CHROME || undefined});
   const sessions = new Map([['a',{epoch:0,revision:0,turns:[]}],['b',{epoch:0,revision:0,turns:[]}],['a1-student',{epoch:0,revision:0,turns:[]}]]);
   let requestsOpened = 0;
+  const assignmentsRequested = [];
   let lessonTitle = 'Pilot lesson <img src=x onerror=alert(1)>';
   const request = async({identity,path,method,body}) => {
     if(path.startsWith('/functions/v1/')) {
+      if(method==='GET' && path.includes('assignmentContext=1')) assignmentsRequested.push({identity,title:lessonTitle});
       if(method==='GET') return {ok:true,data:{enabled:true,accountHistory:sessions.has(identity),assignmentContextReady:identity==='a',...(identity === 'a' && path.includes('assignmentContext=1')
         ? {assignmentContext:{status:'current',lesson:{title:lessonTitle,status:'available'},homework:null}} : {})}};
       requestsOpened++;
@@ -51,6 +53,13 @@ test('two devices restore, import and clear only their own account; authorized w
     await page.getByRole('button',{name:'Чат с ИИ'}).click();
     return page;
   };
+  const waitForAssignment=async title=>{
+    for(let i=0;i<60;i++){
+      if(assignmentsRequested.some(x=>x.identity==='a'&&x.title===title))return;
+      await new Promise(resolve=>setTimeout(resolve,50));
+    }
+    assert.fail('assignment metadata was not requested for the eligible account');
+  };
   const textInput = page=>page.locator('#fluenviaAiInput');
   const send = async (page,text)=> {
     await textInput(page).fill(text);
@@ -62,9 +71,10 @@ test('two devices restore, import and clear only their own account; authorized w
   try {
     const a1=await device('a',legacy);
     await a1.getByText(/На этом устройстве есть старая/).waitFor();
-    await a1.getByText('Урок: '+lessonTitle,{exact:true}).waitFor();
-    await a1.getByText('Домашка не назначена.',{exact:true}).waitFor();
-    assert.equal(await a1.locator('.ai-chat-assignment img').count(),0,'titles render as plain text');
+    await waitForAssignment(lessonTitle);
+    assert.equal(await a1.getByText('Урок: '+lessonTitle,{exact:true}).count(),0,'assignment title is not shown');
+    assert.equal(await a1.getByText('Домашка не назначена.',{exact:true}).count(),0,'homework summary is not shown');
+    assert.equal(await a1.locator('.ai-chat-assignment').count(),0,'no assignment-summary DOM or content is inserted');
     assert.equal(await a1.getByText(legacy[0].content,{exact:true}).count(),0,'legacy requires consent');
     const a2=await device('a',legacy);
     await details(a1);
@@ -93,8 +103,11 @@ test('two devices restore, import and clear only their own account; authorized w
     lessonTitle = 'Newly assigned lesson';
     await a1.getByRole('button',{name:'Закрыть'}).click();
     await a1.getByRole('button',{name:'Чат с ИИ'}).click();
-    await a1.getByText('Урок: '+lessonTitle,{exact:true}).waitFor();
-    assert.equal(await b.locator('.ai-chat-assignment').isHidden(),true,'assignment teaser is dark for other accounts');
+    await a1.waitForFunction(()=>document.querySelector('.ai-chat-clear')?.disabled===false);
+    await waitForAssignment(lessonTitle);
+    assert.equal(await a1.getByText('Урок: '+lessonTitle,{exact:true}).count(),0,'the updated title is also not shown');
+    assert.equal(await b.locator('.ai-chat-assignment').count(),0,'other accounts have no assignment teaser');
+    assert.ok(assignmentsRequested.every(x=>x.identity==='a'),'assignment metadata requests stay scoped to the eligible account');
     const disabled=await device('not-pilot',legacy);
     await disabled.getByText(legacy[0].content,{exact:true}).waitFor();
     await send(disabled,'still can use local chat');
