@@ -17,8 +17,8 @@ test('two devices restore, import and clear only their own account; authorized w
   let lessonTitle = 'Pilot lesson <img src=x onerror=alert(1)>';
   const request = async({identity,path,method,body}) => {
     if(path.startsWith('/functions/v1/')) {
-      if(method==='GET') return {ok:true,data:{enabled:true,accountHistory:sessions.has(identity),...(identity === 'a' && path.includes('assignmentContext=1')
-        ? {assignmentContextReady:true,assignmentContext:{status:'current',lesson:{title:lessonTitle,status:'available'},homework:null}} : {})}};
+      if(method==='GET') return {ok:true,data:{enabled:true,accountHistory:sessions.has(identity),assignmentContextReady:identity==='a',...(identity === 'a' && path.includes('assignmentContext=1')
+        ? {assignmentContext:{status:'current',lesson:{title:lessonTitle,status:'available'},homework:null}} : {})}};
       requestsOpened++;
       return {ok:true,data:{reply:'Reply to: '+body.messages.at(-1).content}};
     }
