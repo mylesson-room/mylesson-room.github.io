@@ -46,7 +46,7 @@ test('matches active cabinet courses',async()=>{
   assert.deepEqual([...studentCourses].sort(),courses.sort());
 });
 
-test('A1-only students get standard written chat, with no pilot context, account history or voice',async()=>{
+test('A1-only students get standard written chat, with account history but no pilot context or voice',async()=>{
   const config={courses:['general-english-a1'],pilot:'',contextLoader:()=>assert.fail('Unexpected pilot context'),
     auth:{...user,app_metadata:{fluenvia_ai_voice_pilot:true,fluenvia_ai_history_pilot:true,fluenvia_ai_context_pilot:true}},
     closeAfter:()=>assert.fail('Unexpected watchdog'),settings:{OPENAI_REALTIME_API_KEY:'synthetic-a1-voice-key',
@@ -54,7 +54,7 @@ test('A1-only students get standard written chat, with no pilot context, account
   const discovery=fixture(config);
   const probe=await discovery.run(undefined,{},'?assignmentContext=1&readReceipts=1');
   assert.equal(probe.status,200);
-  assert.deepEqual(await probe.json(),{enabled:true,readReceipts:true});
+  assert.deepEqual(await probe.json(),{enabled:true,readReceipts:true,accountHistory:true});
   assert.equal(discovery.calls.length,2);
   const chat=fixture(config);
   const reply=await chat.run({messages});
@@ -115,7 +115,7 @@ test('no provider request on quota denial, roster failure, discovery or malforme
   assert.equal((await roster.run({messages})).status,503);
   assert.equal(roster.calls.length,2);
   const discovery=fixture();
-  assert.deepEqual(await (await discovery.run()).json(),{enabled:true});
+  assert.deepEqual(await (await discovery.run()).json(),{enabled:true,accountHistory:true});
   assert.equal(discovery.calls.length,2);
   for (const payload of [{messages,mode:'constructor'},{messages:[{role:'user',content:'x'.repeat(801)}]},
     {messages:[{role:'assistant',content:'x'}]}, {messages:Array.from({length:9},(_,i)=>({role:i%2?'assistant':'user',content:'a'}))}]) {
@@ -138,7 +138,7 @@ test('only missing gateway country can use fallback; unauthorized roles never re
   const fallback=req=>currentSnapshotIp(req.headers.get('cf-connecting-ip'));
   const headers={'cf-connecting-ip':'1.52.0.1'};
   const accepted=fixture({edge:null,fallback});
-  assert.deepEqual(await (await accepted.run(null,headers)).json(),{enabled:true});
+  assert.deepEqual(await (await accepted.run(null,headers)).json(),{enabled:true,accountHistory:true});
   assert.equal(accepted.calls.length,2);
   assert.equal((await accepted.run({messages},headers)).status,200);
   for(const explicit of ['RU','T1','','VN, RU']) {
@@ -154,7 +154,7 @@ test('stream opt-in discovers receipt support and sends acceptance before the on
   let finish;
   const pending = new Promise(resolve => {finish=resolve;});
   const {calls,run}=fixture({provider:()=>pending});
-  assert.deepEqual(await (await run(null,{},'?readReceipts=1')).json(),{enabled:true,readReceipts:true});
+  assert.deepEqual(await (await run(null,{},'?readReceipts=1')).json(),{enabled:true,readReceipts:true,accountHistory:true});
   const res=await run({messages,stream:true});
   assert.equal(res.headers.get('content-type'),'application/x-ndjson; charset=utf-8');
   const reader=res.body.getReader(), decode=({value})=>JSON.parse(new TextDecoder().decode(value));
@@ -341,17 +341,24 @@ test('visible assignment metadata is opt-in by trusted pilot and uses no quota o
     return output;
   };
   const eligible=fixture({auth:{...user,app_metadata:{fluenvia_ai_context_pilot:true}},contextLoader});
-  assert.deepEqual(await (await eligible.run(null,{},'?assignmentContext=1')).json(),{enabled:true,assignmentContextReady:true,assignmentContext:output});
+  assert.deepEqual(await (await eligible.run(null,{},'?assignmentContext=1')).json(),{enabled:true,assignmentContextReady:true,accountHistory:true,assignmentContext:output});
   assert.equal(eligible.calls.length,2);
   const other=fixture({contextLoader:()=>assert.fail('non-pilot requested context')});
-  assert.deepEqual(await (await other.run(null,{},'?assignmentContext=1')).json(),{enabled:true});
+  assert.deepEqual(await (await other.run(null,{},'?assignmentContext=1')).json(),{enabled:true,accountHistory:true});
 });
 
-test('history capability is returned only for verified opt-in from Auth',async()=>{
-  const a=fixture({auth:{...user,app_metadata:{fluenvia_ai_history_pilot:true}}});
-  assert.deepEqual(await (await a.run()).json(),{enabled:true,accountHistory:true});
-  const b=fixture({auth:{...user,user_metadata:{fluenvia_ai_history_pilot:true}}});
-  assert.deepEqual(await (await b.run()).json(),{enabled:true});
+test('all eligible courses advertise history; old non-student rollout does not',async()=>{
+  for (const course of studentCourses) {
+    const a=fixture({courses:[course]});
+    assert.deepEqual(await (await a.run()).json(),{enabled:true,accountHistory:true},course);
+  }
+  const pilotOnly=fixture({studentRollout:false});
+  assert.deepEqual(await (await pilotOnly.run()).json(),{enabled:true});
+});
+test('database history and written-chat course coverage match',async()=>{
+  const migration = await readFile(new URL('../supabase/migrations/20261215092100_fluenvia_ai_account_history_rollout.sql',import.meta.url),'utf8');
+  const enrolled = migration.split('where d.course in (')[1].split(')')[0];
+  assert.deepEqual([...enrolled.matchAll(/'([a-z0-9-]+)'/g)].map(match=>match[1]).sort(),[...studentCourses].sort());
 });
 
 const tenPilot={actor:'969d13a1-7750-4480-9860-243815ad3839',ros:['sweden-a2'],appMetadata:{fluenvia_ai_voice_pilot:true,fluenvia_ai_voice_10_pilot:true}};
@@ -418,7 +425,7 @@ test('voice preference discovery saves a preset to authenticated account, withou
   const ask=(query='',body)=>handler(new Request(base+query,{method:body?'POST':'GET',
     headers:{origin:app,authorization:'Bearer signed-user','content-type':'application/json'},
     ...(body?{body:JSON.stringify(body)}:{})}));
-  assert.deepEqual(await (await ask()).json(),{enabled:true,voice:true,voicePreferences:true,selectedVoice:'marin'});
+  assert.deepEqual(await (await ask()).json(),{enabled:true,accountHistory:true,voice:true,voicePreferences:true,selectedVoice:'marin'});
   for (const body of [{voice:'invalid'},{voice:'cedar',actor:'other'},{voice:['cedar']}]) {
     assert.equal((await ask('?voice-preference=1',body)).status,400);
   }
