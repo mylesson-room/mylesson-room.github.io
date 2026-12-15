@@ -268,7 +268,7 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
         if(voicePreferences)try{selectedVoice=await getPreference(null);}catch{/* do not expose broken controls */}
         return json({enabled:true,...(selectedVoice?{voicePreferences:true,selectedVoice}:{}),...(url.searchParams.get('readReceipts')==='1'?{readReceipts:true}:{}),
           ...(voiceAllowed?{voice:true}:{}),...(voiceAllowed && additionalVoicePilot && who.app_metadata?.fluenvia_ai_voice_10_pilot===true?{phoneCallUi:true}:{}),...(canLoadContext?{assignmentContextReady:true}:{}),
-          ...(studentRollout && authorizedCourses.includes('sweden-a2') && who.app_metadata?.fluenvia_ai_history_pilot===true?{accountHistory:true}:{}),
+          ...(studentRollout?{accountHistory:true}:{}),
           ...(assignmentContext?{assignmentContext}:{})});
       }
       if (!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||'')) return json({error:'invalid'},400);

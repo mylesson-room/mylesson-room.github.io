@@ -634,9 +634,9 @@
     let checkingRegion = false, refreshing = false, mutatingHistory = false, timer;
     const syncSend = () => {
       send.disabled = checkingRegion || current.regionDenied || current.running ||
-        mutatingHistory || (refreshing && current.historyMode !== 'local') || !input.value.trim();
-      clear.disabled = current.running || mutatingHistory || refreshing ||
-        (current.historyMode === 'account' && !Number.isInteger(current.historyEpoch));
+        mutatingHistory || (current.canHistory && current.historyMode !== 'local' && !Number.isInteger(current.historyEpoch)) || !input.value.trim();
+      clear.disabled = current.running || mutatingHistory ||
+        (current.canHistory && current.historyMode !== 'local' && !Number.isInteger(current.historyEpoch));
       importButton.disabled = clear.disabled;
     };
     function reflectHistory() {
@@ -666,11 +666,12 @@
       syncSend();
       try {
         const result = await historyRequest(current,'get');
-        if (!valid(current)) return;
+        if (!valid(current) || current.running || mutatingHistory) return;
+        const previousRevision = current.historyRevision;
         if (result?.ok && applyHistory(result.data)) {
           if (!quiet) current.status.textContent = importButton.hidden ? ''
             : 'На этом устройстве есть старая переписка. Перенести её можно через «О чате и данных».';
-          render();
+          if (previousRevision !== current.historyRevision) render();
         } else if (current.historyMode !== 'account' && (result?.status === 404 || result?.data?.enabled === false)) {
           current.historyMode = 'local';
           reflectHistory();
@@ -811,7 +812,7 @@
       reflectHistory();
       render();
       clearInterval(timer);
-      timer = window.setInterval(refreshVisible, 20000);
+      timer = window.setInterval(refreshVisible, 8000);
       if (!current.regionDenied) { await Promise.all([readAssignment(openId),refreshHistory()]); return; }
       checkingRegion = true;
       syncSend();
@@ -885,7 +886,10 @@
             const turn = newTurn(content,reply);
             const write = () => historyRequest(current,'append',{p_epoch:historyEpoch,p_turns:[turn]});
             let persisted;
-            try { persisted = await write(); } catch { if (valid(current)) persisted = await write(); }
+            try { persisted = await write(); } catch { /* retry with the same turn ID */ }
+            if (valid(current) && (!persisted || persisted.status === 408 || persisted.status === 429 || persisted.status >= 500)) {
+              persisted = await write();
+            }
             if (!valid(current)) return;
             if (!persisted?.ok || !applyHistory(persisted.data)) throw Error('append failed');
             if (persisted.data.status !== 'ok') current.status.textContent = 'История была изменена на другом устройстве. Этот ответ не сохранён.';

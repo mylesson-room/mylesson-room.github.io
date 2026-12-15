@@ -173,6 +173,7 @@ jobs:
           export GOSTUDY_CHROME
           node --test scripts/test-fluenvia-ai-backend.mjs
           node scripts/check-fluenvia-ai-drawer-browser.cjs
+          node --test scripts/test-fluenvia-ai-account-history-browser.mjs
           node scripts/check-fluenvia-ai-voice-browser.cjs
           node scripts/check-fluenvia-entry-browser.cjs
           "$RUNNER_TEMP/fluenvia-webkit" scripts/check-fluenvia-entry-browser.cjs
