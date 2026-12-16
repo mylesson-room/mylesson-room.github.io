@@ -208,6 +208,28 @@ const initial = 'https://fluenvia-test.invalid/cabinet/';
     await page.evaluate(() => { acceptChat(); resolveChat('Yes it does'); });
     await expect(() => document.querySelector('#fluenviaAiStatus')?.textContent.includes('Не удалось сохранить'));
     assert.equal(await bubbles().last().innerText(), 'Yes it does');
+    // Classroom and homework share the same authorized dock and do not expose
+    // a teaser to denied users (unlike the existing cabinet tile).
+    for(const kind of ['lesson','homework']){
+      const direct = 'https://fluenvia-test.invalid/'+kind+'/';
+      const surface = html.replace('<body data-fluenvia-ai-pilot>',
+          '<body data-fluenvia-ai-surface><header><div><a class="lesson-home-link" href="/">Домой</a></div></header>');
+      await page.route(direct, r => r.fulfill({body:surface, contentType:'text/html'}));
+      await page.goto(direct);
+      const entry = page.locator('.fluenvia-ai-lesson-entry');
+      await entry.waitFor({state:'attached'});
+      assert.equal(await entry.isVisible(),false);
+      await login('forbidden');
+      await expect(()=>window.gets > 0);
+      assert.equal(await entry.isVisible(),false);
+      await page.reload();
+      await login('student-one');
+      await entry.click();
+      await drawer().waitFor();
+      assert.equal(await drawer().getByRole('heading',{name:'Чат с ИИ'}).count(),1);
+      await page.evaluate(()=>window.login(null));
+      await expect(()=>!document.querySelector('.fluenvia-ai-lesson-entry:not([hidden])') && !document.querySelector('dialog[open]'));
+    }
     assert.deepEqual(errors, []);
     console.log('AI drawer: mobile; delayed tile/auth; no unauthorized requests; chips; safe text; close/in-flight; reload; cross-account; region; storage denied: PASS');
   } finally { await browser.close(); }
