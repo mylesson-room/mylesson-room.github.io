@@ -491,6 +491,15 @@ body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premi
     overflow-wrap:anywhere;
   }
 }
+/* The existing Connect control takes the decorative avatar's place while idle.
+   Keep the same button node, focus handling and live-call control geometry. */
+body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout],[data-homework-only],[data-fluenvia-homework]) #lessonVideo .video-workspace.fluenvia-call-layout:not(.jaas-on-call,.jaas-joining,.jaas-status-alert):has(> .video-preview:not([hidden])):has(> .jaas-control-bar .jaas-connect:not([hidden],:disabled)) > .video-preview .jaas-person-teacher > .jaas-person-icon {
+  visibility:hidden;
+}
+body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout],[data-homework-only],[data-fluenvia-homework]) #lessonVideo .video-workspace.fluenvia-call-layout:not(.jaas-on-call,.jaas-joining,.jaas-status-alert):has(> .video-preview:not([hidden])):has(> .jaas-control-bar .jaas-connect:not([hidden],:disabled)) > .video-actions.jaas-control-bar {
+  align-self:center;margin-block:0 62px;
+}
+
 /* Student wordmark: match Fluenvia's cabinet header at the same viewport. */
 body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout],[data-fluenvia-homework],.teacher-mode) > header {
   box-sizing:border-box;width:100%;max-width:none;
@@ -572,13 +581,4 @@ body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premi
   body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout],[data-homework-only],[data-fluenvia-homework]) #lessonVideo[data-fluenvia-sidebar-compact] .fluenvia-call-layout.jaas-on-call > .video-actions.jaas-control-bar button {
     pointer-events:auto;
   }
-}
-
-/* The existing Connect control takes the decorative avatar's place while idle.
-   Keep the same button node, focus handling and live-call control geometry. */
-body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout],[data-homework-only],[data-fluenvia-homework]) #lessonVideo .video-workspace.fluenvia-call-layout:not(.jaas-on-call,.jaas-joining,.jaas-status-alert):has(> .video-preview:not([hidden])):has(> .jaas-control-bar .jaas-connect:not([hidden],:disabled)) > .video-preview .jaas-person-teacher > .jaas-person-icon {
-  visibility:hidden;
-}
-body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout],[data-homework-only],[data-fluenvia-homework]) #lessonVideo .video-workspace.fluenvia-call-layout:not(.jaas-on-call,.jaas-joining,.jaas-status-alert):has(> .video-preview:not([hidden])):has(> .jaas-control-bar .jaas-connect:not([hidden],:disabled)) > .video-actions.jaas-control-bar {
-  align-self:center;margin-block:0 62px;
 }
