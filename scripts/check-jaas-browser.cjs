@@ -271,6 +271,30 @@ async function exercise(browser, origin, opts) {
     assert.equal(await button.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)','White Connect button in the approved idle panel');
     assert.equal(await button.evaluate(el=>getComputedStyle(el).color),'rgb(37, 55, 84)','Dark readable icon/text in the light panel');
     inside(await panel.boundingBox(),await button.boundingBox(),'Join button must be inside the preview');
+    if (!mobile) {
+      const grip=page.getByRole('separator',{name:'Ширина видео и заданий'});
+      const standard=await panel.boundingBox();
+      await grip.press('Home');
+      const narrow=await panel.boundingBox();
+      assert.equal(Math.round(narrow.width),220,'Idle preview preserves compact width');
+      assert.ok(narrow.height>=141 && narrow.height<=144,'Compact preview retains its usable pre-call height');
+      const gripBox=await grip.boundingBox();
+      const x=gripBox.x+gripBox.width/2, y=gripBox.y+Math.min(100,gripBox.height/2);
+      await page.mouse.move(x,y);
+      await page.mouse.down();
+      await page.mouse.move(x+600,y,{steps:8});
+      await page.mouse.up();
+      const wide=await panel.boundingBox();
+      assert.ok(wide.width>standard.width+80 && wide.height>standard.height+45,'Dragging right enlarges both idle media dimensions');
+      assert.ok(Math.abs(wide.height-wide.width*9/16)<2,'The expanded desktop preview follows 16:9');
+      const tabs=page.getByRole('tablist',{name:'Панель урока'});
+      assert.ok((await tabs.boundingBox()).y>wide.y+wide.height,'Tool tabs remain below expanded media');
+      await tabs.getByRole('tab',{name:'Sections'}).click();
+      await page.locator('#lessonSections button').first().waitFor({state:'visible'});
+      assert.ok(await page.locator('.lesson-content').evaluate(el=>['auto','scroll'].includes(getComputedStyle(el).overflowY)),'Lesson content remains scrollable');
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Expanded preview does not overflow horizontally');
+      await page.locator('.layout').evaluate(el=>el.style.removeProperty('--fluenvia-sidebar-drag-width'));
+    }
     if (mobile) await button.tap({timeout:6500});
     else await button.click({timeout:6500});
     const notice = page.locator('#lessonVideo .jaas-message');
@@ -406,7 +430,8 @@ async function exercise(browser, origin, opts) {
         const grip = page.getByRole('separator',{name:'Ширина видео и заданий'});
         await grip.press('End');
         const newFrame = await page.locator('.jaas-frame').boundingBox();
-        assert.ok(newFrame.width > oldFrame.width + 80 && newFrame.height > oldFrame.height,'Resizing the separator also expands the live video');
+        assert.ok(newFrame.width > oldFrame.width + 80 && newFrame.height > oldFrame.height + 45,'Resizing the separator expands both live video dimensions');
+        assert.ok(Math.abs(newFrame.height-newFrame.width*9/16)<2,'The expanded live desktop viewport follows 16:9');
         const task = await page.locator('.lesson').boundingBox();
         assert.ok(newFrame.x + newFrame.width <= task.x,'Resized video must not cover the exercise');
         await grip.press('Home');
