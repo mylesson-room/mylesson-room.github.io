@@ -198,6 +198,7 @@ CLEAN_ROUTE_LESSONS = {
     'sweden-a2-03.html',
     'tiktok-a2.html',
     'travel-a2-change-of-plan.html',
+    'travel-a2-culture-shock.html',
     'travel-a2-the-photo-in-the-book.html',
     'travel-a2-everyday-customs.html',
 }
