@@ -33,7 +33,8 @@ const fakeExternalApi = `
       this.videoMuted = false;
       this.events = {};
       this.iframe = document.createElement('iframe');
-      this.iframe.src = 'about:blank';
+      // Use a visible mock feed so an attached but covered iframe fails the visual check.
+      this.iframe.srcdoc = '<!doctype html><body style="margin:0"><main aria-label="Synthetic participant video" style="position:absolute;inset:0;background:#2d8068"></main></body>';
       options.parentNode.append(this.iframe);
       window.__finishMockVideoJoin = () => this.events.videoConferenceJoined?.({id:'my-video'});
       window.__closeMockBeforeJoin = () => this.events.readyToClose?.();
@@ -255,7 +256,8 @@ async function exercise(browser, origin, opts) {
     const cards = panel.locator('.jaas-person-tile');
     assert.equal(await cards.count(),2,'Video preview must show both participants');
     assert.equal(await cards.locator('.jaas-person-label').count(),0,'Role captions are not shown in video placeholders');
-    assert.match(await panel.evaluate(el=>getComputedStyle(el.parentElement).backgroundImage), /rgb\(46, 55, 73\).*rgb\(17, 24, 39\)/);
+    assert.match(await panel.evaluate(el=>getComputedStyle(el.parentElement).backgroundImage), /rgb\(248, 250, 252\).*rgb\(239, 242, 246\)/,'Neutral Fog is the idle panel');
+    assert.equal(await panel.locator('.jaas-person-icon').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(230, 235, 241)','Neutral avatar surface');
     const primaryTile = await cards.nth(0).boundingBox();
     assert.ok(primaryTile?.width > 0,'Main video preview remains visible');
     assert.equal(await cards.nth(1).isVisible(),false,'Hide the decorative miniature before joining');
@@ -267,8 +269,33 @@ async function exercise(browser, origin, opts) {
     assert.equal(await page.locator('#lessonVideo .jaas-camera').isVisible(),false);
     assert.equal(await page.locator('#lessonVideo .jaas-leave').isVisible(),false);
     assert.equal(await button.getAttribute('aria-label'),'Connect');
-    assert.equal(await button.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(52, 62, 80)','Approved graphite Connect');
+    assert.equal(await button.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(253, 254, 255)','White Connect button in the approved idle panel');
+    assert.equal(await button.evaluate(el=>getComputedStyle(el).color),'rgb(41, 58, 84)','Dark readable icon/text in the light panel');
     inside(await panel.boundingBox(),await button.boundingBox(),'Join button must be inside the preview');
+    if (!mobile) {
+      const grip=page.getByRole('separator',{name:'Ширина видео и заданий'});
+      const standard=await panel.boundingBox();
+      await grip.press('Home');
+      const narrow=await panel.boundingBox();
+      assert.equal(Math.round(narrow.width),220,'Idle preview preserves compact width');
+      assert.ok(narrow.height>=141 && narrow.height<=144,'Compact preview retains its usable pre-call height');
+      const gripBox=await grip.boundingBox();
+      const x=gripBox.x+gripBox.width/2, y=gripBox.y+Math.min(100,gripBox.height/2);
+      await page.mouse.move(x,y);
+      await page.mouse.down();
+      await page.mouse.move(x+600,y,{steps:8});
+      await page.mouse.up();
+      const wide=await panel.boundingBox();
+      assert.ok(wide.width>standard.width+80 && wide.height>standard.height+45,'Dragging right enlarges both idle media dimensions');
+      assert.ok(Math.abs(wide.height-wide.width*9/16)<2,'The expanded desktop preview follows 16:9');
+      const tabs=page.getByRole('tablist',{name:'Панель урока'});
+      assert.ok((await tabs.boundingBox()).y>wide.y+wide.height,'Tool tabs remain below expanded media');
+      await tabs.getByRole('tab',{name:'Sections'}).click();
+      await page.locator('#lessonSections button').first().waitFor({state:'visible'});
+      assert.ok(await page.locator('.lesson-content').evaluate(el=>['auto','scroll'].includes(getComputedStyle(el).overflowY)),'Lesson content remains scrollable');
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Expanded preview does not overflow horizontally');
+      await page.locator('.layout').evaluate(el=>el.style.removeProperty('--fluenvia-sidebar-drag-width'));
+    }
     if (mobile) await button.tap({timeout:6500});
     else await button.click({timeout:6500});
     const notice = page.locator('#lessonVideo .jaas-message');
@@ -282,6 +309,7 @@ async function exercise(browser, origin, opts) {
       assert.ok(badge.y + badge.height < tools.y,'Connecting label must not overlap the lesson tabs');
     }
     await checkConnecting(panel);
+    assert.match(await panel.evaluate(el=>getComputedStyle(el.parentElement).backgroundImage), /rgb\(46, 55, 73\).*rgb\(17, 24, 39\)/,'Connecting keeps the original dark video surface');
     releaseToken();
     if (fail) {
       await page.locator('.jaas-message').getByText(/Проверка доступа не пройдена/).waitFor({timeout:5000});
@@ -379,6 +407,7 @@ async function exercise(browser, origin, opts) {
       assert.equal(await page.evaluate(() => window.__jitsiStarts),before,'Video call restarted on page change');
       assert.equal(await page.evaluate(() => window.__jitsiDisposed || 0),0,'Video disposed on exercise navigation');
       const call = page.locator('.video-workspace.jaas-on-call');
+      assert.match(await call.evaluate(el=>getComputedStyle(el).backgroundImage), /rgb\(46, 55, 73\).*rgb\(17, 24, 39\)/,'Joined calls keep the original dark video surface');
       if (mobile) {
         assert.equal(await page.locator('.jaas-compact').count(),1,'Phone starts with compact video within the layout');
         assert.equal(await page.locator('.jaas-frame').isVisible(),true,'Video hidden on mobile');
@@ -399,10 +428,32 @@ async function exercise(browser, origin, opts) {
         await assertMobileCallLayout();
       } else {
         const oldFrame = await page.locator('.jaas-frame').boundingBox();
+        async function assertRenderedMockFeed(label) {
+          const frame = page.locator('.jaas-frame iframe');
+          const tile = page.frameLocator('.jaas-frame iframe').getByRole('main', {name:'Synthetic participant video'});
+          await tile.waitFor({state:'visible'});
+          const bounds = await frame.boundingBox();
+          inside(bounds,await tile.boundingBox(),label + ': participant media fits its frame');
+          const x = Math.floor(bounds.x + bounds.width / 2);
+          const y = Math.floor(bounds.y + bounds.height / 2);
+          assert.ok(await frame.evaluate((node,p)=>document.elementFromPoint(p.x,p.y)===node,{x,y}),label + ': media is not covered by the classroom');
+          const pixel = await page.screenshot({clip:{x,y,width:1,height:1}});
+          const rgb = await page.evaluate(async data => {
+            const bitmap = await createImageBitmap(await (await fetch('data:image/png;base64,'+data)).blob());
+            const canvas=document.createElement('canvas');
+            canvas.width=canvas.height=1;
+            const context=canvas.getContext('2d');
+            context.drawImage(bitmap,0,0,1,1);
+            return Array.from(context.getImageData(0,0,1,1).data).slice(0,3);
+          },pixel.toString('base64'));
+          assert.deepEqual(rgb,[45,128,104],label + ': actual rendered synthetic participant color remains visible');
+        }
+        await assertRenderedMockFeed('Default desktop width');
         const grip = page.getByRole('separator',{name:'Ширина видео и заданий'});
         await grip.press('End');
         const newFrame = await page.locator('.jaas-frame').boundingBox();
-        assert.ok(newFrame.width > oldFrame.width + 80 && newFrame.height > oldFrame.height,'Resizing the separator also expands the live video');
+        assert.ok(newFrame.width > oldFrame.width + 80 && newFrame.height > oldFrame.height + 45,'Resizing the separator expands both live video dimensions');
+        assert.ok(Math.abs(newFrame.height-newFrame.width*9/16)<2,'The expanded live desktop viewport follows 16:9');
         const task = await page.locator('.lesson').boundingBox();
         assert.ok(newFrame.x + newFrame.width <= task.x,'Resized video must not cover the exercise');
         await grip.press('Home');
@@ -410,6 +461,7 @@ async function exercise(browser, origin, opts) {
         assert.equal(Math.round(compactDesktop.width),220,'Home reaches the compact desktop minimum');
         assert.equal(await grip.getAttribute('aria-valuenow'),await grip.getAttribute('aria-valuemin'));
         inside(compactDesktop,await page.locator('.fluenvia-call-dock').boundingBox(),'Call controls remain inside the compact desktop video');
+        await assertRenderedMockFeed('Compact 220px desktop width');
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'No horizontal page overflow at the compact desktop width');
       }
       assert.equal(await page.evaluate(() => window.__savedJitsiIframe === document.querySelector('.jaas-frame iframe')),true,'Resizing or participant switching must not replace the live video iframe');

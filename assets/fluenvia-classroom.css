@@ -527,3 +527,49 @@ body:is([data-fluenvia-classroom="shared"],[data-fluenvia-classroom="michael"]) 
     padding-right:calc(8px + var(--class-scroll-inset));
   }
 }
+
+/* Neutral Fog: only the idle video preview, never calling or in-call UI. */
+body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout],[data-homework-only],[data-fluenvia-homework]) #lessonVideo .video-workspace.fluenvia-call-layout:not(.jaas-on-call,.jaas-joining,.jaas-status-alert) {
+  background:linear-gradient(160deg,#f8fafc,#eff2f6);
+  box-shadow:inset 0 0 0 1px #e1e6ee,var(--class-shadow);
+}
+body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout],[data-homework-only],[data-fluenvia-homework]) #lessonVideo .video-workspace.fluenvia-call-layout:not(.jaas-on-call,.jaas-joining,.jaas-status-alert) .video-preview:not([hidden]) {
+  background:transparent!important;
+}
+body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout],[data-homework-only],[data-fluenvia-homework]) #lessonVideo .video-workspace.fluenvia-call-layout:not(.jaas-on-call,.jaas-joining,.jaas-status-alert) .jaas-person-teacher .jaas-person-icon {
+  background:#e6ebf1;color:#526177;
+}
+body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout],[data-homework-only],[data-fluenvia-homework]) #lessonVideo .video-workspace.fluenvia-call-layout:not(.jaas-on-call,.jaas-joining,.jaas-status-alert) .jaas-person-teacher .jaas-person-label {
+  color:#293a54;
+}
+body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout],[data-homework-only],[data-fluenvia-homework]) #lessonVideo .video-workspace.fluenvia-call-layout:not(.jaas-on-call,.jaas-joining,.jaas-status-alert) .jaas-control-bar button.jaas-connect {
+  background:#fdfeff!important;color:#293a54!important;border-color:#d1dbe8;
+}
+body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout],[data-homework-only],[data-fluenvia-homework]) #lessonVideo .video-workspace.fluenvia-call-layout:not(.jaas-on-call,.jaas-joining,.jaas-status-alert) .jaas-control-bar button.jaas-connect:hover:not(:disabled) {
+  background:#f7f9fc!important;
+}
+body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout],[data-homework-only],[data-fluenvia-homework]) #lessonVideo .video-workspace.fluenvia-call-layout:not(.jaas-on-call,.jaas-joining,.jaas-status-alert) .jaas-control-bar button.jaas-connect:active:not(:disabled) {
+  background:#e9eef5!important;
+}
+body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout],[data-homework-only],[data-fluenvia-homework]) #lessonVideo .video-workspace.fluenvia-call-layout:not(.jaas-on-call,.jaas-joining,.jaas-status-alert) .jaas-control-bar button.jaas-connect:focus-visible {
+  outline-color:#456184;
+}
+
+/* The desktop splitter resizes width; the media height follows its 16:9 ratio.
+   Cap the expanded height so the sidebar tabs stay reachable on short windows. */
+@media (min-width:801px) {
+  body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout],[data-homework-only],[data-fluenvia-homework]) #lessonVideo .video-workspace.fluenvia-call-layout > :is(.video-preview:not([hidden]),.jaas-frame:not(:fullscreen)) {
+    max-height:min(57dvh,max(142px,calc(100dvh - var(--class-header-height) - 164px)));
+  }
+}
+
+/* In a compact desktop call the transparent control wrapper can reach the
+   center of the video. Only actual buttons should intercept the iframe. */
+@media (min-width:801px) {
+  body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout],[data-homework-only],[data-fluenvia-homework]) #lessonVideo[data-fluenvia-sidebar-compact] .fluenvia-call-layout.jaas-on-call > .video-actions.jaas-control-bar {
+    pointer-events:none;
+  }
+  body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout],[data-homework-only],[data-fluenvia-homework]) #lessonVideo[data-fluenvia-sidebar-compact] .fluenvia-call-layout.jaas-on-call > .video-actions.jaas-control-bar button {
+    pointer-events:auto;
+  }
+}
