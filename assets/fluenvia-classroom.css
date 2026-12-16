@@ -557,3 +557,11 @@ body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premi
 body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout],[data-homework-only],[data-fluenvia-homework]) #lessonVideo .video-workspace.fluenvia-call-layout:not(.jaas-on-call,.jaas-joining,.jaas-status-alert) .jaas-control-bar button.jaas-connect:focus-visible {
   outline-color:#456184;
 }
+
+/* The desktop splitter resizes width; the media height follows its 16:9 ratio.
+   Cap the expanded height so the sidebar tabs stay reachable on short windows. */
+@media (min-width:801px) {
+  body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout],[data-homework-only],[data-fluenvia-homework]) #lessonVideo .video-workspace.fluenvia-call-layout > :is(.video-preview:not([hidden]),.jaas-frame:not(:fullscreen)) {
+    max-height:min(57dvh,max(142px,calc(100dvh - var(--class-header-height) - 164px)));
+  }
+}
