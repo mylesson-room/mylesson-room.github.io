@@ -14,6 +14,7 @@
   }));
   form.addEventListener('submit',async event=>{
    event.preventDefault(); if(busy||complete)return;
+   if(fields.consent?.checked!==true){fields.consent?.reportValidity();return;}
    const name=fields.name.value.trim().replace(/\s+/g,' ');
    const phone=fields.whatsapp.value.trim();
    const rawTelegram=fields.telegram.value.trim();
@@ -26,7 +27,7 @@
    busy=true;submit.disabled=true;form.setAttribute('aria-busy','true');say('Отправляем заявку…','working');
    const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),12000);
    try{
-    const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',apikey:publicKey,Authorization:'Bearer '+publicKey},body:JSON.stringify({name,whatsapp,telegram,website:fields.website.value}),credentials:'omit',cache:'no-store',signal:controller.signal});
+    const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',apikey:publicKey,Authorization:'Bearer '+publicKey},body:JSON.stringify({name,whatsapp,telegram,website:fields.website.value,consent:true,consentVersion:'trial-contact-v1'}),credentials:'omit',cache:'no-store',signal:controller.signal});
     const result=await response.json().catch(()=>null);
     if(response.ok&&result?.ok===true){complete=true;form.reset();say('Заявка принята. Напишем тебе, чтобы договориться о времени.','success');}
     else if(response.status===429) say('Слишком много попыток. Попробуй немного позже.','error');

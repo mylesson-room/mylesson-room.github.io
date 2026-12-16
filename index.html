@@ -78,7 +78,7 @@
 #platform .caption .feature-two-tone span{display:block}
 #platform .caption .feature-two-tone span:first-child{color:var(--green)}
 </style>
-<link rel="stylesheet" href="/assets/landing-winter/trial-form.css?v=dual1">
+<link rel="stylesheet" href="/assets/landing-winter/trial-form.css?v=consent-1">
 <link rel="stylesheet" href="/assets/landing-winter/trial-cta-fx.css?v=eb77535ea18b">
 <style id="fluenvia-scene-scale-second">
 .hero .editorial-stage{zoom:1.3225}
@@ -208,15 +208,19 @@
       </div>
     </fieldset>
     <div hidden aria-hidden="true"><label>Веб-сайт<input name="website" tabindex="-1" autocomplete="off" maxlength="200"></label></div>
-    <p id="trial-privacy">Используем контакт только для связи по пробному уроку.</p>
+    <div class="trial-consent">
+      <label><input type="checkbox" name="consent" required aria-describedby="trial-consent-details"> <span>Я даю согласие на обработку персональных данных для записи на пробный урок.</span></label>
+      <p id="trial-consent-details"><a href="/consent/" target="_blank" rel="noopener">Текст согласия</a></p>
+    </div>
+    <p id="trial-privacy">Используем контакт только для связи по пробному уроку. <a href="/privacy/" target="_blank" rel="noopener">Политика обработки персональных данных</a>.</p>
     <button class="btn" type="submit">Записаться на пробный с 50% скидкой</button>
     <p id="trial-booking-status" role="status" aria-live="polite"></p>
   </form>
   <noscript><p>Чтобы отправить заявку, включи JavaScript.</p></noscript>
 </section></main>
 
-<footer class="wrap"><span>Fluenvia · Английский онлайн</span></footer>
+<footer class="wrap"><span>Fluenvia · Английский онлайн</span><a href="/privacy/">Политика обработки персональных данных</a></footer>
 <script defer src="/assets/landing-winter/winter.js?v=dfdc7bf86033"></script><script defer src="/assets/landing-winter/placement.js?v=a344926c35d0"></script><script defer src="/assets/landing-winter/card-motion.js?v=8c570fb3c99f"></script><script defer src="/assets/landing-winter/snow-wind.js?v=353836ec5176"></script>
-<script defer src="/assets/landing-winter/trial-form.js?v=dual1"></script>
+<script defer src="/assets/landing-winter/trial-form.js?v=consent-1"></script>
 <script defer src="/assets/landing-winter/trial-cta-fx.js?v=desktop-hover-1"></script>
 </body></html>
