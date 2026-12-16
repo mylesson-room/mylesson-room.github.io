@@ -7,7 +7,7 @@ const css = fs.readFileSync('assets/fluenvia-exercise-reviewed.css','utf8');
 const src = fs.readFileSync('assets/gostudy-v1-exercises.js','utf8');
 function render(steps, flags = []) {
   const pageRoot = {innerHTML:'',querySelectorAll:()=>[]};
-  const document = {getElementById:()=>pageRoot,addEventListener(){},body:{hasAttribute:x=>flags.includes(x)}};
+  const document = {getElementById:()=>pageRoot,addEventListener(){},body:{hasAttribute:x=>flags.includes(x),getAttribute:x=>x==='data-page-scope' && flags.includes('general-a1-1a')?'general-a1-1a':null}};
   const window = {GoStudyOptionPicker:{markup:()=>'<details class="definition-picker"></details>'}};
   vm.runInNewContext(src,{document,window});
   const result = window.GoStudyExercises.render({steps},escape);
@@ -38,7 +38,7 @@ assert.equal(result.valid('read:0','1'),true);
 assert.equal(result.valid('read:0','2'),false);
 assert.equal(result.valid('order',[1,0]),true);
 assert.equal(result.valid('order',[1,1]),false);
-const excluded=[['data-homework-only'],['data-homework-single-page'],['data-localized-exercise-labels']];
+const excluded=[['data-homework-only'],['data-homework-single-page'],['data-localized-exercise-labels'],['general-a1-1a']];
 for (const flags of excluded) {
   const {html:excludedHtml,result:excludedResult}=render(steps,flags);
   assert.doesNotMatch(excludedHtml,/data-fluenvia-exercise-presentation/);

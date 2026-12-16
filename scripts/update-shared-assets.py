@@ -349,8 +349,11 @@ for path in sorted(ROOT.glob('*.html')):
     if 'assets/gostudy-v1-exercises.js' in html and not any(marker in html for marker in (
         'data-homework-layout', 'data-homework-only', 'data-finance-homework',
         'data-vietnam-homework', 'data-fluenvia-homework', 'data-homework-single-page',
-        'data-localized-exercise-labels',
+        'data-localized-exercise-labels', 'data-page-scope="general-a1-1a"',
     )) and 'homework' not in path.stem:
+        exercise_src = 'assets/gostudy-v1-exercises.js'
+        html = re.sub(r'(assets/gostudy-v1-exercises\.js)(?:\?v=[\w-]+)?(?=["\'])',
+                      lambda m: f'{m[1]}?v={digest(exercise_src)}', html)
         reviewed_link = f'<link rel="stylesheet" id="fluenvia-exercise-reviewed" href="{reviewed_style}?v={digest(reviewed_style)}">'
         if 'id="fluenvia-exercise-reviewed"' in html:
             html = re.sub(r'<link[^>]+id="fluenvia-exercise-reviewed"[^>]*>', reviewed_link, html, count=1)

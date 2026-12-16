@@ -5,7 +5,8 @@
       'data-homework-single-page','data-homework-only','data-homework-layout',
       'data-fluenvia-homework','data-finance-homework','data-vietnam-homework',
       'data-localized-exercise-labels',
-    ].some(name=>document.body.hasAttribute(name));
+    ].some(name=>document.body.hasAttribute(name)) &&
+      document.body.getAttribute('data-page-scope') !== 'general-a1-1a';
     // Only typed renderer steps have a known media/instruction contract. Hand-authored
     // HTML is deliberately left to its own template migration, rather than guessed at.
     const reviewedTypes = new Set(['choice','match','gap','order','write']);
