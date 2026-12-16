@@ -36,3 +36,28 @@
  hero.addEventListener('pointermove',e=>{if(won||phone.matches||less.matches||e.pointerType!=='mouse')return;const b=bounds(),r=h.getBoundingClientRect();tx=Math.max(0,Math.min(b.width-size,e.clientX-b.left-size*.5-60));ty=Math.max(0,Math.min(b.height-size,e.clientY-b.top-size*.5+25));if(Math.hypot(e.clientX-r.left-r.width*.5,e.clientY-r.top-r.height*.5)<31){tx=r.left-b.left+(r.width-size)*.5;ty=Math.max(0,r.top-b.top+(r.height-size)*.5)}if(!inside){x=tx;y=ty;inside=true}s.style.visibility='visible';s.className='winter-santa run';if(!frame)frame=requestAnimationFrame(tick)});
  hero.addEventListener('pointerleave',()=>{if(!won&&!phone.matches){inside=false;s.style.visibility='hidden'}});hero.addEventListener('pointerdown',prime,{once:true});h.addEventListener('click',async()=>{prime();if(ac&&ac.state!=='running')await ac.resume().catch(()=>{});win()});s.addEventListener('click',()=>{if(!phone.matches)return;prime();if(ac&&ac.state!=='running'){ac.resume().catch(()=>{});party()}else party()});window.addEventListener('resize',adapt);phone.addEventListener('change',adapt);adapt();document.fonts.ready.then(adapt);
 }
+
+{
+ const fine=matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)');
+ const cards=[...document.querySelectorAll('.editorial-stage .mainshot, .editorial-stage .float, .sections .scene .surface')];
+ for(const card of cards){
+  card.dataset.hoverTilt='';
+  let frame=0, latest=null;
+  const reset=()=>{if(frame)cancelAnimationFrame(frame);frame=0;latest=null;card.classList.remove('is-tilting');card.style.removeProperty('--hover-axis-x');card.style.removeProperty('--hover-axis-y');card.style.removeProperty('--hover-angle')};
+  card.addEventListener('pointermove',e=>{
+   if(!fine.matches||e.pointerType!=='mouse'||e.buttons!==0)return;
+   latest=[e.clientX,e.clientY];
+   if(!frame)frame=requestAnimationFrame(()=>{
+    frame=0;if(!latest)return;
+    const r=card.getBoundingClientRect(),unit=(n)=>Math.min(1,Math.max(-1,n));
+    const x=unit(2*(latest[0]-r.left)/r.width-1),y=unit(2*(latest[1]-r.top)/r.height-1),m=Math.hypot(x,y);
+    card.style.setProperty('--hover-axis-x',(-y||0).toFixed(3));
+    card.style.setProperty('--hover-axis-y',(x||(!y?1:0)).toFixed(3));
+    card.style.setProperty('--hover-angle',(Math.min(7,m*7)).toFixed(2)+'deg');
+    card.classList.add('is-tilting');
+   });
+  },{passive:true});
+  for(const event of ['pointerleave','pointercancel','pointerdown'])card.addEventListener(event,reset,{passive:true});
+  fine.addEventListener('change',reset);
+ }
+}

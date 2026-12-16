@@ -119,3 +119,10 @@ body{font-family:Literata,Georgia,serif;font-optical-sizing:auto;overflow-x:clip
 .sections .scene{background:radial-gradient(ellipse closest-side at 50% 50%,#dfe9fc 10%,transparent 100%) left center / 88% 100% no-repeat,radial-gradient(ellipse closest-side at 50% 50%,#f5e8d8 7%,transparent 100%) right center / 81% 100% no-repeat}
 .winter-disco{background:radial-gradient(ellipse closest-side at 50% 50%,#abbce259,transparent 100%) center / 100% 100% no-repeat,radial-gradient(ellipse closest-side at 50% 50%,#aedaff52,transparent 100%) right 8% top 7% / 54% 66% no-repeat}
 .winter-disco::after{-webkit-mask-image:radial-gradient(ellipse closest-side at 58% 46%,#000 25%,transparent 100%);mask-image:radial-gradient(ellipse closest-side at 58% 46%,#000 25%,transparent 100%)}
+
+/* On fine pointers, each example follows the cursor without changing its layout. */
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .hero .editorial-stage,.sections .scene{perspective:900px}
+  [data-hover-tilt]{rotate:0 1 0 0deg;translate:0 0;transition:rotate .22s ease-out,translate .22s ease-out}
+  [data-hover-tilt].is-tilting{rotate:var(--hover-axis-x,0) var(--hover-axis-y,1) 0 var(--hover-angle,0deg);translate:0 -3px;transition-duration:.14s}
+}
