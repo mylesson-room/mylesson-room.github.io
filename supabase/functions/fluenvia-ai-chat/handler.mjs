@@ -202,7 +202,7 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
           const admitted=await dbVoice(cohortVoice?'fluenvia_ai_take_cohort_voice10_call':'fluenvia_ai_take_voice10_call',{p_actor:who.id});
           if(!admitted.ok)return json({error:'unavailable'},503);
           ticket=await admitted.json();
-          if(ticket===null)return json({error:'daily_limit'},429);
+          if(ticket===null)return json({error:cohortVoice?'voice_capacity':'daily_limit'},429);
           if(!uuid(ticket))return json({error:'unavailable'},503);
         } else {
         const quota=await fetcher(base+'/rest/v1/rpc/fluenvia_ai_take_voice_call',{
