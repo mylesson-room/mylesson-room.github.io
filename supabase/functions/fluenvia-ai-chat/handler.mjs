@@ -199,7 +199,7 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
         if(extended) {
           callbackKey=await callbackCredential();
           if(!callbackKey)return json({error:'voice_unavailable'},503);
-          const admitted=await dbVoice('fluenvia_ai_take_voice10_call',{p_actor:who.id});
+          const admitted=await dbVoice(cohortVoice?'fluenvia_ai_take_cohort_voice10_call':'fluenvia_ai_take_voice10_call',{p_actor:who.id});
           if(!admitted.ok)return json({error:'unavailable'},503);
           ticket=await admitted.json();
           if(ticket===null)return json({error:'daily_limit'},429);
@@ -242,7 +242,7 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
           const nonce=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
           let registered=false;
           try {
-            const queued=await dbVoice('fluenvia_ai_register_voice10_call',
+            const queued=await dbVoice(cohortVoice?'fluenvia_ai_register_cohort_voice10_call':'fluenvia_ai_register_voice10_call',
               {p_ticket:ticket,p_call_id:callId,p_nonce:nonce,p_public_anon_jwt:callbackKey});
             registered=queued.ok && await queued.json()===true;
           } catch {}
