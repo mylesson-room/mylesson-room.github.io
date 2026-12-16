@@ -14,11 +14,11 @@ test('two devices restore, import and clear only their own account; authorized w
   const browser = await chromium.launch({executablePath:process.env.FLUENVIA_CHROME || process.env.GOSTUDY_CHROME || undefined});
   const sessions = new Map([['a',{epoch:0,revision:0,turns:[]}],['b',{epoch:0,revision:0,turns:[]}],['a1-student',{epoch:0,revision:0,turns:[]}]]);
   let requestsOpened = 0;
-  const assignmentsRequested = [];
+  const tutorRequests = [];
   let lessonTitle = 'Pilot lesson <img src=x onerror=alert(1)>';
   const request = async({identity,path,method,body}) => {
     if(path.startsWith('/functions/v1/')) {
-      if(method==='GET' && path.includes('assignmentContext=1')) assignmentsRequested.push({identity,title:lessonTitle});
+      tutorRequests.push({identity,method,path,body});
       if(method==='GET') return {ok:true,data:{enabled:true,accountHistory:sessions.has(identity),assignmentContextReady:identity==='a',...(identity === 'a' && path.includes('assignmentContext=1')
         ? {assignmentContext:{status:'current',lesson:{title:lessonTitle,status:'available'},homework:null}} : {})}};
       requestsOpened++;
@@ -53,13 +53,6 @@ test('two devices restore, import and clear only their own account; authorized w
     await page.getByRole('button',{name:'Чат с ИИ'}).click();
     return page;
   };
-  const waitForAssignment=async title=>{
-    for(let i=0;i<60;i++){
-      if(assignmentsRequested.some(x=>x.identity==='a'&&x.title===title))return;
-      await new Promise(resolve=>setTimeout(resolve,50));
-    }
-    assert.fail('assignment metadata was not requested for the eligible account');
-  };
   const textInput = page=>page.locator('#fluenviaAiInput');
   const send = async (page,text)=> {
     await textInput(page).fill(text);
@@ -71,7 +64,7 @@ test('two devices restore, import and clear only their own account; authorized w
   try {
     const a1=await device('a',legacy);
     await a1.getByText(/На этом устройстве есть старая/).waitFor();
-    await waitForAssignment(lessonTitle);
+    assert.ok(tutorRequests.some(x=>x.identity==='a' && x.method==='GET'),'eligible account can discover tutor capabilities');
     assert.equal(await a1.getByText('Урок: '+lessonTitle,{exact:true}).count(),0,'assignment title is not shown');
     assert.equal(await a1.getByText('Домашка не назначена.',{exact:true}).count(),0,'homework summary is not shown');
     assert.equal(await a1.locator('.ai-chat-assignment').count(),0,'no assignment-summary DOM or content is inserted');
@@ -104,10 +97,9 @@ test('two devices restore, import and clear only their own account; authorized w
     await a1.getByRole('button',{name:'Закрыть'}).click();
     await a1.getByRole('button',{name:'Чат с ИИ'}).click();
     await a1.waitForFunction(()=>document.querySelector('.ai-chat-clear')?.disabled===false);
-    await waitForAssignment(lessonTitle);
     assert.equal(await a1.getByText('Урок: '+lessonTitle,{exact:true}).count(),0,'the updated title is also not shown');
     assert.equal(await b.locator('.ai-chat-assignment').count(),0,'other accounts have no assignment teaser');
-    assert.ok(assignmentsRequested.every(x=>x.identity==='a'),'assignment metadata requests stay scoped to the eligible account');
+    assert.equal(tutorRequests.some(x=>/[?&]assignmentContext=/.test(x.path)),false,'browser never requests assignment summaries, even when the backend advertises context readiness');
     const disabled=await device('not-pilot',legacy);
     await disabled.getByText(legacy[0].content,{exact:true}).waitFor();
     await send(disabled,'still can use local chat');
@@ -117,5 +109,7 @@ test('two devices restore, import and clear only their own account; authorized w
     await ordinary2.getByText('Reply to: ordinary A1 account',{exact:true}).waitFor();
     assert.equal(await b.getByText('ordinary A1 account',{exact:true}).count(),0);
     assert.equal(requestsOpened,3,'never retry or invoke the model during history calls');
+    assert.ok(tutorRequests.some(x=>x.identity==='a' && x.method==='POST' && x.body?.messages?.at(-1)?.content==='new account text'),'eligible account still sends and receives chat');
+    assert.equal(tutorRequests.some(x=>x.body && ['assignmentContext','lesson','homework','level'].some(key=>Object.hasOwn(x.body,key))),false,'browser never supplies trusted assignment or level');
   } finally { await browser.close(); }
 });
