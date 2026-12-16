@@ -116,28 +116,53 @@
     const lessonDivider = document.querySelector('#lessonDivider');
     const layout = document.querySelector('.layout');
     const docked = lessonDivider.hasAttribute('data-fluenvia-docked');
-    const min = docked ? Number(lessonDivider.getAttribute('aria-valuemin')) : 22;
-    const max = docked ? Number(lessonDivider.getAttribute('aria-valuemax')) : 55;
+    const sidebar = docked ? document.querySelector('#lessonVideo') : null;
+    const exercises = docked ? layout.querySelector('.lesson') : null;
+    const workingWidth = () => exercises.getBoundingClientRect().right - sidebar.getBoundingClientRect().left;
+    const sidebarBounds = () => {
+      if (!docked) return {min: 22, max: 55};
+      const floor = parseFloat(getComputedStyle(layout).getPropertyValue('--fluenvia-sidebar-min')) || 220;
+      return {min: Math.min(50, floor / Math.max(1, workingWidth()) * 100), max: 50};
+    };
+    function updateSidebarState() {
+      if (!docked || !lessonDivider.getClientRects().length) {
+        sidebar?.removeAttribute('data-fluenvia-sidebar-compact');
+        return;
+      }
+      const bounds = sidebarBounds();
+      const width = sidebar.getBoundingClientRect().width;
+      const percent = Math.round(width / Math.max(1, workingWidth()) * 100);
+      // ARIA reflects the rendered desktop panel, including a new viewport size.
+      lessonDivider.setAttribute('aria-valuemin', String(Math.round(bounds.min)));
+      lessonDivider.setAttribute('aria-valuemax', String(bounds.max));
+      lessonDivider.setAttribute('aria-valuenow', String(percent));
+      lessonDivider.setAttribute('aria-valuetext', `${Math.round(width)} пикселей (${percent} % ширины рабочей области)`);
+      sidebar.toggleAttribute('data-fluenvia-sidebar-compact', width < 255);
+    }
+    if (docked) {
+      updateSidebarState();
+      if ('ResizeObserver' in window) new ResizeObserver(updateSidebarState).observe(sidebar);
+      window.addEventListener('resize', updateSidebarState, {passive: true});
+    }
     function changeVideoWidth(percent) {
+      const {min, max} = sidebarBounds();
       const width = Math.max(min, Math.min(max, percent));
-      layout.style.setProperty("--video-width", width + "%");
-      lessonDivider.setAttribute("aria-valuenow", String(Math.round(width)));
-      if (docked) lessonDivider.setAttribute("aria-valuetext", Math.round(width) + " % ширины рабочей области");
+      layout.style.setProperty(docked ? '--fluenvia-sidebar-drag-width' : '--video-width', width + '%');
+      if (docked) updateSidebarState();
+      else lessonDivider.setAttribute('aria-valuenow', String(Math.round(width)));
     }
     let drag;
     lessonDivider.addEventListener("pointerdown", event => {
       if (event.button !== 0 || (docked && !event.isPrimary)) return;
       if (docked) {
-        const sidebar = document.querySelector('#lessonVideo').getBoundingClientRect();
-        const exercise = layout.querySelector('.lesson').getBoundingClientRect();
-        drag = {pointerX: event.clientX, startWidth: sidebar.width, workingWidth: exercise.right - sidebar.left};
+        drag = {pointerX: event.clientX, startWidth: sidebar.getBoundingClientRect().width};
       }
       lessonDivider.setPointerCapture(event.pointerId);
       layout.classList.add("is-resizing");
     });
     lessonDivider.addEventListener("pointermove", event => {
       if (!lessonDivider.hasPointerCapture(event.pointerId)) return;
-      if (drag) changeVideoWidth((drag.startWidth + event.clientX - drag.pointerX) / drag.workingWidth * 100);
+      if (drag) changeVideoWidth((drag.startWidth + event.clientX - drag.pointerX) / Math.max(1, workingWidth()) * 100);
       else {
         const area = layout.getBoundingClientRect();
         changeVideoWidth((event.clientX - area.left) / area.width * 100);
@@ -150,6 +175,7 @@
     lessonDivider.addEventListener("keydown", event => {
       if (docked && (event.key === 'Home' || event.key === 'End')) {
         event.preventDefault();
+        const {min, max} = sidebarBounds();
         changeVideoWidth(event.key === 'Home' ? min : max);
         return;
       }
