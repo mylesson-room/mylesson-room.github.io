@@ -77,6 +77,17 @@ async function boot(){
   const finish = () => {
    document.querySelector('#gostudyLessonLoad')?.remove();
    auth.finishEntry?.();
+   // The shared tutor independently checks signed-in eligibility on its own API.
+   // Do not send this page's user, course, or lesson markup as trusted context.
+   if(!selected && (document.body.hasAttribute('data-classroom-course') || document.body.hasAttribute('data-homework-only')) &&
+      !document.body.hasAttribute('data-fluenvia-ai-surface')) {
+     document.body.setAttribute('data-fluenvia-ai-surface','');
+     const style=document.createElement('link');
+     style.rel='stylesheet';
+     style.href='/assets/fluenvia-ai-pilot.css?v=class-homework-1';
+     document.head.append(style);
+     void loadScript('/assets/fluenvia-ai-pilot.js?v=class-homework-1').catch(()=>{});
+   }
    if(!selected && auth.userId()===row.student_id) window.FluenviaCleanLessonRoute?.confirmLesson(row.student_id);
   };
  if ((singleEntry || document.body.hasAttribute('data-fluenvia-starting-workbook')) && document.body.hasAttribute('data-classroom-course') &&
