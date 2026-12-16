@@ -124,6 +124,9 @@
 /* Add breathing room at section boundaries without resizing content. */
 #platform{--feature-divider-gap:30px;--feature-entry-extra:8px;padding-block:36px 60px}
 #platform > .split + .split{margin-block-start:var(--feature-divider-gap);padding-block-start:calc(16px + var(--feature-entry-extra))}
+/* Extra breathing room only between numbered features 1–2 and 4–5. */
+#platform > #demo + #exercises,
+#platform > #assistant + #homework{margin-block-start:calc(var(--feature-divider-gap) + clamp(12px,1.4vw,18px))}
 @media (min-width:851px){
   #platform > .split + .words-section{padding-block-start:calc(71px + var(--feature-entry-extra))}
 }
