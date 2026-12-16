@@ -358,6 +358,7 @@ for path in sorted(ROOT.glob('*.html')):
         'art-b1-04.html', 'art-b1-05.html', 'art-b1-06.html', 'art-b1-07.html', 'art-b1-08.html',
         'finance-b1-business-models.html', 'business-ai-finance-b2-03.html', 'business-ai-finance-b2-04.html',
         'tiktok-a2.html', 'my-trip-to-vietnam-a2.html', 'first-sales-c1-03.html',
+        'general-english-b1-notice-nobody-read.html',
     }
     if reviewed_private:
         if 'data-lesson-slug=' not in html and 'data-reviewed-lesson=' not in html:
