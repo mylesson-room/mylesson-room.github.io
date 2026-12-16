@@ -158,7 +158,7 @@
           ? '<p class="lead reviewed-exercise-instruction"'+(translated?' lang="en"':'')+'>'+escape(instruction)+'</p>'
           : '<h2 class="reviewed-exercise-title">'+escape(title)+'</h2>';
         return '<section id="page-'+page+'" class="page"><div class="panel" data-fluenvia-exercise-presentation="reviewed-02"'+
-          (scoped ? ' data-reviewed-mechanism="'+scoped.mechanism+'" data-reviewed-private'+
+          (scoped ? ' data-reviewed-private'+(scoped.variant ? ' data-reviewed-variant="native-hybrid"' : ' data-reviewed-mechanism="'+scoped.mechanism+'"')+
             (scoped.locale ? ' data-reviewed-locale="'+scoped.locale+'"' : '') : '')+
           (authored && !scoped ? ' data-reviewed-mechanism="'+step.reviewed02.mechanism+'" data-reviewed-authored'+
             (step.reviewed02.variant ? ' data-reviewed-variant="'+escape(step.reviewed02.variant)+'"' : '') : '')+'>'+
