@@ -1,0 +1,11 @@
+User-agent: *
+Disallow: /
+Allow: /$
+Allow: /?
+Allow: /gostudy.html$
+Allow: /assets/landing-winter/
+Allow: /assets/fluenvia-wordmark.svg
+Allow: /assets/fluenvia-input-modality.css
+Allow: /assets/fluenvia-input-modality.js
+
+Sitemap: https://fluenvia.ru/sitemap.xml
