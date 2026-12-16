@@ -46,3 +46,52 @@ test('cohort rollout follows server-owned roster, pilot rollback, and region gat
   }
  }
 });
+
+test('both provider requests receive only the verified learner assignment and never client metadata',async()=>{
+ let voiceOptions,textOptions;
+ const sdp='v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n';
+ const verify=options=>{
+  assert.equal(options.studentId,id);
+  assert.equal(options.bearer,'Bearer test-token');
+  assert.deepEqual(options.courses,['art-b1']);
+ };
+ const handler=makeHandler({studentRollout:true,get:k=>env[k],edgeCountry:()=> 'VN',closeAfter:()=>{},
+  loadLearnerContext:async opts=>{verify(opts);return {level:'B1',reference:'verified lesson and homework'};},
+  loadVoiceLesson:async opts=>{
+   verify(opts);assert.equal(opts.includeMaterials,true);
+   return {level:'B1',reference:{lesson:{title:'Own lesson'},homework:{title:'Own homework'}}};
+  },
+  fetcher:async(path,options)=>{
+   if(path.endsWith('/auth/v1/user'))return Response.json({id,role:'authenticated',
+    app_metadata:{fluenvia_cefr_level:'unknown'},user_metadata:{fluenvia_cefr_level:'C2'}});
+   if(path.endsWith('/gostudy_my_destinations'))return Response.json([{course:'art-b1'}]);
+   if(path.endsWith('/fluenvia_ai_voice10_callback_credential'))return Response.json('eyJfake.fake.fake');
+   if(path.endsWith('/fluenvia_ai_take_voice10_call')){
+    assert.deepEqual(JSON.parse(options.body),{p_actor:id});return Response.json(id);
+   }
+   if(path.endsWith('/fluenvia_ai_voice_preference'))return Response.json('marin');
+   if(path.endsWith('/fluenvia_ai_register_voice10_call'))return Response.json(true);
+   if(path.endsWith('/fluenvia_ai_take_student_turn'))return Response.json(true);
+   if(path.endsWith('/realtime/calls')){
+    voiceOptions=JSON.parse(options.body.get('session'));
+    return new Response(sdp,{headers:{location:'/v1/realtime/calls/rtc_fake'}});
+   }
+   if(path.endsWith('/responses')){
+    textOptions=JSON.parse(options.body);
+    return Response.json({output:[{type:'message',content:[{type:'output_text',text:'Read your task.'}]}]});
+   }
+   assert.fail(path);
+ }});
+ const post=(suffix,body)=>handler(new Request(url+suffix,{method:'POST',headers:{authorization:'Bearer test-token','content-type':'application/json'},body:JSON.stringify(body)}));
+ assert.equal((await post('',{messages:[{role:'user',content:'Help me with my homework'}],studentId:'other',level:'C2'})).status,200);
+ assert.match(textOptions.instructions,/B1 practice pace/);
+ assert.doesNotMatch(textOptions.instructions,/C2/);
+ assert.match(JSON.stringify(textOptions.input),/verified lesson and homework/);
+ assert.equal(textOptions.store,false);
+ const res=await post('?voice=1',{sdp,studentId:'other',level:'C2'});
+ assert.equal(res.status,200);
+ assert.equal((await res.json()).maxSeconds,600);
+ assert.equal(voiceOptions.audio.output.speed,.93);
+ assert.match(voiceOptions.instructions,/Own homework/);
+ assert.doesNotMatch(voiceOptions.instructions,/C2/);
+});
