@@ -1,0 +1,19 @@
+#trial-cta-frost{position:fixed;z-index:22;inset:0;width:100%;height:100%;pointer-events:none}
+#trial-cta-frost[hidden]{display:none!important}
+body:has(dialog[open]) #trial-cta-frost{display:none!important}
+#hero-trial-cta.trial-glowing{
+  position:relative;z-index:23;
+  border-color:#d47640;
+  background:linear-gradient(145deg,#a34c2f,#723641);
+  box-shadow:0 0 19px #f7a44e94,inset 0 1px #ffdda368
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  #hero-class-cta:hover{animation:class-cta-nudge .33s ease-out both}
+}
+@keyframes class-cta-nudge{
+  0%,100%{translate:0 0}
+  26%{translate:2px -1px}
+  52%{translate:-1px 0}
+  77%{translate:.7px 0}
+}
+@media (prefers-reduced-motion:reduce){#trial-cta-frost{display:none!important}}

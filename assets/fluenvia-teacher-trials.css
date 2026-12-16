@@ -1,0 +1,12 @@
+#teacher-trial-bookings:not([hidden]){display:grid;gap:12px;margin-block-end:18px}
+#teacher-trial-bookings [hidden],#teacher-trial-bookings[hidden]{display:none!important}
+#teacher-trial-bookings .teacher-trial-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+#teacher-trial-bookings h2,#teacher-trial-bookings [data-trial-status]{margin:0}
+#teacher-trial-bookings [data-trial-status]:empty,#teacher-trial-bookings ul:empty{display:none}
+#teacher-trial-bookings ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+#teacher-trial-bookings li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:baseline;gap:8px 14px;padding:10px 12px;border:1px solid #e6e2eb;border-radius:12px;overflow-wrap:anywhere}
+#teacher-trial-bookings time{font-size:.85em;color:#5e5965}
+#teacher-trial-bookings button{min-height:44px;justify-self:start}
+@media(max-width:640px){#teacher-trial-bookings li{grid-template-columns:minmax(0,1fr);gap:4px}}
+
+#teacher-trial-bookings .trial-contact-lines{display:grid;gap:3px}

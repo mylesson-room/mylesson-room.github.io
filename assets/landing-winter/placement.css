@@ -21,3 +21,14 @@ body:has(.placement-dialog[open]){overflow:hidden}
 .placement-nav{display:flex;justify-content:space-between;gap:7px}.placement-result-level{color:#324f9a;font-size:42px;font-weight:640;line-height:1.15;margin:8px 0}
 .placement-result-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 @media(max-width:520px){.placement-dialog{padding:15px 13px 17px;border-radius:17px}}
+.placement-options .placement-choice{display:flex;align-items:center;gap:9px;width:100%;min-height:44px;padding:7px 11px;text-align:left;color:#192b4a;border:1px solid #dce5f7;border-radius:10px;background:#fff;font:15px system-ui,sans-serif}
+.placement-options .placement-choice:hover{background:#f6f8fe;border-color:#c7d4ed}
+.placement-options .placement-choice[aria-pressed=true]{background:#edf2ff;border-color:#99acd8}
+.placement-choice-dot{width:14px;height:14px;flex:none;border:1.5px solid #758bb7;border-radius:50%}
+.placement-choice[aria-pressed=true] .placement-choice-dot{border-color:#344e8c;background:radial-gradient(circle,#344e8c 48%,transparent 54%)}
+.placement-content .placement-clip-duration{margin:5px 0;color:#52658c;font:600 13px/1.4 system-ui,sans-serif}
+.placement-nav.placement-nav-audio{display:grid;grid-template-columns:1fr max-content 1fr;align-items:center}
+.placement-nav-audio>button:first-child{justify-self:start}
+.placement-nav-audio .placement-audio-skip{grid-column:2;justify-self:center;text-align:center;max-width:100%}
+.placement-skipped-note{font-size:14px}
+@media(max-width:500px){.placement-nav.placement-nav-audio{grid-template-columns:minmax(0,1fr)}.placement-nav-audio>button:first-child{grid-column:1;grid-row:1}.placement-nav-audio .placement-audio-skip{grid-column:1;grid-row:2}}
