@@ -176,6 +176,16 @@
     });
     const pages = document.getElementById('lessonPages');
     pages.innerHTML = panels.join('');
+    // The manifest identifies the exact existing authored nodes; no structural rewrite.
+    if (reviewedPrivate) reviewedPrivate.forEach((spec,page)=>{
+      const panel=pages.children?.[page];
+      for(const [id,mechanism] of Object.entries(spec.custom)){
+        for(const field of panel?.querySelectorAll('[data-exercise-field="'+id+'"],[data-answer="'+id+'"],[id="'+id+'"],[name="'+id+'"]') || []){
+          const row=field.closest('.question-item,.gap-item,.field-label,[data-answer-row]')||field;
+          row.setAttribute('data-reviewed-row',String(mechanism));
+        }
+      }
+    });
     for (const audioPanel of pages.querySelectorAll('.gostudy-audio-feature')) {
       const audio = audioPanel.querySelector('audio');
       const toggle = audioPanel.querySelector('[data-lesson-audio-toggle]');

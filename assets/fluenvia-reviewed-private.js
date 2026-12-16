@@ -5,6 +5,80 @@
 (() => {
  const sequence=(n,id)=>Array(n).fill(id);
  const approved={
+  "engineering-c1-01":[
+   ["eng1-intro",41,null,0,"block",[]],
+   ["eng1-words",13,null,0,"block",[],{"eng1-word0":"confidence-rating","eng1-word1":"confidence-rating","eng1-word2":"confidence-rating","eng1-word3":"confidence-rating","eng1-word4":"confidence-rating","eng1-word5":"confidence-rating","eng1-word6":"confidence-rating","eng1-word7":"confidence-rating"}],
+   ["eng1-reading",1,null,0,"block",[],{"eng1-read1":10,"eng1-read2":10,"eng1-gap1":23,"eng1-gap2":23,"eng1-gap3":23}],
+   ["eng1-video",33,null,0,"block",[],{"eng1-before":41,"eng1-watch1":34,"eng1-watch2":34,"eng1-video1":34,"eng1-video2":34,"eng1-video3":34,"eng1-video4":34}],
+  ],
+  "emilia-how-trends-take-off-b2":[
+   ["trend-warm",2,null,0,null,[]],
+   ["trend-words",13,null,0,null,[]],
+   ["trend-read",1,null,4,"block",[],{"emitrend-read-1":6,"emitrend-read-2":6,"emitrend-read-3":6,"emitrend-read-4":6}],
+   ["trend-listen",30,"choice",4,null,[29,30,30,30]],
+   ["trend-use",22,"gap",6,null,[22,22,22,22,22,22]],
+   ["trend-speak",41,"write",1,null,[45]],
+  ],
+  "english-placement":[
+   ["listening-1",30,"choice",3,null,[30,30,30]],
+   ["listening-2",30,"choice",3,null,[30,30,30]],
+   ["listening-3",30,"choice",3,null,[30,30,30]],
+   ["listening-4",30,"choice",3,null,[30,30,30]],
+   ["listening-5",30,"choice",3,null,[30,30,30]],
+   ["grammar",22,"choice",20,null,[22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22]],
+   ["vocabulary",22,"choice",15,null,[22,22,22,22,22,22,22,22,22,22,22,22,22,22,22]],
+   ["reading-notice",1,"choice",3,null,[6,6,6]],
+   ["reading-guide",1,"choice",3,null,[6,6,6]],
+   ["reading-feature",1,"choice",4,null,[6,6,6,6]],
+   ["speaking-description",43,"write",1,null,[45]],
+   ["speaking-opinion",43,"write",1,null,[45]],
+   ["writing-email",45,"write",1,null,[45]],
+   ["writing-opinion",46,"write",1,null,[46]],
+   ["marking",47,null,0,null,[]],
+  ],
+  "victoria-holiday-destination-b2":[
+   ["holiday-home-b2-1",2,null,0,"block",[]],
+   ["holiday-home-b2-2",14,"match",6,null,[14,14,14,14,14,14]],
+   ["holiday-home-b2-3",33,null,0,"block",[]],
+   ["holiday-home-b2-4",21,"choice",3,null,[22,22,22]],
+   ["holiday-home-b2-5",41,null,0,null,[]],
+   ["holiday-home-b2-6",41,null,0,null,[]],
+   ["holiday-home-b2-7",41,null,0,null,[]],
+  ],
+  "irina-hotel-a2-06":[
+   ["hotel-warmup",2,null,0,null,[]],
+   ["hotel-vocabulary",13,"gap",8,null,[22,22,22,22,22,22,22,22]],
+   ["hotel-reading",7,"choice",6,null,[7,7,7,7,7,7]],
+   ["hotel-requests",21,"choice",5,null,[22,22,22,22,22]],
+   ["hotel-listen-dialogue",30,"choice",5,null,[30,30,30,30,30]],
+   ["hotel-speaking",42,"write",1,null,[45]],
+   ["hotel-final",45,"write",1,null,[45]],
+  ],
+  "irina-hotel-a2-07":[
+   ["irina07-start",2,null,0,null,[]],
+   ["irina07-words",13,"choice",2,null,[22,22]],
+   ["irina07-reading",1,"choice",5,null,[5,6,6,6,6]],
+   ["irina07-requests",22,"gap",4,null,[22,22,22,22]],
+   ["irina07-practice",6,"choice",3,null,[6,6,6]],
+   ["irina07-speaking",42,null,0,null,[]],
+  ],
+  "pharma-c1-ai-accountability":[
+   ["pharma-c1-ai-clinic-1",41,null,0,"append",[]],
+   ["pharma-c1-ai-clinic-2",13,"choice",3,"append",[22,22,22]],
+   ["pharma-c1-ai-clinic-3",36,"choice",3,"append",[34,34,34]],
+   ["pharma-c1-ai-clinic-3b",34,"choice",3,"append",[34,34,34]],
+   ["pharma-c1-ai-clinic-4",27,"write",1,"append",[27]],
+   ["pharma-c1-ai-clinic-5",41,null,0,"append",[]],
+   ["pharma-c1-ai-clinic-6",1,null,0,"append",[]],
+  ],
+  "regina-travel-b1-02":[
+   ["regina-travel-b1-02-1",2,null,0,"append",[]],
+   ["regina-travel-b1-02-2",13,"choice",3,"append",[22,22,22]],
+   ["regina-travel-b1-02-reading-v2",1,"choice",3,"append",[6,6,6]],
+   ["regina-travel-b1-02-dialogue-v2",12,"choice",3,"append",[12,12,12]],
+   ["regina-travel-b1-02-5",22,"choice",3,"append",[22,22,22]],
+   ["regina-travel-b1-02-6",41,null,0,"append",[]],
+  ],
   'general-english-b1-stories-02':[
    ['customs-start',4,null,0,null,[]],
    ['customs-photo-match-v2',37,'match',3,null,sequence(3,37)],
@@ -46,14 +120,15 @@
   const expected=approved[slug], actual=lesson?.steps;
   // Fail conservatively with the original layout on shape drift. No generic inference.
   if(!Array.isArray(actual)||expected.length!==actual.length||
-    !expected.every(([id,,kind,n,html],i)=>{
+    !expected.every(([id,,kind,n,html,,custom],i)=>{
      const step=actual[i];
      const total=step?.type==='write'?1:Array.isArray(step?.items)?step.items.length:0;
      const mode=step?.html?(step.sharedExerciseAfterHtml===true?'append':'block'):null;
-     return step?.id===id && (step.type??null)===kind && total===n && mode===html;
+     return step?.id===id && (step.type??null)===kind && total===n && mode===html &&
+       (!custom || Object.keys(custom).every(id=>new RegExp('(?:data-exercise-field|data-answer|id|name)=["\\x27]'+id+'["\\x27]').test(step.html)));
     })) return null;
-  return Object.freeze(expected.map(([,mechanism,,,html,rows])=>
-   Object.freeze({mechanism,html,rows:Object.freeze([...rows]),locale:slug==='general-english-a1-01'?'retain-a1':null})));
+  return Object.freeze(expected.map(([,mechanism,,,html,rows,custom])=>
+   Object.freeze({mechanism,html,rows:Object.freeze([...rows]),custom:Object.freeze({...custom}),locale:slug==='general-english-a1-01'?'retain-a1':null})));
  }
  window.FluenviaReviewedPrivate = Object.freeze({resolve, has: slug=>Object.hasOwn(approved,slug)});
 })();

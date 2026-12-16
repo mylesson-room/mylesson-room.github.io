@@ -141,3 +141,14 @@
  padding:0;
  box-shadow:none;
 }
+
+#lessonPages [data-reviewed-private] [data-reviewed-row]:not(.finance-correct,.gostudy-ielts-correct,.gostudy-ielts-incorrect,.correct,.incorrect,.wrong) {
+  background: transparent;
+  box-shadow: none;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+#lessonPages [data-reviewed-private] [data-reviewed-row] :is(input,textarea,select,.definition-picker) {
+  box-sizing:border-box;
+  max-inline-size:100%;
+}
