@@ -255,7 +255,8 @@ async function exercise(browser, origin, opts) {
     const cards = panel.locator('.jaas-person-tile');
     assert.equal(await cards.count(),2,'Video preview must show both participants');
     assert.equal(await cards.locator('.jaas-person-label').count(),0,'Role captions are not shown in video placeholders');
-    assert.match(await panel.evaluate(el=>getComputedStyle(el.parentElement).backgroundImage), /rgb\(46, 55, 73\).*rgb\(17, 24, 39\)/);
+    assert.match(await panel.evaluate(el=>getComputedStyle(el.parentElement).backgroundImage), /rgb\(244, 246, 248\).*rgb\(237, 240, 244\)/,'Neutral Fog is the idle panel');
+    assert.equal(await panel.locator('.jaas-person-icon').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(228, 233, 240)','Neutral avatar surface');
     const primaryTile = await cards.nth(0).boundingBox();
     assert.ok(primaryTile?.width > 0,'Main video preview remains visible');
     assert.equal(await cards.nth(1).isVisible(),false,'Hide the decorative miniature before joining');
@@ -267,7 +268,8 @@ async function exercise(browser, origin, opts) {
     assert.equal(await page.locator('#lessonVideo .jaas-camera').isVisible(),false);
     assert.equal(await page.locator('#lessonVideo .jaas-leave').isVisible(),false);
     assert.equal(await button.getAttribute('aria-label'),'Connect');
-    assert.equal(await button.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(52, 62, 80)','Approved graphite Connect');
+    assert.equal(await button.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)','White Connect button in the approved idle panel');
+    assert.equal(await button.evaluate(el=>getComputedStyle(el).color),'rgb(37, 55, 84)','Dark readable icon/text in the light panel');
     inside(await panel.boundingBox(),await button.boundingBox(),'Join button must be inside the preview');
     if (mobile) await button.tap({timeout:6500});
     else await button.click({timeout:6500});
@@ -282,6 +284,7 @@ async function exercise(browser, origin, opts) {
       assert.ok(badge.y + badge.height < tools.y,'Connecting label must not overlap the lesson tabs');
     }
     await checkConnecting(panel);
+    assert.match(await panel.evaluate(el=>getComputedStyle(el.parentElement).backgroundImage), /rgb\(46, 55, 73\).*rgb\(17, 24, 39\)/,'Connecting keeps the original dark video surface');
     releaseToken();
     if (fail) {
       await page.locator('.jaas-message').getByText(/Проверка доступа не пройдена/).waitFor({timeout:5000});
@@ -379,6 +382,7 @@ async function exercise(browser, origin, opts) {
       assert.equal(await page.evaluate(() => window.__jitsiStarts),before,'Video call restarted on page change');
       assert.equal(await page.evaluate(() => window.__jitsiDisposed || 0),0,'Video disposed on exercise navigation');
       const call = page.locator('.video-workspace.jaas-on-call');
+      assert.match(await call.evaluate(el=>getComputedStyle(el).backgroundImage), /rgb\(46, 55, 73\).*rgb\(17, 24, 39\)/,'Joined calls keep the original dark video surface');
       if (mobile) {
         assert.equal(await page.locator('.jaas-compact').count(),1,'Phone starts with compact video within the layout');
         assert.equal(await page.locator('.jaas-frame').isVisible(),true,'Video hidden on mobile');
