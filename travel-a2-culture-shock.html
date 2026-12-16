@@ -229,6 +229,100 @@ body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #le
 body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #lessonPages .culture-words li {padding-block: 12px}
 body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #lessonPages .unified-question .options label {min-width: 0; max-width: 100%}
 </style>
+<style id="culture-exercises-hybrid">
+/* Variant 03: one lesson surface, with flexible and keyboard-accessible options. */
+body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #lessonPages .page .panel {
+  counter-reset: culture-question;
+}
+body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #lessonPages .page .culture-split {
+  display: block; grid-template-columns: none; margin: 0 0 18px; padding-bottom: 14px;
+  border: 0; border-bottom: 1px solid var(--stroke, #dce7e8); border-radius: 0;
+  background: transparent; overflow: visible;
+}
+body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #lessonPages .page .culture-art {
+  border-radius: 13px;
+}
+body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #lessonPages .page .culture-art img {
+  max-block-size: 320px; object-fit: contain;
+}
+body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #lessonPages .page .culture-intro {
+  padding: 12px 0 0;
+}
+body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #lessonPages .page .culture-intro p:first-child {
+  font-family: "Fluenvia Culture Manrope", Arial, sans-serif; font-size: clamp(18px, 1.65vw, 22px); line-height: 1.28;
+}
+body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #lessonPages .page .culture-copy {
+  max-width: 69ch; margin: 0 0 20px;
+}
+body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #lessonPages .page .culture-copy .article {
+  margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none;
+}
+body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #lessonPages .page .culture-copy .article h3 {
+  margin: 0 0 10px;
+}
+body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #lessonPages .page .culture-box {
+  border-inline-start: 3px solid var(--stroke, #dce7e8); border-radius: 4px 12px 12px 4px;
+}
+body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #lessonPages .page .culture-box + p {
+  margin-top: 13px;
+}
+body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #lessonPages .page .culture-copy ol {
+  padding-inline-start: 25px; margin: 0 0 18px;
+}
+body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #lessonPages .page .culture-copy ol li {
+  padding: 9px 0 9px 4px; border-bottom: 1px solid var(--stroke, #dce7e8);
+}
+body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #lessonPages .page .culture-copy ol li:last-child {
+  border-bottom: 0;
+}
+body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #lessonPages .page .culture-copy ol li::marker {
+  color: var(--primary, #2548bd); font-weight: 700;
+}
+body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #lessonPages .page .panel > .unified-question {
+  counter-increment: culture-question; width: 100%; min-inline-size: 0;
+  margin: 0 0 10px; padding: 6px 0 13px; border: 0; border-bottom: 1px solid var(--stroke, #dce7e8);
+}
+body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #lessonPages .page .panel > .unified-question:last-of-type {
+  border-bottom: 0; margin-bottom: 0;
+}
+body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #lessonPages .page .panel > .unified-question legend {
+  padding: 0; max-inline-size: 100%; line-height: 1.4; overflow-wrap: anywhere;
+}
+body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #lessonPages .page .panel > .unified-question legend::before {
+  content: counter(culture-question, decimal-leading-zero);
+  display: inline-block; margin-inline-end: 9px;
+  color: var(--primary, #2548bd); font-size: 12px; vertical-align: .12em;
+}
+body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #lessonPages .page .unified-question .options {
+  display: flex; flex-wrap: wrap; align-items: stretch; gap: 7px; max-inline-size: 100%; padding: 3px 0;
+}
+body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #lessonPages .page .unified-question .options > label {
+  display: flex; align-items: center; gap: 8px; flex: 0 1 auto;
+  min-inline-size: 0; max-inline-size: 100%; min-block-size: 44px;
+  margin: 0; padding: 7px 12px; border-radius: 10px;
+  line-height: 1.38; overflow-wrap: anywhere;
+}
+body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #lessonPages .page .unified-question .options > label input[type="radio"] {
+  margin: 0; flex: 0 0 auto; inline-size: 16px; block-size: 16px;
+}
+body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #lessonPages .page .unified-question .options > label:focus-within {
+  outline: 2px solid var(--primary, #2548bd); outline-offset: 2px;
+}
+body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #lessonPages .page .unified-question .options > label:has(input:checked) {
+  border-color: var(--primary, #2548bd);
+}
+body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #lessonPages .page .unified-question > [data-grade] {
+  margin: 5px 0 0;
+}
+body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #lessonPages .page .unified-question > [data-grade]:empty {
+  display: none;
+}
+@media (max-width: 620px) {
+  body[data-lesson-slug="travel-a2-culture-shock"]:not([data-homework-layout]) #lessonPages .page .culture-art img {
+    max-block-size: 205px;
+  }
+}
+</style>
 </head><body data-fluenvia-quiet-entry data-fluenvia-entry-pending data-fluenvia-classroom="shared" data-classroom-presentation-script="assets/fluenvia-classroom.js?v=shared-lesson-1" data-premium-feed="michael-v1" data-stable-writing data-jaas-mobile-panel data-word-actions data-finance-live data-jaas-video-pilot data-jaas-scope="classroom" data-classroom-lesson="travel-a2-change-of-plan.html" data-page-scope="travel-a2-culture-shock" data-translate-engine="google-web-pilot" data-lesson-slug="travel-a2-culture-shock" data-lesson-script="assets/gostudy-v1-lesson.js" data-exercises-script="assets/gostudy-v1-exercises.js?v=customs-audio-3" data-workbook-script="assets/gostudy-v1-workbook.js" data-room-auth-only
  data-vocabulary-import-sources="gostudy-travel-a2plus-v1 gostudy-travel-a2plus-02-v1 gostudy-travel-a2plus-03-v1 gostudy-travel-a2plus-04-v1 gostudy-positive-thinking-a2-v1" data-extra-lesson-script="assets/gostudy-design2-chat-desktop.js" data-live-script="assets/gostudy-finance-live.js" data-fluenvia-video-panel-pilot>
 <section id="gostudyAccessGate" class="gostudy-access-gate"><h1>Вход во Fluenvia</h1><p>Войдите в свой аккаунт, чтобы открыть материалы.</p><form id="gostudyAccessForm"><label>Email<input name="email" type="email" autocomplete="username" required></label><label>Пароль<input name="password" type="password" autocomplete="current-password" required></label><button type="submit">Войти</button></form><p id="gostudyAccessMessage" role="status"></p><a href="login.html">Общий вход Fluenvia</a></section>
