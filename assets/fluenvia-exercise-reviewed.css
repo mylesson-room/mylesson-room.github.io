@@ -67,3 +67,51 @@
   background: transparent;
   box-shadow: none;
 }
+
+/* Authored lesson adapters retain each exact field/control. These selectors never
+   run on unseen HTML lessons, homework, A1, or any material outside the panel. */
+#lessonPages .page .panel[data-reviewed-authored] > .activity-head {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  padding: 0;
+}
+#lessonPages .page .panel[data-reviewed-authored] > .activity-head::before { content: none; }
+#lessonPages .page .panel[data-reviewed-authored] :is(.question-item,.term,.gap-item,.task,.field-label,.fs3-mcq,.vnm-questions):has([data-reviewed-mechanism]),
+#lessonPages .page .panel[data-reviewed-authored] [data-reviewed-row] {
+  background: transparent;
+  box-shadow: none;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+#lessonPages .page .panel[data-reviewed-authored] :is(textarea,input,select,.definition-picker)[data-reviewed-mechanism] {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+#lessonPages .page .panel[data-reviewed-authored] :is(.fs3-thread,.vnm-dialogue,.article,.example) {
+  font: 400 clamp(1.05rem,1.9vw,1.2rem)/1.62 "Fluenvia Literata",Georgia,serif;
+  overflow-wrap: anywhere;
+}
+#lessonPages .page .panel[data-reviewed-authored] :is(img, video, iframe) {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+
+#lessonPages > .page.panel[data-reviewed-authored] { background:#fff; color:#354452; min-inline-size:0; }
+#lessonPages [data-reviewed-authored] .gostudy-ielts-passage {
+  background:transparent; border:0; box-shadow:none;
+  font:400 clamp(1.05rem,1.9vw,1.2rem)/1.64 "Fluenvia Literata", Georgia, serif;
+  overflow-wrap:anywhere;
+}
+#lessonPages [data-reviewed-authored] .reviewed-finance-instruction {
+  display:flex; gap:.55rem; align-items:baseline;
+  background:transparent; padding:0;
+}
+#lessonPages [data-reviewed-authored] .activity-icon { display:none; }
+
+#lessonPages [data-fluenvia-exercise-presentation="reviewed-02"] [data-reviewed-placement] {
+  display:flex; gap:.55rem; flex-wrap:wrap; align-items:center;
+  max-inline-size:100%; margin-block:.65rem;
+}

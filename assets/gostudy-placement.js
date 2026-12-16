@@ -13,6 +13,7 @@
   function addTimer(panel, step, key) {
     const tools = document.createElement('div');
     tools.className = 'placement-tools';
+    tools.dataset.reviewedPlacement = 'timer';
     const start = document.createElement('button');
     start.type = 'button';
     start.className = 'outline';
@@ -20,7 +21,7 @@
     const clock = document.createElement('span');
     clock.setAttribute('role', 'timer');
     tools.append(start, clock);
-    panel.querySelector('.lead').after(tools);
+    (panel.querySelector('.lead') || panel.querySelector('.activity-head')).after(tools);
     let deadline = Number(sessionStorage.getItem(key));
     let interval;
     const update = () => {
@@ -48,13 +49,15 @@
     record.type = 'button';
     record.className = 'outline';
     record.textContent = 'Record locally';
+    tools.dataset.reviewedPlacement = 'record';
+    tools.dataset.reviewedMechanism = '43';
     const status = document.createElement('span');
     status.setAttribute('role', 'status');
     const playback = document.createElement('audio');
     playback.controls = true;
     playback.hidden = true;
     tools.append(record, status, playback);
-    panel.querySelector('.lead').after(tools);
+    (panel.querySelector('.lead') || panel.querySelector('.activity-head')).after(tools);
     let recorder, timeout, playbackURL;
     record.onclick = async () => {
       if (recorder?.state === 'recording') {
@@ -104,6 +107,8 @@
     button.textContent = 'Calculate objective scores';
     const score = document.createElement('ul');
     score.setAttribute('aria-live', 'polite');
+    button.dataset.reviewedMechanism = '47';
+    score.dataset.reviewedMechanism = '47';
     button.onclick = () => {
       const scores = new Map();
       let total = 0;
@@ -202,7 +207,12 @@
         const panel = pages.children[index].querySelector('.panel');
         if (step.minutes) addTimer(panel, step, 'placement-timer:' + auth.userId() + ':' + step.id);
         if (step.speaking && !teacher) addRecorder(panel, step.speaking);
-        if (step.id === 'marking') addScores(panel, content.steps);
+        if (step.id === 'marking') {
+          panel.dataset.fluenviaExercisePresentation = 'reviewed-02';
+          panel.dataset.reviewedMechanism = '47';
+          panel.querySelector('h2')?.classList.add('reviewed-exercise-title');
+          addScores(panel, content.steps);
+        }
       }
       loading.hidden = true;
       $('.classroom-access').hidden = true;
