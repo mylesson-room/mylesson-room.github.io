@@ -20,11 +20,11 @@
  function bounds(){size=Math.max(30,Math.min(85,parseFloat(getComputedStyle(letter).fontSize)*.87));s.style.width=s.style.height=size+'px';return hero.getBoundingClientRect()}
  const asPos=(a,b)=>'translate('+a+'px,'+b+'px)';
  function land(){const b=bounds(),r=letter.getBoundingClientRect();return[r.left-b.left+(r.width-size)/2,Math.max(0,r.top-b.top-size*(phone.matches?.71:.65))]}
- const deer='<svg viewBox="0 0 115 61" fill="none" aria-hidden="true"><path d="M20 39c12-11 21-13 36-11l14-4 7-13 12-3 9 5-3 8-10 2-4 13-17 8-9-2-4 6-12 11h-9l20-19-9 1-18 11h-8l17-14-7-2-13 10H7l13-11-4-5-7-4 9-2 5 4Z" fill="currentColor"/><path d="m79 13-5-7 2-5m6 11 2-6 5-4m-12 6-7-2m14 1 5 1" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><circle cx="88" cy="15" r="1.5" fill="#2a264d"/></svg>';
+ const deer='<svg viewBox="-67 0 182 61" fill="none" aria-hidden="true"><g stroke-linejoin="round"><path d="M-13 35q11 6 26 0m-28 4L21 31" stroke="#e4bf75" stroke-width="1.6" fill="none"/><path d="M13 27q-1 6 2 11" stroke="#bc794b" stroke-width="2" fill="none"/><rect x="-56" y="23" width="20" height="19" rx="2" fill="#4275a2" stroke="#e1f5ff"/><path d="M-46 23v19m-10-10h20" stroke="#c4eafb" stroke-width="2"/><rect x="-35" y="13" width="21" height="28" rx="2" fill="#b95063" stroke="#ffe8bb"/><path d="M-24 13v28m-11-15h21m-10-12q-12-2-8-7 4-4 8 7 6-12 9-7 4 5-9 7" stroke="#ffe6bd" stroke-width="2" fill="none"/><rect x="-15" y="28" width="14" height="14" rx="2" fill="#4f8b81" stroke="#dcffe9"/><path d="M-8 28v14m-7-7h14" stroke="#c8f1d6" stroke-width="1.6"/><path d="M-63 36q35 13 64-2l-4 10q-4 7-16 7h-32q-8-3-12-15Z" fill="#974859" stroke="#ffe0a6" stroke-width="1.7"/><path d="M-61 53q1 4 7 4h46q15 0 15-11M-49 49l-3 7m32-5 3 6" stroke="#f8d38b" stroke-width="2.2" stroke-linecap="round" fill="none"/></g><path d="M20 39c12-11 21-13 36-11l14-4 7-13 12-3 9 5-3 8-10 2-4 13-17 8-9-2-4 6-12 11h-9l20-19-9 1-18 11h-8l17-14-7-2-13 10H7l13-11-4-5-7-4 9-2 5 4Z" fill="currentColor"/><path d="m79 13-5-7 2-5m6 11 2-6 5-4m-12 6-7-2m14 1 5 1" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><circle cx="88" cy="15" r="1.5" fill="#2a264d"/></svg>';
  function party(){
   if(hero.querySelector('.winter-disco'))return;
   const d=document.createElement('div');d.className='winter-disco';d.setAttribute('aria-hidden','true');
-  d.innerHTML='<div class="winter-ball"></div>'+Array.from({length:5},(_,i)=>'<i class="winter-deer deer-'+(i+1)+'">'+deer+'</i>').join('');
+  d.innerHTML='<img class="winter-ball" src="/assets/landing-winter/disco-silver.svg" alt="">'+Array.from({length:5},(_,i)=>'<i class="winter-deer deer-'+(i+1)+'">'+deer+'</i>').join('');
   hero.append(d);setTimeout(()=>d.remove(),less.matches?1800:5050);fanfare();
  }
  function win(){if(won||phone.matches)return;won=true;const focused=document.activeElement===h;h.hidden=true;if(focused)hero.querySelector('.actions a').focus({preventScroll:true});s.style.visibility='visible';s.innerHTML=art(true);const [a,b]=land();if(!less.matches&&x!=null)s.animate([{transform:asPos(x,y)},{transform:asPos((x+a)/2,Math.min(y,b)-16)},{transform:asPos(a,b)}],{duration:440,easing:'ease-out'});s.style.transform=asPos(a,b);s.className='winter-santa dance';party()}
@@ -35,4 +35,29 @@
  function tick(){frame=0;if(won||phone.matches||!inside)return;x+=(tx-x)*.185;y+=(ty-y)*.185;s.style.transform=asPos(x,y);const b=hero.getBoundingClientRect(),r=h.getBoundingClientRect();if(Math.hypot(b.left+x+size/2-r.left-r.width/2,b.top+y+size/2-r.top-r.height/2)<size*.45){win();return}frame=requestAnimationFrame(tick)}
  hero.addEventListener('pointermove',e=>{if(won||phone.matches||less.matches||e.pointerType!=='mouse')return;const b=bounds(),r=h.getBoundingClientRect();tx=Math.max(0,Math.min(b.width-size,e.clientX-b.left-size*.5-60));ty=Math.max(0,Math.min(b.height-size,e.clientY-b.top-size*.5+25));if(Math.hypot(e.clientX-r.left-r.width*.5,e.clientY-r.top-r.height*.5)<31){tx=r.left-b.left+(r.width-size)*.5;ty=Math.max(0,r.top-b.top+(r.height-size)*.5)}if(!inside){x=tx;y=ty;inside=true}s.style.visibility='visible';s.className='winter-santa run';if(!frame)frame=requestAnimationFrame(tick)});
  hero.addEventListener('pointerleave',()=>{if(!won&&!phone.matches){inside=false;s.style.visibility='hidden'}});hero.addEventListener('pointerdown',prime,{once:true});h.addEventListener('click',async()=>{prime();if(ac&&ac.state!=='running')await ac.resume().catch(()=>{});win()});s.addEventListener('click',()=>{if(!phone.matches)return;prime();if(ac&&ac.state!=='running'){ac.resume().catch(()=>{});party()}else party()});window.addEventListener('resize',adapt);phone.addEventListener('change',adapt);adapt();document.fonts.ready.then(adapt);
+}
+
+{
+ const fine=matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)');
+ const cards=[...document.querySelectorAll('.editorial-stage .mainshot, .editorial-stage .float, .sections .scene .surface')];
+ for(const card of cards){
+  card.dataset.hoverTilt='';
+  let frame=0, latest=null;
+  const reset=()=>{if(frame)cancelAnimationFrame(frame);frame=0;latest=null;card.classList.remove('is-tilting');card.style.removeProperty('--hover-axis-x');card.style.removeProperty('--hover-axis-y');card.style.removeProperty('--hover-angle')};
+  card.addEventListener('pointermove',e=>{
+   if(!fine.matches||e.pointerType!=='mouse'||e.buttons!==0)return;
+   latest=[e.clientX,e.clientY];
+   if(!frame)frame=requestAnimationFrame(()=>{
+    frame=0;if(!latest)return;
+    const r=card.getBoundingClientRect(),unit=(n)=>Math.min(1,Math.max(-1,n));
+    const x=unit(2*(latest[0]-r.left)/r.width-1),y=unit(2*(latest[1]-r.top)/r.height-1),m=Math.hypot(x,y);
+    card.style.setProperty('--hover-axis-x',(-y||0).toFixed(3));
+    card.style.setProperty('--hover-axis-y',(x||(!y?1:0)).toFixed(3));
+    card.style.setProperty('--hover-angle',(Math.min(7,m*7)).toFixed(2)+'deg');
+    card.classList.add('is-tilting');
+   });
+  },{passive:true});
+  for(const event of ['pointerleave','pointercancel','pointerdown'])card.addEventListener(event,reset,{passive:true});
+  fine.addEventListener('change',reset);
+ }
 }

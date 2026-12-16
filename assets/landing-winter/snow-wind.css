@@ -1,0 +1,11 @@
+.landing-snow-wind{position:fixed;inset:0;z-index:30;overflow:hidden;pointer-events:none;color:#5677ae;contain:strict}
+.landing-snow-wind i{position:absolute;display:block;top:-17px;left:0;width:var(--snow-size);height:var(--snow-size);opacity:0;animation:landing-snow-drift var(--snow-period) linear var(--snow-phase) infinite both}
+.landing-snow-wind svg{display:block;width:100%;height:100%}
+.landing-snow-wind .snow-speck{border-radius:50%;background:currentColor}
+@keyframes landing-snow-drift{
+ 0%{transform:translate3d(var(--snow-x),0,0) rotate(0deg);opacity:0}
+ 12%{opacity:var(--snow-alpha)}
+ 60%{opacity:var(--snow-alpha)}
+ 100%{transform:translate3d(calc(var(--snow-x) + var(--snow-dx)),var(--snow-y),0) rotate(135deg);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){.landing-snow-wind{display:none}}

@@ -23,7 +23,62 @@
 .editorial-stage .float.right .pill{white-space:normal}
 @media(max-width:930px) and (min-width:721px){.editorial-task{padding:10px}.editorial-task h3{font-size:18px}.editorial-task p{font-size:10px}.editorial-question{font-size:10px}.editorial-options li{font-size:9px}.editorial-stage .float.right{top:28px;right:2.5%;width:22%}}
 @media(max-width:720px){.editorial-stage{height:348px}.editorial-stage .mainshot.editorial-main{width:88%;left:50%;top:23px;transform:translateX(-50%) rotate(-2deg)}.editorial-body{grid-template-columns:45% 1fr;min-height:195px}.editorial-stage .bar b{padding-right:0;position:static;transform:none}.editorial-task{padding:9px 8px 11px}.editorial-task h3{font-size:clamp(13px,3.9vw,19px);margin:5px 0}.editorial-task p{font-size:10px;margin-bottom:5px}.editorial-question{font-size:9px;padding-top:5px}.editorial-options{display:grid;gap:3px;margin-top:5px}.editorial-options li{font-size:8px;padding:2px 4px}.editorial-options li:before{width:5px;height:5px}.editorial-stage .float.left{top:185px;left:0;width:34.5%;padding:7px}.editorial-stage .float.left small{font-size:8px}.editorial-stage .float.right{top:auto;bottom:8px;right:2%;width:35%;z-index:3;padding:6px;transform:rotate(4deg)}.editorial-stage .float.right small{font-size:8px}.editorial-stage .s1{top:8px;left:1%}.editorial-stage .s2{bottom:35px;right:42%;font-size:21px}}
-</style><link rel="stylesheet" href="/assets/landing-winter/winter.css?v=e8912d7abd1c"><link rel="stylesheet" href="/assets/landing-winter/placement.css?v=66d1dfd5cee2"><link rel="stylesheet" href="/assets/landing-winter/card-motion.css?v=5afadb6df1ef"><!-- Video-call stock photography: Pexels photos 6267022 and 4939622, Pexels License. Not a testimonial. --></head><body><header class="wrap" id="top"><a class="logo" href="#" aria-label="Fluenvia, в начало"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+CiAgPHBhdGggZmlsbD0iIzU0ODRmZiIgZD0iTTMgMjkgMTUgNmgxNkwxOSAzMWMtMiA1LTcgNi0xMSA2SDRjLTMgMC00LTQtMS04WiIvPgogIDxwYXRoIGZpbGw9IiMxNTNjYWEiIGQ9Ik0xMyAxMWMyLTUgNS03IDktN2gxM2M0IDAgNCAzIDIgN2wtMyA2SDEwWiIvPgogIDxwYXRoIGZpbGw9IiMyZTY0ZWQiIGQ9Ik04IDIxaDIwbC01IDEwSDNaIiBvcGFjaXR5PSIuODUiLz4KPC9zdmc+Cg==" width="25" height="25" alt="">Fluenvia</a><nav class="nav" aria-label="Навигация"><a class="login" href="/login/">Войти</a></nav></header>
+</style><link rel="stylesheet" href="/assets/landing-winter/winter.css?v=62f7314c3a3d"><link rel="stylesheet" href="/assets/landing-winter/placement.css?v=b18124af6c42"><link rel="stylesheet" href="/assets/landing-winter/card-motion.css?v=5afadb6df1ef"><!-- Video-call stock photography: Pexels photos 6267022 and 4492135, Pexels License. Not a testimonial. --><style>
+/* Keep the hero artwork proportional and reserve its scaled height in flow. */
+.hero .editorial-stage{zoom:1.15;width:100%;margin-inline:auto}
+@media(min-width:721px) and (max-width:1063px){
+  .hero .editorial-stage .mainshot.editorial-main{width:min(528px,calc((100vw - 52px) * .6))}
+}
+@media(max-width:720px){
+  .hero .editorial-stage{width:min(calc(100% + 8px),calc((100vw - 26px) / 1.15));margin-inline:auto}
+  .hero .editorial-stage .mainshot.editorial-main{width:97%}
+}
+</style>
+<style>
+#demo .video-scene .teacher-screen{width:100%}
+#demo .video-scene .learner{background-image:url("/assets/landing-winter/learner-podrez.webp");background-position:center}
+@media(max-width:720px){
+  #demo .video-scene{padding-inline:9px}
+}
+</style>
+<style>
+/* Scale compositions independently, leaving their section copy untouched. */
+#exercises .collage{--showcase-scale:1.08;scale:var(--showcase-scale);transform-origin:62% center;margin-block:16px}
+#words .word-deck{--showcase-scale:1.08;scale:var(--showcase-scale);transform-origin:center top;margin:0 0 20px}
+#assistant .ai-layout-one{--showcase-scale:1.15;scale:var(--showcase-scale);transform-origin:72% center;margin-block:21px}
+@media (max-width:1230px){
+  #words .word-deck{--showcase-scale:1.04}
+  #assistant .ai-layout-one{--showcase-scale:1.08;transform-origin:56% center}
+}
+@media (max-width:720px){
+  #exercises .collage,#words .word-deck{--showcase-scale:1.04;margin-block:8px;transform-origin:center}
+  #assistant .ai-layout-one{--showcase-scale:1.06;margin-block:10px;transform-origin:center}
+}
+</style>
+<style>
+/* Hand-drawn counter, in the outside corner of each feature. */
+.sections .split:has(>.section-corner-count){position:relative}
+.section-corner-count{position:absolute;z-index:1;inset:8px auto auto -86px;pointer-events:none;color:#446a76;transform:rotate(-11deg);line-height:0}
+.section-corner-count svg{display:block;width:81px;height:auto;overflow:visible}
+.sections .split.reverse>.section-corner-count{inset:15px -86px auto auto;transform:rotate(11deg)}
+.sections .words-section>.section-corner-count{top:15px}
+@media(min-width:851px){.sections .words-section:has(>.section-corner-count){padding-top:71px}}
+@media(max-width:1320px){.section-corner-count{left:-38px}.sections .split.reverse>.section-corner-count{right:-38px}}
+@media(max-width:1200px){.section-corner-count{left:1px}.sections .split.reverse>.section-corner-count{right:1px}.section-corner-count svg{width:70px}}
+@media(max-width:850px){.sections .split:has(>.section-corner-count){padding-top:47px}.section-corner-count,.sections .split.reverse>.section-corner-count,.sections .words-section>.section-corner-count{top:4px}.section-corner-count svg{width:60px}}
+@media(max-width:720px){.sections .split:has(>.section-corner-count){padding-top:47px}.section-corner-count{left:5px}.sections .split.reverse>.section-corner-count{right:5px}}
+</style>
+<link rel="stylesheet" href="/assets/landing-winter/snow-wind.css?v=c4528aa3b9f2">
+<style>
+#winter-hero h1{color:var(--green)}
+#winter-hero h1 em{color:var(--ink)}
+</style>
+<style>
+#platform .caption .feature-two-tone{font-weight:720;letter-spacing:-.058em;color:var(--ink)}
+#platform .caption .feature-two-tone span{display:block}
+#platform .caption .feature-two-tone span:first-child{color:var(--green)}
+</style>
+</head><body><header class="wrap" id="top"><a class="logo" href="#" aria-label="Fluenvia, в начало"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+CiAgPHBhdGggZmlsbD0iIzU0ODRmZiIgZD0iTTMgMjkgMTUgNmgxNkwxOSAzMWMtMiA1LTcgNi0xMSA2SDRjLTMgMC00LTQtMS04WiIvPgogIDxwYXRoIGZpbGw9IiMxNTNjYWEiIGQ9Ik0xMyAxMWMyLTUgNS03IDktN2gxM2M0IDAgNCAzIDIgN2wtMyA2SDEwWiIvPgogIDxwYXRoIGZpbGw9IiMyZTY0ZWQiIGQ9Ik04IDIxaDIwbC01IDEwSDNaIiBvcGFjaXR5PSIuODUiLz4KPC9zdmc+Cg==" width="25" height="25" alt="">Fluenvia</a><nav class="nav" aria-label="Навигация"><a class="login" href="/login/">Войти</a></nav></header>
 <main id="landing">
 <section class="hero wrap" id="winter-hero"><span class="kicker">Индивидуальные уроки английского</span><h1 aria-label="Твой английский. Твой онлайн-класс."><span id="winter-t">Т</span>вой английский.<br><em>Твой онлайн-класс.</em></h1><div class="actions"><a class="btn" href="#book">Записаться на урок</a><a class="btn light" href="#demo">Посмотреть класс</a></div>
 <div class="stage editorial-stage" aria-label="Пример задания Fluenvia">
@@ -44,19 +99,19 @@
  <div id="placement-content" aria-live="polite" class="placement-content"><p>15 заданий, включая 3 коротких аудио. Это ориентир для выбора уроков, а не официальный экзамен.</p><button type="button" class="btn" id="placement-start">Начать тест</button></div>
 </dialog>
 <div class="sections wrap" id="platform"><span id="how" aria-hidden="true"></span>
-<section class="split" id="demo"><div class="caption"><h2>Разговорная практика</h2><p>На каждом уроке много разговариваем по-английски.</p></div>
+<section class="split" id="demo"><span class="section-corner-count" role="img" aria-label="Раздел 1 из 5"><svg viewBox="0 0 91 52" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17 Q12 13 17 8 Q17 20 18 40 M10 42 L27 40"/><path d="M36 44 Q42 24 47 6" stroke-width="2.4"/><path d="M25 7 L10 9 Q9 16 9 23 Q20 18 25 25 Q33 39 13 43 Q8 44 4 41" transform="translate(52 0)"/></svg></span><div class="caption"><h2 class="feature-two-tone"><span>Разговорная</span> <span>практика</span></h2><p>На каждом уроке много разговариваем по-английски.</p></div>
 <div class="scene video-scene"><div class="surface teacher-screen"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><b>Пример видеосвязи</b></div><div class="video-inside">
-<div class="pair" role="img" aria-label="Пример видеосвязи с преподавателем"><div class="person tutor"><span>Преподаватель</span></div><div class="person learner"><span>Ученик</span></div></div>
+<div class="pair" role="img" aria-label="Пример видеосвязи с преподавателем"><div class="person tutor"><span>Преподаватель</span></div><div class="person learner"><span>Ученица</span></div></div>
 <article class="editorial-task" lang="en"><h3>A message from Joana</h3><p>“It gets crowded after ten, so I’d go early.”</p><div class="editorial-question">What does Joana suggest?</div><span class="correct-chip">✓ Come early.</span></article></div></div><span class="frost-badge" aria-hidden="true">❄</span></div></section>
-<section class="split reverse" id="exercises">
+<section class="split reverse" id="exercises"><span class="section-corner-count" role="img" aria-label="Раздел 2 из 5"><svg viewBox="0 0 91 52" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 Q7 4 18 7 Q27 8 25 16 Q23 24 7 39 Q16 38 28 39"/><path d="M36 44 Q42 24 47 6" stroke-width="2.4"/><path d="M25 7 L10 9 Q9 16 9 23 Q20 18 25 25 Q33 39 13 43 Q8 44 4 41" transform="translate(52 0)"/></svg></span>
 <div class="scene collage" aria-label="Примеры заданий Fluenvia: видео, аудио, чтение, ввод и порядок слов">
 <div class="surface tile tile-match tile-video"><small class="surface-label">Видео</small><div class="surface-title" lang="en">Watch and answer</div><div class="video-thumb" aria-hidden="true"><svg viewBox="0 0 150 46" preserveAspectRatio="xMidYMid slice"><path fill="#e3edf9" d="M0 0h150v46H0z"/><path fill="#e1c598" d="M0 37h150v9H0z"/><path fill="#819abd" d="M0 7 25 0h102l23 7v4H0z"/><path stroke="#839bbc" stroke-width="2" d="M12 8v31m125-31v31"/><rect x="17" y="21" width="117" height="15" rx="3" fill="#6684ad"/><rect x="24" y="24" width="13" height="5" rx="1.3" fill="#f3f8ff"/><rect x="41" y="24" width="13" height="5" rx="1.3" fill="#f3f8ff"/><rect x="95" y="24" width="13" height="5" rx="1.3" fill="#f3f8ff"/><rect x="112" y="24" width="13" height="5" rx="1.3" fill="#f3f8ff"/><circle cx="75" cy="23" r="11" fill="#fff"/><path d="m73 18 7 5-7 5z" fill="#2b4398"/></svg></div></div>
 <div class="surface tile tile-choice tile-audio"><small class="surface-label">Аудио</small><div class="surface-title" lang="en">Listen and choose</div><div class="audio-wave" aria-hidden="true"><span>▶</span><svg viewBox="0 0 102 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 10v4m7-7v10m7-13v16m7-10v4m7-8v12m7-15v18m7-13v8m7-6v4m7-9v14m7-16v18m7-12v6m7-11v16m7-13v10m7-7v4"/></svg></div><span class="tag media-answer" lang="en">✓ Platform 4</span></div>
 <div class="surface tile tile-input"><small class="surface-label">Впиши слово</small><div class="surface-title" lang="en">We missed our …</div><span class="tag" lang="en">train▏</span></div>
 <div class="surface tile tile-order"><small class="surface-label">Перетащи слова</small><div class="surface-title" lang="en">Build a question</div><span class="tag" lang="en">Where</span><span class="tag" lang="en">is</span><span class="tag" lang="en">the exit?</span></div>
 <div class="surface tile tile-reading"><img loading="lazy" src="/assets/landing-winter/cafe.webp" alt="Иллюстрация улицы с кафе"><div class="tile-body"><div class="surface-title" lang="en">A morning in Lisbon</div><span class="highlight-note" aria-label="Перевод выделенного слова: поблизости">поблизости</span><p lang="en">There's a bakery <mark>nearby</mark>.</p></div></div>
-</div><div class="caption"><h2>Задания на любой вкус</h2><p>Смотри видео, слушай аудио, собирай фразы и вписывай слова. Незнакомое слово можно выделить и перевести прямо в тексте.</p></div></section>
-<section class="split words-section" id="words"><div class="caption"><h2>Закрепляй новые слова</h2><p>Выбирай перевод, вписывай слова и узнавай их на слух.</p></div>
+</div><div class="caption"><h2 class="feature-two-tone"><span>Задания на</span> <span>любой вкус</span></h2><p>Смотри видео, слушай аудио, собирай фразы и вписывай слова. Незнакомое слово можно выделить и перевести прямо в тексте.</p></div></section>
+<section class="split words-section" id="words"><span class="section-corner-count" role="img" aria-label="Раздел 3 из 5"><svg viewBox="0 0 91 52" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11 Q15 4 24 10 Q28 17 16 23 Q29 22 28 31 Q27 43 7 42"/><path d="M36 44 Q42 24 47 6" stroke-width="2.4"/><path d="M25 7 L10 9 Q9 16 9 23 Q20 18 25 25 Q33 39 13 43 Q8 44 4 41" transform="translate(52 0)"/></svg></span><div class="caption"><h2 class="feature-two-tone"><span>Закрепляй</span> <span>новые слова</span></h2><p>Выбирай перевод, вписывай слова и узнавай их на слух.</p></div>
 <div class="scene word-deck showcase">
 <article class="surface word-panel deck-translate" id="translate" aria-labelledby="word-translate-title">
 <h3 class="surface-label" id="word-translate-title">Выбери перевод</h3><p class="deck-word" lang="en">delay</p>
@@ -68,16 +123,17 @@
 <h3 class="surface-label" id="word-listen-title">Послушай произношение</h3>
 <button type="button" aria-label="Послушать произношение" id="play-word"><span aria-hidden="true">▶</span> Послушать</button><p class="listen-guide">Какое слово ты слышишь?</p><div class="answers word-answers" lang="en"><button type="button" data-choice="false">island</button><button type="button" data-choice="true">aisle</button><button type="button" data-choice="false">ill</button></div><p class="feedback" role="status"></p><audio id="word-audio" preload="auto" src="/assets/landing-winter/aisle.mp3?v=c70ff5e04833"></audio></article>
 </div></section>
-<section class="split reverse" id="assistant">
+<section class="split reverse" id="assistant"><span class="section-corner-count" role="img" aria-label="Раздел 4 из 5"><svg viewBox="0 0 91 52" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7 Q14 17 7 29 L28 28 M23 13 Q23 28 24 43"/><path d="M36 44 Q42 24 47 6" stroke-width="2.4"/><path d="M25 7 L10 9 Q9 16 9 23 Q20 18 25 25 Q33 39 13 43 Q8 44 4 41" transform="translate(52 0)"/></svg></span>
 <div class="scene ai-scene ai-layout-one">
 <article class="surface ai-written"><span class="surface-label">✦ &nbsp; Письменный чат</span><p class="ai-original" lang="en">I’ve been there last year.</p><p class="ai-correction" lang="en">I went there last year.</p><p class="ai-explanation" lang="en">Use the past simple with <em>last year</em>.</p></article>
 <div class="surface ai-topic"><span class="surface-label">Тема разговора</span><p lang="en">Weekend plans</p></div>
 <div class="surface ai-voice"><span class="surface-label">Голос</span><svg viewBox="0 0 110 31" aria-hidden="true" fill="none" stroke-linecap="round" stroke-width="3.5"><path stroke="#7294d9" d="M4 14v2m14-4v6m14-8v10m14-15v20m14-23v26m14-20v14m14-12v10m14-7v4"/><path stroke="#3f64b6" d="M11 12v6m14-7v8m14-13v18m14-16v14m14-16v18m14-14v10m14-7v4"/></svg><p lang="en">What did you do last weekend?</p></div>
 <span class="ai-star" aria-hidden="true">✦</span>
-</div><div class="caption"><h2>ИИ-помощник</h2><p>Переписывайся и разговаривай с ИИ на английском без ограничений.</p></div></section>
-<section class="split" id="homework"><div class="caption"><h2>Продолжай после урока</h2><p>Выполняй домашние задания и допзадания между уроками.</p></div><div class="scene home-scene"><div class="surface"><img loading="lazy" src="/assets/landing-winter/homework.webp" alt="Блокнот и чашка на письменном столе у зимнего окна"><div class="home-copy"><span class="surface-label">Самостоятельная практика</span><div class="surface-title" lang="en">A postcard from Edinburgh</div><p lang="en">Read the postcard and answer three questions.</p></div></div></div></section>
+</div><div class="caption"><h2 class="feature-two-tone"><span>ИИ-</span><span>помощник</span></h2><p>Переписывайся и разговаривай с ИИ на английском без ограничений.</p></div></section>
+<section class="split" id="homework"><span class="section-corner-count" role="img" aria-label="Раздел 5 из 5"><svg viewBox="0 0 91 52" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"><path d="M25 7 L10 9 Q9 16 9 23 Q20 18 25 25 Q33 39 13 43 Q8 44 4 41"/><path d="M36 44 Q42 24 47 6" stroke-width="2.4"/><path d="M25 7 L10 9 Q9 16 9 23 Q20 18 25 25 Q33 39 13 43 Q8 44 4 41" transform="translate(52 0)"/></svg></span><div class="caption"><h2 class="feature-two-tone"><span>Продолжай</span> <span>после урока</span></h2><p>Выполняй домашние задания и допзадания между уроками.</p></div><div class="scene home-scene"><div class="surface"><img loading="lazy" src="/assets/landing-winter/homework.webp" alt="Блокнот и чашка на письменном столе у зимнего окна"><div class="home-copy"><span class="surface-label">Самостоятельная практика</span><div class="surface-title" lang="en">A postcard from Edinburgh</div><p lang="en">Read the postcard and answer three questions.</p></div></div></div></section>
 </div>
 <section class="wrap book" id="book"><span class="kicker">Первое занятие</span><h2>Давай познакомимся</h2><p>На пробном уроке обсудим, для чего тебе английский, и попробуем позаниматься в классе. Чтобы договориться о времени, ответь «Хочу пробный» в сообщении, с которым тебе прислали эту страницу.</p></section></main>
 
 <footer class="wrap"><span>Fluenvia · Английский онлайн</span><a href="/login/">Вход для учеников</a></footer>
-<script defer src="/assets/landing-winter/winter.js?v=b3c37f434ada"></script><script defer src="/assets/landing-winter/placement.js?v=413e64647fc1"></script><script defer src="/assets/landing-winter/card-motion.js?v=8c570fb3c99f"></script></body></html>
+<script defer src="/assets/landing-winter/winter.js?v=d4c7044ccbc"></script><script defer src="/assets/landing-winter/placement.js?v=413e64647fc1"></script><script defer src="/assets/landing-winter/card-motion.js?v=8c570fb3c99f"></script><script defer src="/assets/landing-winter/snow-wind.js?v=353836ec5176"></script>
+</body></html>
