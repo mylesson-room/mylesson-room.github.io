@@ -133,16 +133,19 @@
         }
         content += exercise(step,page);
       }
-      if (reviewedLesson && !step.html && (reviewedTypes.has(step.type) ||
-          step.source?.length || step.photo?.src || step.photos?.length)) {
+      const authored = step.html && step.reviewed02?.legacy === true &&
+        Number.isInteger(step.reviewed02.mechanism) && step.reviewed02.mechanism >= 1 && step.reviewed02.mechanism <= 52;
+      if (reviewedLesson && (authored || (!step.html && (reviewedTypes.has(step.type) ||
+          step.source?.length || step.photo?.src || step.photos?.length)))) {
         const title = String(step.title || '').replace(/^\d+\s*[.·:]\s*/, '');
-        const instruction = String(step.instruction || '').trim();
+        const instruction = String((authored ? step.reviewed02.instruction : step.instruction) || '').trim();
         const number = ++reviewedNumber;
         // For reading/media the title belongs with the material; the instruction comes first.
         const head = instruction
           ? '<p class="reviewed-exercise-instruction">'+escape(instruction)+'</p>'
           : '<h2 class="reviewed-exercise-title">'+escape(title)+'</h2>';
-        return '<section id="page-'+page+'" class="page"><div class="panel" data-fluenvia-exercise-presentation="reviewed-02">'+
+        return '<section id="page-'+page+'" class="page"><div class="panel" data-fluenvia-exercise-presentation="reviewed-02"'+
+          (authored ? ' data-reviewed-mechanism="'+step.reviewed02.mechanism+'" data-reviewed-authored' : '')+'>'+
           '<div class="activity-head"><div class="reviewed-exercise-head"><span class="reviewed-exercise-number">'+number+'</span>'+head+'</div></div>'+
           (instruction && title && title!==instruction ? '<h2 class="reviewed-exercise-title">'+escape(title)+'</h2>' : '')+
           content+'</div></section>';
@@ -179,6 +182,11 @@
       const picker = template.content.firstElementChild;
       picker.id = field.id;
       picker.dataset.exerciseField = field.id;
+      const reviewedMechanism = field.getAttribute('data-reviewed-mechanism');
+      if (reviewedMechanism && field.closest('[data-reviewed-authored]')) {
+        picker.setAttribute('data-reviewed-mechanism',reviewedMechanism);
+        field.parentElement.setAttribute('data-reviewed-row',reviewedMechanism);
+      }
       field.parentElement.setAttribute('data-answer-row','');
       field.nextElementSibling?.setAttribute('data-grade','');
       field.replaceWith(picker);
