@@ -7,7 +7,7 @@
   const random=(i,k)=>{const n=Math.sin(i*97.17+k*18.193+90.21)*30253.72;return n-Math.floor(n)};
   const c=(rgb,a)=>'rgba('+rgb.join(',')+','+clamp(a)+')';
   const ice=[121,198,227],snow=[244,253,255],ember=[255,152,58];
-  let canvas=null,g=null,raf=0,started=0,pending=0,pressed=-Infinity;
+  let canvas=null,g=null,raf=0,started=0,pending=0,pressed=-Infinity,hovering=false,lastFrame=0;
   function prepare(){
    if(!canvas){
     canvas=document.createElement('canvas');canvas.id='trial-cta-frost';canvas.hidden=true;
@@ -58,12 +58,14 @@
    raf=0;
    if(reduced.matches||document.hidden||document.querySelector('dialog[open]')){clear();return;}
    const t=Math.max(.002,(now-started)/1000),r=link.getBoundingClientRect();
-   if(t>1.05||r.bottom<0||r.top>innerHeight){clear();return;}
+   if((!hovering&&t>1.05)||r.bottom<0||r.top>innerHeight){clear();return;}
+   if(hovering&&lastFrame&&now-lastFrame<28){raf=requestAnimationFrame(draw);return;}
+   lastFrame=now;
    const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,1.5);
    const pw=Math.round(w*dpr),ph=Math.round(h*dpr);
    if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
    g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
-   const grow=1-(1-clamp(t/.48))**2,fade=1-clamp((t-.58)/.47),power=grow*fade;
+   const grow=1-(1-clamp(t/.48))**2,fade=hovering?1:1-clamp((t-.58)/.47),power=grow*fade;
    const rim=Math.min(135,Math.max(72,w*.12));
    for(let side=0;side<4;side++){
     const x=side===1?w:0,y=side===3?h:0;
@@ -91,17 +93,24 @@
   }
   function start(){
    if(reduced.matches||document.hidden||!prepare())return false;
-   if(!raf){started=performance.now();raf=requestAnimationFrame(draw);}
+   if(!raf){started=performance.now();lastFrame=0;raf=requestAnimationFrame(draw);}
    link.classList.add('trial-glowing');
    return true;
   }
+  link.addEventListener('pointerenter',e=>{
+   if(e.pointerType==='mouse'){hovering=true;start();}
+  },{passive:true});
+  link.addEventListener('pointerleave',e=>{
+   if(e.pointerType==='mouse'){hovering=false;clear();}
+  },{passive:true});
   link.addEventListener('pointerdown',e=>{
-   if(!e.isPrimary||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+   if(e.pointerType==='mouse'||!e.isPrimary||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
    pressed=performance.now();start();
   },{passive:true});
   link.addEventListener('pointercancel',()=>{pressed=-Infinity;if(!pending)clear();},{passive:true});
   link.addEventListener('click',e=>{
    if(e.defaultPrevented||e.detail===0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||reduced.matches||!document.querySelector('#book'))return;
+   if(e.pointerType==='mouse'||hovering){clear();return;}
    if(!start())return;
    e.preventDefault();
    if(pending)return;
