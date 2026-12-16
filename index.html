@@ -78,6 +78,7 @@
 #platform .caption .feature-two-tone span{display:block}
 #platform .caption .feature-two-tone span:first-child{color:var(--green)}
 </style>
+<link rel="stylesheet" href="/assets/landing-winter/trial-form.css?v=dual1">
 </head><body><header class="wrap" id="top"><a class="logo" href="#" aria-label="Fluenvia, в начало"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+CiAgPHBhdGggZmlsbD0iIzU0ODRmZiIgZD0iTTMgMjkgMTUgNmgxNkwxOSAzMWMtMiA1LTcgNi0xMSA2SDRjLTMgMC00LTQtMS04WiIvPgogIDxwYXRoIGZpbGw9IiMxNTNjYWEiIGQ9Ik0xMyAxMWMyLTUgNS03IDktN2gxM2M0IDAgNCAzIDIgN2wtMyA2SDEwWiIvPgogIDxwYXRoIGZpbGw9IiMyZTY0ZWQiIGQ9Ik04IDIxaDIwbC01IDEwSDNaIiBvcGFjaXR5PSIuODUiLz4KPC9zdmc+Cg==" width="25" height="25" alt="">Fluenvia</a><nav class="nav" aria-label="Навигация"><a class="login" href="/login/">Войти</a></nav></header>
 <main id="landing">
 <section class="hero wrap" id="winter-hero"><span class="kicker">Индивидуальные уроки английского</span><h1 aria-label="Твой английский. Твой онлайн-класс."><span id="winter-t">Т</span>вой английский.<br><em>Твой онлайн-класс.</em></h1><div class="actions"><a class="btn" href="#book">Записаться на урок</a><a class="btn light" href="#demo">Посмотреть класс</a></div>
@@ -132,8 +133,31 @@
 </div><div class="caption"><h2 class="feature-two-tone"><span>ИИ-</span><span>помощник</span></h2><p>Переписывайся и разговаривай с ИИ на английском без ограничений.</p></div></section>
 <section class="split" id="homework"><span class="section-corner-count" role="img" aria-label="Раздел 5 из 5"><svg viewBox="0 0 91 52" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"><path d="M25 7 L10 9 Q9 16 9 23 Q20 18 25 25 Q33 39 13 43 Q8 44 4 41"/><path d="M36 44 Q42 24 47 6" stroke-width="2.4"/><path d="M25 7 L10 9 Q9 16 9 23 Q20 18 25 25 Q33 39 13 43 Q8 44 4 41" transform="translate(52 0)"/></svg></span><div class="caption"><h2 class="feature-two-tone"><span>Продолжай</span> <span>после урока</span></h2><p>Выполняй домашние задания и допзадания между уроками.</p></div><div class="scene home-scene"><div class="surface"><img loading="lazy" src="/assets/landing-winter/homework.webp" alt="Блокнот и чашка на письменном столе у зимнего окна"><div class="home-copy"><span class="surface-label">Самостоятельная практика</span><div class="surface-title" lang="en">A postcard from Edinburgh</div><p lang="en">Read the postcard and answer three questions.</p></div></div></div></section>
 </div>
-<section class="wrap book" id="book"><span class="kicker">Первое занятие</span><h2>Давай познакомимся</h2><p>На пробном уроке обсудим, для чего тебе английский, и попробуем позаниматься в классе. Чтобы договориться о времени, ответь «Хочу пробный» в сообщении, с которым тебе прислали эту страницу.</p></section></main>
+<section class="wrap book trial-book" id="book" aria-labelledby="trial-book-title">
+  <div class="trial-book-intro">
+    <span class="kicker">Первое занятие</span>
+    <h2 id="trial-book-title">Давай познакомимся</h2>
+    <p>На пробном уроке обсудим, для чего тебе английский, и попробуем позаниматься в классе. Оставь контакт, чтобы договориться о времени.</p>
+  </div>
+  <form id="trial-booking-form" class="trial-form" aria-describedby="trial-privacy" method="post" hidden>
+    <label>Имя <input name="name" autocomplete="given-name" minlength="2" maxlength="80" placeholder="Как к тебе обращаться?" required></label>
+    <fieldset aria-describedby="trial-contact-hint">
+      <legend>Куда написать?</legend>
+      <p id="trial-contact-hint">Укажи WhatsApp, Telegram или оба контакта.</p>
+      <div class="trial-contact-fields">
+        <label>WhatsApp <input name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" maxlength="35" placeholder="+7 900 000-00-00"></label>
+        <label>Telegram <input name="telegram" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="33" placeholder="@nickname"></label>
+      </div>
+    </fieldset>
+    <div hidden aria-hidden="true"><label>Веб-сайт<input name="website" tabindex="-1" autocomplete="off" maxlength="200"></label></div>
+    <p id="trial-privacy">Используем контакт только для связи по пробному уроку.</p>
+    <button class="btn" type="submit">Записаться на пробный с 50% скидкой</button>
+    <p id="trial-booking-status" role="status" aria-live="polite"></p>
+  </form>
+  <noscript><p>Чтобы отправить заявку, включи JavaScript.</p></noscript>
+</section></main>
 
 <footer class="wrap"><span>Fluenvia · Английский онлайн</span><a href="/login/">Вход для учеников</a></footer>
 <script defer src="/assets/landing-winter/winter.js?v=d4c7044ccbc"></script><script defer src="/assets/landing-winter/placement.js?v=413e64647fc1"></script><script defer src="/assets/landing-winter/card-motion.js?v=8c570fb3c99f"></script><script defer src="/assets/landing-winter/snow-wind.js?v=353836ec5176"></script>
+<script defer src="/assets/landing-winter/trial-form.js?v=dual1"></script>
 </body></html>

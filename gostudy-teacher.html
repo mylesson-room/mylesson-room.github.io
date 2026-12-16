@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="assets/gostudy-cabinet.css?v=3729477e56d0">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">
 <link rel="stylesheet" href="assets/fluenvia-teacher-workspace.css?v=roster-scroll">
+<link rel="stylesheet" href="assets/fluenvia-teacher-trials.css?v=dual1">
 </head>
 <body class="cloud-account teacher-page">
 <main>
@@ -44,6 +45,11 @@
         </div>
         <p role="status" aria-live="polite"></p>
       </form>
+    </section>
+    <section id="teacher-trial-bookings" class="teacher-panel" data-owner-digest="294a3496e8cf37c053e140da8294f389d91babb6aac0d800ddfe6c41fac4951f" aria-labelledby="teacher-trial-title" hidden>
+      <header class="teacher-trial-header"><h2 id="teacher-trial-title">Заявки на пробный урок</h2><button type="button" data-trial-reload>Обновить</button></header>
+      <p data-trial-status role="status"></p><ul data-trial-list></ul>
+      <button type="button" data-trial-more hidden>Показать ещё</button>
     </section>
     <div class="teacher-workspace-layout">
     <div id="teacher-roster" class="teacher-roster-flat">
@@ -132,5 +138,6 @@
 <script type="application/json" id="lesson-assignment-settings">[{"id":"anastasia","name":"Анастасия","toName":"Анастасии","ofName":"Анастасии","profileCourse":"art_b1","cabinet":"student-art-b1.html","studentId":"d4f4980a-e17b-4bf6-9541-425c48fc2c0e","roomQuery":"/rest/v1/gostudy_classroom_rooms?select=student_id,teacher_id&course=eq.art-b1&lesson_path=eq.art-b1-03.html","table":"gostudy_art_lesson_selection","initial":"art-b1-06.html","lessons":{"art-b1-03.html":{"title":"The Gallery Makeover","homework":"art-b1-03-homework.html","label":"Текущий урок · Art & Mosaics · B1"},"art-b1-04.html":{"title":"The Story Behind the Mosaic","homework":"art-b1-04-homework.html","label":"Урок 4 · история мозаики и подписи к работам"},"art-b1-05.html":{"title":"Can We Save the Past?","homework":"art-b1-05-homework.html","label":"Урок 5 · Art conservation · B1"},"art-b1-06.html":{"title":"Which Mural Belongs Here?","homework":"art-b1-06-homework.html","label":"Урок 6 · Public art · B1"},"art-b1-07.html":{"title":"Up Close, From Far Away","homework":"art-b1-06-homework.html","homeworkTitle":"Which Mural Belongs Here? · Practice","label":"Урок 7 · Looking closely · B1"},"art-b1-08.html":{"title":"Where Your Eyes Go First","homework":"art-b1-06-homework.html","homeworkTitle":"Which Mural Belongs Here? · Practice","label":"Урок 8 · Visual emphasis · B1"}}}]</script>
 <script src="assets/gostudy-finance-assignment.js?v=teacher-assigned-homework"></script>
 <script src="assets/fluenvia-next-assignments.js?v=1"></script>
+<script defer src="assets/fluenvia-teacher-trials.js?v=dual1"></script>
 </body>
 </html>
