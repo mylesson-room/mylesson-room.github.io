@@ -1,18 +1,19 @@
 (() => {
   function render(lesson, escape) {
     const singlePageHomework = document.body.hasAttribute("data-homework-single-page");
+    const reviewedSlug = document.body.getAttribute('data-reviewed-lesson') || document.body.getAttribute('data-lesson-slug');
     const reviewedLesson = ![
       'data-homework-single-page','data-homework-only','data-homework-layout',
       'data-fluenvia-homework','data-finance-homework','data-vietnam-homework',
       'data-localized-exercise-labels',
     ].some(name=>document.body.hasAttribute(name)) &&
       document.body.getAttribute('data-page-scope') !== 'general-a1-1a' &&
-      !window.FluenviaReviewedPrivate?.has(document.body.getAttribute('data-lesson-slug'));
+      !window.FluenviaReviewedPrivate?.has(reviewedSlug);
     const reviewedPrivate = ![
       'data-homework-single-page','data-homework-only','data-homework-layout',
       'data-fluenvia-homework','data-finance-homework','data-vietnam-homework',
     ].some(name=>document.body.hasAttribute(name)) &&
-      window.FluenviaReviewedPrivate?.resolve(document.body.getAttribute('data-lesson-slug'),lesson);
+      window.FluenviaReviewedPrivate?.resolve(reviewedSlug,lesson);
     // Only typed renderer steps have a known media/instruction contract. Hand-authored
     // HTML is deliberately left to its own template migration, rather than guessed at.
     const reviewedTypes = new Set(['choice','match','gap','order','write']);

@@ -353,10 +353,12 @@ for path in sorted(ROOT.glob('*.html')):
         'engineering-c1-01.html', 'feed-b2-how-trends-take-off.html', 'english-placement.html',
         'general-english-b2-02.html', 'irina-hotel-a2-06.html', 'irina-hotel-a2-07.html',
         'pharma-c1-ai-accountability.html', 'regina-travel-b1-02.html',
+        'barcelona-appeal-b2-04.html', 'business-ai-b2c1-03.html', 'general-english-b1-01.html',
+        'art-b1-03.html', 'sweden-a2-03.html', 'sweden-a2-02-michael.html',
     }
     if reviewed_private:
-        if path.name == 'english-placement.html' and 'data-lesson-slug=' not in html:
-            html = html.replace('<body ', '<body data-lesson-slug="english-placement" ', 1)
+        if 'data-lesson-slug=' not in html and 'data-reviewed-lesson=' not in html:
+            html = html.replace('<body ', f'<body data-reviewed-lesson="{path.stem}" ', 1)
         reviewed_manifest = 'assets/fluenvia-reviewed-private.js'
         script = f'<script id="fluenvia-reviewed-private" src="{reviewed_manifest}?v={digest(reviewed_manifest)}"></script>'
         if 'id="fluenvia-reviewed-private"' in html:
