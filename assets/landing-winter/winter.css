@@ -103,3 +103,19 @@ body{font-family:Literata,Georgia,serif;font-optical-sizing:auto;overflow-x:clip
 @keyframes deer-flight{0%{translate:-110px 13px;rotate:-8deg}48%{translate:47vw -22px;rotate:3deg}100%{translate:105vw 12px;rotate:-5deg}}
 @keyframes ball-shimmer{to{background-position:0 0,10px 0;box-shadow:0 0 50px #decaffba}}
 @media(prefers-reduced-motion:reduce){.winter-disco,.winter-disco::after,.winter-ball,.winter-deer{animation:none;opacity:1}.winter-deer{left:12%}.winter-deer:nth-of-type(even){left:77%}}
+
+/* Mirrored winter disco ornament. The illustrated sleigh travels with each deer. */
+.winter-disco{inset:0 -16px 0;background:radial-gradient(ellipse at 90% 20%,#abcfff42,transparent 55%),linear-gradient(146deg,#12284b11 7%,#24468128 65%,#161b363d 100%);border-radius:28px}
+.winter-disco::after{inset:0;background:conic-gradient(from 185deg at 92% 17%,transparent 0deg,#9edcff24 16deg,#d6ecff42 36deg,transparent 51deg);filter:none}
+.winter-disco .winter-ball{display:block;top:0;right:8px;left:auto;width:clamp(111px,15vw,202px);height:auto;aspect-ratio:auto;transform:none;border:0;border-radius:0;background:none;box-shadow:none;filter:drop-shadow(0 11px 16px #1924453b);animation:winter-reflection 2s ease-in-out infinite alternate}
+.winter-deer{width:clamp(98px,14vw,157px)}
+@keyframes winter-reflection {from {filter:drop-shadow(0 9px 14px #19244534) brightness(.96)} to {filter:drop-shadow(0 10px 19px #9bd4ff78) brightness(1.14)} }
+@keyframes deer-flight{0%{translate:-170px 13px;rotate:-8deg}48%{translate:42vw -22px;rotate:3deg}100%{translate:105vw 12px;rotate:-5deg}}
+@media (max-width:720px){.winter-disco{inset:0 -12px 0}.winter-disco .winter-ball{right:0;width:76px}.winter-disco::after{background:conic-gradient(from 178deg at 92% 9%,transparent 0deg,#9edcff33 25deg,transparent 56deg)}}
+@media (prefers-reduced-motion:reduce){.winter-disco .winter-ball{animation:none}}
+
+/* Only the ambient fills fade; card strokes and input boundaries stay legible. */
+:where(#winter-hero) .editorial-stage::before{inset:0;background:radial-gradient(ellipse closest-side at 50% 50%,#dce7fa 9%,transparent 100%) left center / 78% 100% no-repeat,radial-gradient(ellipse closest-side at 50% 50%,#f4e8dc 4%,transparent 100%) right center / 65% 100% no-repeat}
+.sections .scene{background:radial-gradient(ellipse closest-side at 50% 50%,#dfe9fc 10%,transparent 100%) left center / 88% 100% no-repeat,radial-gradient(ellipse closest-side at 50% 50%,#f5e8d8 7%,transparent 100%) right center / 81% 100% no-repeat}
+.winter-disco{background:radial-gradient(ellipse closest-side at 50% 50%,#abbce259,transparent 100%) center / 100% 100% no-repeat,radial-gradient(ellipse closest-side at 50% 50%,#aedaff52,transparent 100%) right 8% top 7% / 54% 66% no-repeat}
+.winter-disco::after{-webkit-mask-image:radial-gradient(ellipse closest-side at 58% 46%,#000 25%,transparent 100%);mask-image:radial-gradient(ellipse closest-side at 58% 46%,#000 25%,transparent 100%)}
