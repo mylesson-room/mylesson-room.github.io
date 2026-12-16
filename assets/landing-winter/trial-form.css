@@ -12,3 +12,9 @@
 #book #trial-booking-status[data-state=success]{color:#2d6650}
 @media(max-width:740px){#book.trial-book{grid-template-columns:minmax(0,1fr);gap:20px}#book .trial-form:not([hidden]){justify-self:start}}
 @media(max-width:420px){#book .trial-contact-fields{grid-template-columns:minmax(0,1fr)}}
+
+#book .trial-form .trial-consent{display:grid;gap:4px}
+#book .trial-form .trial-consent label{display:flex;gap:9px;min-height:44px;align-items:center;font-weight:500;cursor:pointer}
+#book .trial-form .trial-consent input{appearance:auto;width:19px;height:19px;min-height:0;padding:0;margin:0;flex:0 0 auto;accent-color:#302935}
+#book .trial-form .trial-consent input:focus-visible,#book .trial-form a:focus-visible{outline:2px solid #746686;outline-offset:3px}
+#book .trial-form a{text-decoration:underline;text-underline-offset:2px}
