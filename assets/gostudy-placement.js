@@ -50,7 +50,7 @@
     record.className = 'outline';
     record.textContent = 'Record locally';
     tools.dataset.reviewedPlacement = 'record';
-    tools.dataset.reviewedMechanism = '41';
+    tools.dataset.reviewedMechanism = '43';
     const status = document.createElement('span');
     status.setAttribute('role', 'status');
     const playback = document.createElement('audio');
@@ -107,8 +107,8 @@
     button.textContent = 'Calculate objective scores';
     const score = document.createElement('ul');
     score.setAttribute('aria-live', 'polite');
-    button.dataset.reviewedMechanism = '45';
-    score.dataset.reviewedMechanism = '45';
+    button.dataset.reviewedMechanism = '47';
+    score.dataset.reviewedMechanism = '47';
     button.onclick = () => {
       const scores = new Map();
       let total = 0;
@@ -209,7 +209,7 @@
         if (step.speaking && !teacher) addRecorder(panel, step.speaking);
         if (step.id === 'marking') {
           panel.dataset.fluenviaExercisePresentation = 'reviewed-02';
-          panel.dataset.reviewedMechanism = '45';
+          panel.dataset.reviewedMechanism = '47';
           panel.querySelector('h2')?.classList.add('reviewed-exercise-title');
           addScores(panel, content.steps);
         }

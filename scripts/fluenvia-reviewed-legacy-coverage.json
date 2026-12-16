@@ -3,15 +3,15 @@
     "panels": [
       [
         "tiktok-a2-section-0",
-        39
+        41
       ],
       [
         "tiktok-a2-section-1",
-        16
+        22
       ],
       [
         "tiktok-a2-section-2",
-        29
+        30
       ],
       [
         "tiktok-a2-section-3",
@@ -19,15 +19,15 @@
       ],
       [
         "tiktok-a2-section-4",
-        43
+        45
       ],
       [
         "tiktok-a2-section-5",
-        33
+        34
       ],
       [
         "tiktok-a2-section-6",
-        39
+        41
       ]
     ],
     "controls": [
@@ -45,15 +45,15 @@
       ],
       [
         "listen-first",
-        29
+        30
       ],
       [
         "listen-recipe",
-        29
+        30
       ],
       [
         "listen-dinner",
-        29
+        30
       ],
       [
         "frequency-usually",
@@ -69,7 +69,7 @@
       ],
       [
         "video-pitch",
-        43
+        45
       ],
       [
         "tt6-word-pan",
@@ -105,39 +105,39 @@
       ],
       [
         "tt6-watch-where",
-        33
+        34
       ],
       [
         "tt6-watch-time",
-        33
+        34
       ],
       [
         "tt6-watch-herbs",
-        33
+        34
       ],
       [
         "tt6-watch-pasta",
-        33
+        34
       ],
       [
         "tt7-plan",
-        39
+        45
       ],
       [
         "tt7-change",
-        39
+        45
       ],
       [
         "tt7-edit",
-        39
+        45
       ],
       [
         "tt7-share",
-        39
+        45
       ],
       [
         "tt7-recommend",
-        39
+        45
       ]
     ],
     "count": 27
@@ -146,11 +146,11 @@
     "panels": [
       [
         "welcome-aboard",
-        39
+        41
       ],
       [
         "airport-introduction",
-        40
+        42
       ],
       [
         "present-simple",
@@ -158,29 +158,29 @@
       ],
       [
         "on-the-plane",
-        40
+        30
       ],
       [
         "daily-routine",
-        43
+        46
       ],
       [
         "family-and-plans",
-        43
+        45
       ],
       [
         "final-speaking",
-        39
+        41
       ]
     ],
     "controls": [
       [
         "vnm-welcome-note",
-        39
+        45
       ],
       [
         "vnm-intro",
-        40
+        45
       ],
       [
         "vnm-g1-0",
@@ -276,47 +276,47 @@
       ],
       [
         "vnm-listen-0",
-        40
+        30
       ],
       [
         "vnm-listen-1",
-        40
+        30
       ],
       [
         "vnm-listen-2",
-        40
+        30
       ],
       [
         "vnm-listen-3",
-        40
+        30
       ],
       [
         "vnm-listen-4",
-        40
+        30
       ],
       [
         "vnm-listen-5",
-        40
+        30
       ],
       [
         "vnm-listen-6",
-        40
+        30
       ],
       [
         "vnm-routine",
-        43
+        46
       ],
       [
         "vnm-family-note",
-        43
+        45
       ],
       [
         "vnm-final-note",
-        39
+        45
       ],
       [
         "vnm-reflection",
-        39
+        45
       ],
       [
         "vnm-extra-0",
@@ -365,7 +365,7 @@
     "panels": [
       [
         "fs3-recap",
-        43
+        45
       ],
       [
         "fs3-brief",
@@ -377,29 +377,29 @@
       ],
       [
         "fs3-language",
-        26
+        27
       ],
       [
         "fs3-numbers",
-        38
-      ],
-      [
-        "fs3-objections",
         40
       ],
       [
+        "fs3-objections",
+        42
+      ],
+      [
         "fs3-followup",
-        44
+        46
       ],
       [
         "fs3-exit",
-        43
+        45
       ]
     ],
     "controls": [
       [
         "fs3-recap-note",
-        43
+        45
       ],
       [
         "fs3-read-1",
@@ -419,7 +419,7 @@
       ],
       [
         "fs3-read-evidence",
-        43
+        45
       ],
       [
         "fs3-match-1",
@@ -467,39 +467,39 @@
       ],
       [
         "fs3-rewrite",
-        26
+        27
       ],
       [
         "fs3-calc-1",
-        38
-      ],
-      [
-        "fs3-calc-2",
-        38
-      ],
-      [
-        "fs3-calc-3",
-        38
-      ],
-      [
-        "fs3-pilot",
-        43
-      ],
-      [
-        "fs3-objection-1",
         40
       ],
       [
+        "fs3-calc-2",
+        40
+      ],
+      [
+        "fs3-calc-3",
+        40
+      ],
+      [
+        "fs3-pilot",
+        45
+      ],
+      [
+        "fs3-objection-1",
+        42
+      ],
+      [
         "fs3-objection-own",
-        43
+        45
       ],
       [
         "fs3-email",
-        44
+        46
       ],
       [
         "fs3-exit-note",
-        43
+        45
       ]
     ],
     "count": 26

@@ -145,7 +145,8 @@
           ? '<p class="lead reviewed-exercise-instruction">'+escape(instruction)+'</p>'
           : '<h2 class="reviewed-exercise-title">'+escape(title)+'</h2>';
         return '<section id="page-'+page+'" class="page"><div class="panel" data-fluenvia-exercise-presentation="reviewed-02"'+
-          (authored ? ' data-reviewed-mechanism="'+step.reviewed02.mechanism+'" data-reviewed-authored' : '')+'>'+
+          (authored ? ' data-reviewed-mechanism="'+step.reviewed02.mechanism+'" data-reviewed-authored'+
+            (step.reviewed02.variant ? ' data-reviewed-variant="'+escape(step.reviewed02.variant)+'"' : '') : '')+'>'+
           '<div class="activity-head"><div class="reviewed-exercise-head"><span class="reviewed-exercise-number">'+number+'</span>'+head+'</div></div>'+
           (instruction && title && title!==instruction ? '<h2 class="reviewed-exercise-title">'+escape(title)+'</h2>' : '')+
           content+'</div></section>';

@@ -49,11 +49,11 @@ async function saveCloud(){
 let reviewedPanelNumber=0;
 function panel(title,body,subtitle='',mechanism=1){
  const number=++reviewedPanelNumber;
- return '<section class="page panel" data-fluenvia-exercise-presentation="reviewed-02" data-reviewed-authored data-reviewed-mechanism="'+mechanism+'">'+
+ return '<section class="page panel" data-fluenvia-exercise-presentation="reviewed-02" data-reviewed-authored data-reviewed-mechanism="'+esc(mechanism)+'">'+
   '<div class="reviewed-exercise-head"><span class="reviewed-exercise-number">'+number+'</span><p class="reviewed-exercise-instruction">'+esc(subtitle)+'</p></div>'+
   '<h2 class="reviewed-exercise-title">'+esc(title)+'</h2>'+body+'</section>';
 }
-const ieltsCoreMechanism=Object.freeze({features:8,claims:7,completion:10});
+const ieltsCoreMechanism=Object.freeze({features:'ielts-matching-information',claims:7,completion:10});
 const ieltsExtraMechanism=Object.freeze({headings:8,facts:7,completion:10});
 function questionsOf(type){
  return payload.questions.filter(q=>q[1]===type).map(([id,,question])=>{
@@ -132,9 +132,9 @@ function makePages(){
  reviewedPanelNumber=0;
  const p=payload;
  return [
- panel('Investigate','<p>'+esc(p.mission)+'</p><div class="gostudy-ielts-evidence"><span>🚶 Pedestrians: safety</span><span>🕊️ Birds: migration</span><span>🏙️ Council: cost</span></div><label for="reading-hypothesis">What evidence would you need before making a decision?</label><textarea id="reading-hypothesis" rows="4" placeholder="I would compare... because..."></textarea>','Make a prediction before you read.',43),
+ panel('Investigate','<p>'+esc(p.mission)+'</p><div class="gostudy-ielts-evidence"><span>🚶 Pedestrians: safety</span><span>🕊️ Birds: migration</span><span>🏙️ Council: cost</span></div><label for="reading-hypothesis">What evidence would you need before making a decision?</label><textarea id="reading-hypothesis" rows="4" placeholder="I would compare... because..."></textarea>','Make a prediction before you read.',45),
  panel('Academic text','<div class="gostudy-ielts-passage" lang="en">'+p.reading+'</div>','When the Night Became a Public Resource · Read for the main argument and supporting evidence.'),
- panel('Matching information','<p>Which paragraph A–F contains each piece of information? A letter may be used more than once.</p>'+questionsOf('features'),'Questions 1–4 · Use evidence from the text, not just matching keywords.',8),
+ panel('Matching information','<p>Which paragraph A–F contains each piece of information? A letter may be used more than once.</p>'+questionsOf('features'),'Questions 1–4 · Use evidence from the text, not just matching keywords.','ielts-matching-information'),
  panel('Yes / No / Not Given','<p><b>YES</b>: agrees with the writer. <b>NO</b>: contradicts the writer. <b>NOT GIVEN</b>: not stated.</p>'+questionsOf('claims'),'Questions 5–8 · Is the claim supported, contradicted, or absent?',7),
  panel('Summary completion','<p>Complete with <b>NO MORE THAN TWO WORDS</b> from the reading passage.</p><div class="tip">'+esc(p.summary)+'</div>'+questionsOf('completion'),'Questions 9–12 · Use words from the passage.',10),
  panel('Review & reflection','<p>Locate the exact evidence before checking. Incorrect answers show the relevant paragraph.</p><div class="gostudy-ielts-actions"><button id="reading-check" class="primary" type="button">Проверить ответы</button><button id="reading-clear" type="button">Очистить ответы</button></div><p id="reading-score" role="status" aria-live="polite"></p><details id="reading-keys"><summary>Ответы и объяснения</summary><div id="reading-key-list"></div></details><label for="reading-reflection">Why is a change in bird counts not proof that lighting caused it?</label><textarea id="reading-reflection" rows="4" placeholder="The difference is..."></textarea>','Make your evidence explicit.',47),

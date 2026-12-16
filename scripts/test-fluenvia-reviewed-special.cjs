@@ -9,7 +9,8 @@ vm.runInNewContext(setup+
   'globalThis.extra=makeExtraPages({title:"Text",paragraphs:Array(6).fill("Passage"),headings:[["i","Heading"]],'+
   'sets:[["headings",6],["facts",4],["completion",3]].map(([key,n])=>({key,label:key,instruction:"Read.",questions:Array.from({length:n},(_,i)=>[i+1,"Synthetic question"])}))});',
   mock);
-[8,7,10].forEach((id,i)=>assert.equal([...mock.core[i].matchAll(new RegExp('data-reviewed-row="'+id+'"','g'))].length,4));
+assert.equal([...mock.core[0].matchAll(/data-reviewed-row="ielts-matching-information"/g)].length,4);
+[7,10].forEach((id,i)=>assert.equal([...mock.core[i+1].matchAll(new RegExp('data-reviewed-row="'+id+'"','g'))].length,4));
 [6,4,3].forEach((n,i)=>assert.equal([...mock.extra[i+1].matchAll(/data-extra-question="/g)].length,n));
 assert.match(ielts,/function makePages\(\)\{\s+reviewedPanelNumber=0;/);
 const finance = read('business-ai-finance-b2-02.html');
@@ -23,8 +24,8 @@ assert.match(financeAlias,/GoStudyHomework\.renderLesson\(window\.GoStudyLesson\
 assert.match(financeJS,/if\(config\.key!=='gostudy-business-ai-finance-b2-02-v1'\)return;/);
 assert.deepEqual([f.warmupQuestions.length,f.vocab.length,f.reading.length,f.gaps.length],[4,8,4,6]);
 const placement = read('assets/gostudy-placement.js');
-assert.match(placement,/tools\.dataset\.reviewedMechanism = '41';/);
-assert.match(placement,/button\.dataset\.reviewedMechanism = '45';/);
+assert.match(placement,/tools\.dataset\.reviewedMechanism = '43';/);
+assert.match(placement,/button\.dataset\.reviewedMechanism = '47';/);
 assert.match(placement, /if \(step\.speaking && !teacher\) addRecorder/);
 assert.match(placement, /if \(step\.id === 'marking'\)/);
 assert.match(read('assets/gostudy-v1-exercises.js'),/class="lead reviewed-exercise-instruction"/);

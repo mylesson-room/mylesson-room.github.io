@@ -54,7 +54,7 @@ async function saveAssignment(room,record){
 /* Explicit adapter for canonical Finance 02 and the Light shell that loads it. */
 function reviewFinance02(config, defs){
  if(config.key!=='gostudy-business-ai-finance-b2-02-v1')return;
- const mechanisms=[39,14,6,23,38,40,39];
+ const mechanisms=[41,14,6,23,40,42,41];
  for(let i=0;i<mechanisms.length;i++){
   const panel=document.querySelector('#page-'+i+' .panel');
   const title=panel?.querySelector('.activity-titles h2'), lead=panel?.querySelector('.lead');
@@ -75,7 +75,7 @@ function reviewFinance02(config, defs){
  for(const exercise of defs){
   if(exercise.page>=mechanisms.length||!exercise.element)continue; // writing is the homework menu, not a lesson exercise
   exercise.element.dataset.reviewedMechanism=String(
-    exercise.id===config.exerciseIds.decisionNotes || exercise.id===config.exerciseIds.finalOpinion ? 43 : mechanisms[exercise.page]);
+    exercise.id===config.exerciseIds.decisionNotes || exercise.id===config.exerciseIds.finalOpinion ? 45 : mechanisms[exercise.page]);
   const row=exercise.element.closest('.term,.question-item,.gap-item,.field-label')||exercise.element;
   row.dataset.reviewedRow=exercise.element.dataset.reviewedMechanism;
  }
