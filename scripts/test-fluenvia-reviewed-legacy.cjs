@@ -9,7 +9,7 @@ for (const [path,spec] of Object.entries(expected)) {
   const actual=window.FluenviaReviewedPrivate.resolve(path.replace('.html',''),d);
   assert.equal(actual.length,spec.panels.length,path);
   assert.deepEqual(d.steps.map((s,i)=>[s.id,actual[i].mechanism]),spec.panels,path);
-  const controls=actual.flatMap(s=>Object.entries(s.custom));
+  const controls=Array.from(actual).flatMap(s=>Object.entries(s.custom));
   assert.deepEqual(controls,spec.controls,path);
   assert.equal(new Set(controls.map(([id])=>id)).size,spec.count,path);
   const drift=structuredClone(d);drift.steps[0].id+='-changed';
