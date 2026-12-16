@@ -33,9 +33,6 @@
   const divider = $('#lessonDivider');
   divider.setAttribute('data-fluenvia-docked', '');
   divider.setAttribute('aria-label', 'Ширина видео и заданий');
-  divider.setAttribute('aria-valuemin', '30');
-  divider.setAttribute('aria-valuemax', '50');
-  divider.setAttribute('aria-valuetext', '33 % ширины рабочей области');
 
   const workspace = sidebar.querySelector('.video-workspace');
   const actions = workspace.querySelector('.jaas-control-bar');

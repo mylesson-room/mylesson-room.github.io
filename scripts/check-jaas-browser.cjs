@@ -405,6 +405,12 @@ async function exercise(browser, origin, opts) {
         assert.ok(newFrame.width > oldFrame.width + 80 && newFrame.height > oldFrame.height,'Resizing the separator also expands the live video');
         const task = await page.locator('.lesson').boundingBox();
         assert.ok(newFrame.x + newFrame.width <= task.x,'Resized video must not cover the exercise');
+        await grip.press('Home');
+        const compactDesktop=await page.locator('.jaas-frame').boundingBox();
+        assert.equal(Math.round(compactDesktop.width),220,'Home reaches the compact desktop minimum');
+        assert.equal(await grip.getAttribute('aria-valuenow'),await grip.getAttribute('aria-valuemin'));
+        inside(compactDesktop,await page.locator('.fluenvia-call-dock').boundingBox(),'Call controls remain inside the compact desktop video');
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'No horizontal page overflow at the compact desktop width');
       }
       assert.equal(await page.evaluate(() => window.__savedJitsiIframe === document.querySelector('.jaas-frame iframe')),true,'Resizing or participant switching must not replace the live video iframe');
       assert.equal(await page.evaluate(() => window.__jitsiStarts),before,'Resizing or participant switching must not reconnect');
