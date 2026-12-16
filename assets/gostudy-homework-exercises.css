@@ -1,0 +1,81 @@
+/* Variant 03: homework exercise controls only; injected solely into homework documents. */
+#lessonPages .page .unified-question,
+#content .question:has(> .options input[type="radio"]) {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin: 0 0 10px;
+  padding: 6px 0 13px;
+  border: 0;
+  border-bottom: 1px solid var(--hw-line, var(--stroke, #e5e4ea));
+}
+
+:is(#lessonPages .page .unified-question > legend, #content .question > p:first-child) {
+  max-inline-size: 100%;
+  padding-inline: 0;
+  font-size: clamp(16px, 1.3vw, 18px);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+:is(#lessonPages .page .unified-question, #content .question) .options:has(> label > input[type="radio"]),
+#lessonPages .page .question-item:not(.unified-question):has(> label > input[type="radio"]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 7px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+#lessonPages .page .question-item:not(.unified-question):has(> label > input[type="radio"]) > :is(strong, .result, .feedback) {
+  flex: 1 1 100%;
+  min-inline-size: 0;
+}
+
+:is(#lessonPages .page .unified-question .options, #lessonPages .page .question-item, #content .question .options) > label:has(> input[type="radio"]) {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: 44px;
+  margin: 0 !important;
+  padding: 7px 12px !important;
+  border-radius: 10px;
+  font-size: clamp(16px, 1.3vw, 18px);
+  line-height: 1.38;
+  overflow-wrap: anywhere;
+}
+:is(#lessonPages .page .unified-question .options, #lessonPages .page .question-item, #content .question .options) > label:has(> input[type="radio"]) > input {
+  margin: 0;
+  flex: 0 0 auto;
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+:is(#lessonPages .page, #content, .homework-task) :is(
+  .definition-picker > summary, .field-label > textarea,
+  .gostudy-ielts-question > :is(input, select), .fs3-question > select,
+  input[data-answer]:not([type="radio"], [type="checkbox"], [type="hidden"]),
+  select[data-answer], textarea[data-answer]
+),
+.homework-task :is(input:not([type="radio"], [type="checkbox"], [type="hidden"]), select, textarea) {
+  box-sizing: border-box;
+  min-block-size: 44px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  border-radius: 10px;
+  font-size: 16px;
+  line-height: 1.44;
+  overflow-wrap: anywhere;
+}
+:is(#lessonPages .page .unified-question .options, #lessonPages .page .question-item, #content .question .options) > label:has(> input[type="radio"]:focus-visible) {
+  outline: 2px solid var(--hw-accent, var(--primary, #2548bd));
+  outline-offset: 2px;
+}
+#lessonPages .page .unified-order li {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
