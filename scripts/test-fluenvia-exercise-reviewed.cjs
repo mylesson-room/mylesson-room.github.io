@@ -24,7 +24,7 @@ const steps = [
 ];
 const {html,result} = render(steps);
 assert.equal((html.match(/data-fluenvia-exercise-presentation="reviewed-02"/g)||[]).length,4);
-assert.match(html,/<span class="reviewed-exercise-number">1<\/span><p[^>]*>Read the text, then answer the questions\.<\/p>/);
+assert.match(html,/<span class="reviewed-exercise-number" aria-hidden="true">1<\/span><p[^>]*>Read the text, then answer the questions\.<\/p>/);
 assert.match(html,/<div class="activity-head"><div class="reviewed-exercise-head">/,
   'Preserve the append target for the workbook reset button');
 assert.match(html,/<h2 class="reviewed-exercise-title">A Rainy Saturday<\/h2>/);

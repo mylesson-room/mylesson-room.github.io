@@ -46,3 +46,27 @@ for(const [slug,rows] of Object.entries(fixture)){
 }
 assert.deepEqual([totalPanels,totalStandard,totalCustom],[58,146,24]);
 console.log('8 production-shape fixtures: 58 panels, 146 standard answer controls, 24 exact authored logical IDs; private source unchanged.');
+
+const translateSlug='regina-travel-b1-02';
+const translationLesson={steps:fixture[translateSlug].map(([id,,type,n,mode])=>({id,type,
+  title:'Fixture',instruction:'Fixture text',html:'<p>Первый текст.</p><p>Второй текст.</p>',
+  sharedExerciseAfterHtml:mode==='append',...(type?{items:Array.from({length:n},()=>['Mock',['A','B'],0])}:{})}))};
+translationLesson.steps[0].reviewed02TextTranslations=[
+ {source:'Первый текст.',english:'First text.'},{source:'Второй текст.',english:'Second text.'}
+];
+function fakeTreeTest(second) {
+  const nodes=[{nodeValue:'Первый текст.'},{nodeValue:second}];
+  const safe={closest:s=>s.startsWith('p,li')?true:null};
+  nodes.forEach(n=>n.parentElement=safe);
+  const children=translationLesson.steps.map((_,i)=>({nodes:i?[]:nodes}));
+  const pages={children,innerHTML:'',querySelectorAll:()=>[]};
+  const document={body:{hasAttribute:()=>false,getAttribute:k=>k==='data-lesson-slug'?translateSlug:null},
+    getElementById:()=>pages,addEventListener(){},createTreeWalker(panel){let index=0;return{nextNode:()=>panel.nodes[index++]}}};
+  const window={GoStudyOptionPicker:{markup:()=>'<details></details>'}},env={document,window};
+  vm.runInNewContext(manifest,env);vm.runInNewContext(renderer,env);
+  window.GoStudyExercises.render(translationLesson,String);
+  return nodes.map(n=>n.nodeValue);
+}
+assert.deepEqual(fakeTreeTest('Второй текст.'),['First text.','Second text.']);
+assert.deepEqual(fakeTreeTest('Changed text.'),['Первый текст.','Changed text.']);
+console.log('Authored HTML text overlay changes only exact learner text nodes, atomically; drift leaves originals unchanged.');

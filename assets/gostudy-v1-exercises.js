@@ -180,6 +180,29 @@
     // The manifest identifies the exact existing authored nodes; no structural rewrite.
     if (reviewedPrivate) reviewedPrivate.forEach((spec,page)=>{
       const panel=pages.children?.[page];
+      const translations = lesson.steps[page].reviewed02TextTranslations;
+      if (panel && !spec.locale && spec.html && Array.isArray(translations) &&
+          translations.length > 0 && translations.length <= 16 && document.createTreeWalker) {
+        const walker = document.createTreeWalker(panel, 4); // SHOW_TEXT, preserving authored markup and controls.
+        const nodes = [];
+        for(let node=walker.nextNode();node;node=walker.nextNode()) {
+          if (node.parentElement?.closest('p,li,strong,summary,h3,h4') &&
+              !node.parentElement.closest('[data-teacher-only],button,label,select,textarea,iframe,script,style,[contenteditable],.reviewed-exercise-head')) {
+            nodes.push(node);
+          }
+        }
+        const pending = translations.map(entry=>{
+          if (typeof entry?.source !== 'string' || typeof entry.english !== 'string' ||
+              !entry.source.trim() || !entry.english.trim() || entry.english.length > 500 ||
+              /[А-Яа-яЁё]/.test(entry.english)) return null;
+          const matches = nodes.filter(node=>node.nodeValue===entry.source);
+          return matches.length===1 ? [matches[0],entry.english] : null;
+        });
+        // All exact guards must pass together; do not partly translate a changed exercise.
+        if(pending.every(Boolean) && new Set(pending.map(([node])=>node)).size===pending.length){
+          pending.forEach(([node,english])=>{node.nodeValue=english;});
+        }
+      }
       for(const [id,mechanism] of Object.entries(spec.custom)){
         for(const field of panel?.querySelectorAll('[data-exercise-field="'+id+'"],[data-answer="'+id+'"],[id="'+id+'"],[name="'+id+'"]') || []){
           const row=field.closest('.question-item,.gap-item,.field-label,[data-answer-row]')||field;
