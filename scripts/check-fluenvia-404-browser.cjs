@@ -44,7 +44,7 @@ const server=http.createServer((req,res)=>{
         await page.waitForURL(origin+'/login.html');
         await page.goBack({waitUntil:'domcontentloaded'});
         if(mobile)await home.tap();else await home.click();
-        await page.waitForURL(origin+'/gostudy.html');
+        await page.waitForURL(origin+'/');
         console.log('404 deep route: branded, no redirect, accessible recovery links '+width+'px');
         if(width===1366)for(const name of routes){
           const r=await page.request.get(origin+'/'+name);
@@ -58,3 +58,4 @@ const server=http.createServer((req,res)=>{
     }
   }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1}).finally(()=>server.close());
+

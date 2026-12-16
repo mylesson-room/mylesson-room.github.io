@@ -52,6 +52,9 @@ const server = createServer(async (req, res) => {
       });
 
       await page.goto(origin + '/');
+      await page.getByRole('heading',{name:'Твой английский. Твой онлайн-класс.'}).waitFor();
+      assert.equal(new URL(page.url()).pathname,'/');
+      await page.getByRole('link',{name:'Войти',exact:true}).click();
       await page.waitForURL('**/login/');
       await page.locator('#unified-login').waitFor();
       assert.equal(await page.title(), 'Вход · Fluenvia');
@@ -80,7 +83,7 @@ const server = createServer(async (req, res) => {
       assert.deepEqual(auth, [{email:'student@example.test',password:'synthetic-pass'}]);
 
       await page.locator('a.login-back').click();
-      await page.waitForURL('**/gostudy.html');
+      await page.waitForURL(origin+'/');
       assert.match(await page.title(), /^Fluenvia/);
       assert.match(await page.locator('h1').getAttribute('aria-label'), /Твой английский/);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
@@ -113,26 +116,22 @@ const server = createServer(async (req, res) => {
       assert.equal(await page.locator('#exercises :is(.tile-video,.tile-audio)').count(),2);
       assert.equal(await page.locator('#assistant :is(.ai-written,.ai-topic,.ai-voice)').count(),3);
       await page.getByRole('link',{name:'Посмотреть класс',exact:true}).click();
-      await page.waitForURL('**/gostudy.html#demo');
-      if (process.env.FLUENVIA_LANDING_SCREENSHOTS) {
-        await page.goto(origin + '/gostudy.html#words');
-        await page.screenshot({path:'/tmp/fluenvia-landing-' + viewport.width + '.png'});
-      }
-      await page.getByRole('link',{name:'Попробовать задание',exact:true}).click();
-      await page.waitForURL('**/gostudy-practice.html#demo');
-      await page.locator('[data-demo="practice"]').click();
-      await page.locator('#practice [data-answer="true"]').click();
-      assert.equal(await page.locator('#practice .feedback').getAttribute('data-correct'), 'true');
-      await page.locator('#start').click();
-      assert.match(await page.locator('#position').textContent(), /1\s*\/\s*15|1.*15/);
-      await page.locator('#choices input').first().check();
-      await page.locator('#forward').click();
-      assert.match(await page.locator('#position').textContent(), /2\s*\/\s*15|2.*15/);
-      await page.locator('.top-login').click();
+      await page.waitForURL(origin+'/#demo');
+      await page.getByRole('button',{name:'Проверить свой уровень'}).click();
+      await page.getByRole('button',{name:'Начать тест'}).click();
+      await page.getByText('Задание 1 из 15',{exact:true}).waitFor();
+      await page.locator('.placement-options input').first().check();
+      await page.getByRole('button',{name:'Дальше',exact:true}).click();
+      await page.getByText('Задание 2 из 15',{exact:true}).waitFor();
+      await page.getByRole('button',{name:'Закрыть тест'}).click();
+      assert.equal(await page.locator('#placement-dialog').isVisible(),false);
+      await page.goto(origin+'/gostudy.html#test');
+      await page.waitForURL(origin+'/#level');
+      await page.getByRole('link',{name:'Войти',exact:true}).click();
       await page.waitForURL('**/login/');
       await page.locator('#unified-login').waitFor();
       assert.deepEqual(errors, []);
-      console.log('PASS public entry ' + viewport.width + 'px: root redirect, brand/palette, login/rejection, demo, quiz, landing links');
+      console.log('PASS public entry ' + viewport.width + 'px: public root, login, three cards, level modal and legacy redirects');
       await page.close();
     }
   } finally {

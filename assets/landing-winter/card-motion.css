@@ -1,0 +1,5 @@
+@media(max-width:720px) and (prefers-reduced-motion:no-preference){
+ #words .word-panel.word-arrival{animation:word-card-arrival .48s cubic-bezier(.23,.64,.45,1) both;z-index:4;transform-origin:50% 53%}
+ #words .word-panel.word-arrival:focus-within{animation:none}
+ @keyframes word-card-arrival{0%,100%{scale:1;translate:0 0}38%{scale:1.022;translate:0 -4px}69%{scale:.998;translate:0 1px}84%{scale:1.006;translate:0 -1px}}
+}

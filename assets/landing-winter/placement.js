@@ -1,0 +1,51 @@
+'use strict';
+{
+const dialog=document.getElementById('placement-dialog'),open=document.getElementById('open-placement'),close=document.getElementById('placement-close'),body=document.getElementById('placement-content');
+const bankUrl='/assets/landing-winter/placement-bank.json';
+let bank=null,index=0,answers=[],phase='intro',loadPending=false;
+const el=(tag,text,attrs={})=>{const node=document.createElement(tag);if(text!=null)node.textContent=text;for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);return node};
+function btn(text,cb,light=false){const b=el('button',text,{type:'button',class:light?'btn light':'btn'});b.addEventListener('click',cb);return b;}
+function clear(){body.replaceChildren();}
+function focusTitle(n){n.setAttribute('tabindex','-1');n.focus({preventScroll:true});body.scrollIntoView({block:'nearest'});}
+function intro(){phase='intro';clear();body.append(el('p','15 заданий, из них 3 коротких аудио. Проходи в своём темпе: ответы можно менять до завершения теста.'),btn('Начать тест',begin));}
+async function begin(){
+ if(loadPending)return;loadPending=true;clear();body.append(el('p','Загружаем задания…'));
+ try{
+  if(!bank){const r=await fetch(bankUrl,{cache:'no-cache'});if(!r.ok)throw Error();const b=await r.json();
+   if(!Array.isArray(b)||b.length!==15||b.filter(x=>x.type==='listening').length!==3||b.some(x=>!Array.isArray(x.options)||x.options.length!==4||!Number.isInteger(x.answer)||x.answer<0||x.answer>3))throw Error();bank=b;}
+  if(!dialog.open){intro();return;}index=0;answers=Array(bank.length).fill(-1);show();
+ }catch{clear();body.append(el('p','Не удалось загрузить тест. Проверь интернет и попробуй ещё раз.'),btn('Попробовать ещё раз',begin));}
+ finally{loadPending=false;}
+}
+function show(){
+ phase='quiz';clear();const q=bank[index];
+ const bar=el('div',null,{class:'placement-progress'});bar.append(el('span',`Задание ${index+1} из ${bank.length}`),el('progress',null,{value:index+1,max:bank.length,'aria-label':'Прогресс теста'}));
+ const h=el('h3',q.prompt,{lang:'en'});body.append(bar,h);
+ if(q.passage)body.append(el('blockquote',q.passage,{lang:'en',class:'placement-passage'}));
+ if(q.type==='listening'){const audio=el('audio',null,{controls:'',preload:'none',src:'/assets/landing-winter/'+q.audio,'aria-label':'Аудио к заданию'});const error=el('p',null,{role:'status'});audio.addEventListener('error',()=>{error.textContent='Аудио не загрузилось. Проверь интернет и нажми «Послушать» ещё раз.'});body.append(el('p','Послушай запись и выбери ответ. Можно прослушать ещё раз.'),audio,error);}
+ const choices=el('fieldset',null,{class:'placement-options','aria-label':'Варианты ответа'});
+ const actions=el('div',null,{class:'placement-nav'});const back=btn('Назад',()=>{if(index>0){index--;show()}},true);
+ const next=btn(index===bank.length-1?'Узнать уровень':'Дальше',()=>{if(answers[index]<0)return;if(index+1<bank.length){index++;show()}else result();});
+ next.disabled=answers[index]<0;back.disabled=index===0;
+ q.options.forEach((answer,j)=>{const label=el('label',null,{lang:'en'});const input=el('input',null,{type:'radio',name:'placement-answer',value:j});input.checked=answers[index]===j;input.addEventListener('change',()=>{answers[index]=j;next.disabled=false;});label.append(input,el('span',answer));choices.append(label)});
+ actions.append(back,next);body.append(choices,actions);focusTitle(h);
+}
+function result(){
+ phase='result';clear();
+ const correct=bank.map((q,i)=>answers[i]===q.answer),total=correct.filter(Boolean).length;
+ const bands=['A1','A2','B1','B2','C1'];
+ const levels=Object.fromEntries(bands.map(b=>[b,bank.map((q,i)=>q.level===b?correct[i]:null).filter(v=>v!==null)]));
+ let best='Начальный ориентир: A1';
+ for(let i=0;i<bands.length;i++){
+  const b=bands[i],vals=levels[b];if(vals.length<2)break;
+  const lower=bands.slice(0,i).flatMap(k=>levels[k]);const enough=lower.length===0||lower.filter(Boolean).length>=Math.ceil(lower.length*.67);
+  if(enough&&vals.filter(Boolean).length>=Math.ceil(vals.length*.66))best=b;
+ }
+ const h=el('h3','Твой примерный уровень');body.append(h,el('div',best,{class:'placement-result-level'}),el('p',`Правильных ответов: ${total} из ${bank.length}.`),el('p','Это ориентир по короткому тесту: он не проверяет разговорную речь. На пробном уроке уточним уровень и разберём, что стоит подтянуть.'));
+ const wrap=el('div',null,{class:'placement-result-actions'});
+ const trial=el('a','Записаться на пробный урок',{class:'btn',href:'#book'});trial.addEventListener('click',()=>{dialog.close();requestAnimationFrame(()=>document.querySelector('#trial-booking-form input')?.focus({preventScroll:true}));});
+ wrap.append(trial,btn('Пройти заново',intro,true));body.append(wrap);focusTitle(h);
+}
+open?.addEventListener('click',()=>{if(!dialog.open){dialog.showModal();if(phase==='intro')intro();close.focus();}});
+close?.addEventListener('click',()=>dialog.close());document.getElementById('placement-start')?.addEventListener('click',begin);
+}
