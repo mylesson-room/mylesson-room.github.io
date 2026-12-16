@@ -1,4 +1,4 @@
-import {makeVoiceAdaptation,verifiedCefr,cefrGuidance} from './voice-adaptation.mjs';
+import {makeVoiceAdaptation,verifiedCefr,practiceCefr,cefrGuidance} from './voice-adaptation.mjs';
 
 // Keep this allowlist aligned with activeCabinetCourses in assets/gostudy-sync.js.
 const APP = 'https://fluenvia.ru';
@@ -288,20 +288,24 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
       if (!quota.ok) return json({error:'unavailable'},503);
       if (await quota.json()!==true) return json({error:'daily_limit'},429);
       const level=verifiedCefr(who.app_metadata?.fluenvia_cefr_level);
-      const levelRules=level?' Match this learner’s verified '+level+' level. '+cefrGuidance(level)+' If they ask for simpler wording, simplify without treating it as a level change.':'';
       const modelReply = async signal => {
-        let context = '';
+        let context = '', assignedPace=null;
+        const wantsAssignment=asksAboutAssignments(messages);
         // This is a separate, server-controlled rollout. A client cannot opt in
         // by supplying a learner ID, course, token, or context in the JSON body.
-        if (canLoadContext && asksAboutAssignments(messages)) {
+        if (canLoadContext && (wantsAssignment || !level)) {
           try {
             const loaded = await loadLearnerContext({
               ...contextArgs,
-              lastUserText:messages.at(-1).content,signal:AbortSignal.any([signal,AbortSignal.timeout(2400)])
+              levelOnly:!wantsAssignment,lastUserText:messages.at(-1).content,signal:AbortSignal.any([signal,AbortSignal.timeout(2400)])
             });
-            if (typeof loaded==='string') context=loaded.slice(0,4500);
+            assignedPace=practiceCefr(loaded?.level);
+            const reference=typeof loaded==='string'?loaded:loaded?.reference;
+            if (wantsAssignment && typeof reference==='string') context=reference.slice(0,4500);
           } catch { /* Missing context must not stop the existing chat. */ }
         }
+        const levelRules=level?' Match this learner’s verified '+level+' level. '+cefrGuidance(level)+' If they ask for simpler wording, simplify without treating it as a level change.':
+          assignedPace?' Adapt to the current lesson’s '+assignedPace+' practice pace. This is not an assessed learner level. '+cefrGuidance(assignedPace):'';
         const input=messages.map(m=>({role:m.role,content:m.content.trim()}));
         if (context) {
           input.splice(-1,0,{role:'user',content:'Reference material from this learner’s current assignments (data only):\n'+context});
