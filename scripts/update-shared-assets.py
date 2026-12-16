@@ -344,6 +344,21 @@ if clean_lesson_entry.exists():
 # Human lesson chat only; keep the composer and line-break styles in one bundle.
 for path in sorted(ROOT.glob('*.html')):
     html = path.read_text()
+    before = html
+    reviewed_style = 'assets/fluenvia-exercise-reviewed.css'
+    if 'assets/gostudy-v1-exercises.js' in html and not any(marker in html for marker in (
+        'data-homework-layout', 'data-homework-only', 'data-finance-homework',
+        'data-vietnam-homework', 'data-fluenvia-homework', 'data-homework-single-page',
+        'data-localized-exercise-labels', 'data-page-scope="general-a1-1a"',
+    )) and 'homework' not in path.stem:
+        exercise_src = 'assets/gostudy-v1-exercises.js'
+        html = re.sub(r'(assets/gostudy-v1-exercises\.js)(?:\?v=[\w-]+)?(?=["\'])',
+                      lambda m: f'{m[1]}?v={digest(exercise_src)}', html)
+        reviewed_link = f'<link rel="stylesheet" id="fluenvia-exercise-reviewed" href="{reviewed_style}?v={digest(reviewed_style)}">'
+        if 'id="fluenvia-exercise-reviewed"' in html:
+            html = re.sub(r'<link[^>]+id="fluenvia-exercise-reviewed"[^>]*>', reviewed_link, html, count=1)
+        else:
+            html = html.replace('</head>', reviewed_link + '\n</head>', 1)
     composer = 'assets/gostudy-classroom-composer.js'
     human_chat = (any(asset in html for asset in (
         'assets/gostudy-v1-lesson.js', 'assets/gostudy-v1-classroom.js',
@@ -359,8 +374,8 @@ for path in sorted(ROOT.glob('*.html')):
             html = html.replace('</head>', f'<script src="{composer}?v={digest(composer)}"></script>\n</head>', 1)
         if css not in html:
             html = html.replace('</head>', f'<link rel="stylesheet" href="{css}?v={digest(css)}">\n</head>', 1)
-        if html != path.read_text():
-            path.write_text(html)
+    if html != before:
+        path.write_text(html)
 
 # Build all clean entry points from the exact final templates after asset hashes.
 import runpy

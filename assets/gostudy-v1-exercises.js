@@ -1,6 +1,16 @@
 (() => {
   function render(lesson, escape) {
     const singlePageHomework = document.body.hasAttribute("data-homework-single-page");
+    const reviewedLesson = ![
+      'data-homework-single-page','data-homework-only','data-homework-layout',
+      'data-fluenvia-homework','data-finance-homework','data-vietnam-homework',
+      'data-localized-exercise-labels',
+    ].some(name=>document.body.hasAttribute(name)) &&
+      document.body.getAttribute('data-page-scope') !== 'general-a1-1a';
+    // Only typed renderer steps have a known media/instruction contract. Hand-authored
+    // HTML is deliberately left to its own template migration, rather than guessed at.
+    const reviewedTypes = new Set(['choice','match','gap','order','write']);
+    let reviewedNumber = 0;
     const fields = new Map();
     const groups = [];
     const sections = [];
@@ -122,6 +132,20 @@
           content += '<details data-teacher-only hidden><summary>Карточка преподавателя</summary><p>'+escape(step.teacherNotes)+'</p></details>';
         }
         content += exercise(step,page);
+      }
+      if (reviewedLesson && !step.html && (reviewedTypes.has(step.type) ||
+          step.source?.length || step.photo?.src || step.photos?.length)) {
+        const title = String(step.title || '').replace(/^\d+\s*[.·:]\s*/, '');
+        const instruction = String(step.instruction || '').trim();
+        const number = ++reviewedNumber;
+        // For reading/media the title belongs with the material; the instruction comes first.
+        const head = instruction
+          ? '<p class="reviewed-exercise-instruction">'+escape(instruction)+'</p>'
+          : '<h2 class="reviewed-exercise-title">'+escape(title)+'</h2>';
+        return '<section id="page-'+page+'" class="page"><div class="panel" data-fluenvia-exercise-presentation="reviewed-02">'+
+          '<div class="activity-head"><div class="reviewed-exercise-head"><span class="reviewed-exercise-number">'+number+'</span>'+head+'</div></div>'+
+          (instruction && title && title!==instruction ? '<h2 class="reviewed-exercise-title">'+escape(title)+'</h2>' : '')+
+          content+'</div></section>';
       }
       const title = singlePageHomework ? 'Задание '+(page+1)+'. '+step.title.replace(/^\d+\s*·\s*/, '') : step.title;
       return '<section id="page-'+page+'" class="page"'+(singlePageHomework ? ' aria-labelledby="homework-task-'+page+'"' : '')+'><div class="panel">'+
