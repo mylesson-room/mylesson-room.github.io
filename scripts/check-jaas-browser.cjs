@@ -267,7 +267,8 @@ async function exercise(browser, origin, opts) {
     assert.equal(await page.locator('#lessonVideo .jaas-camera').isVisible(),false);
     assert.equal(await page.locator('#lessonVideo .jaas-leave').isVisible(),false);
     assert.equal(await button.getAttribute('aria-label'),'Connect');
-    assert.equal(await button.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(52, 62, 80)','Approved graphite Connect');
+    assert.equal(await button.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(239, 244, 255)','Approved pale Connect fill');
+    assert.equal(await button.evaluate(el=>getComputedStyle(el).color),'rgb(36, 60, 132)','Dark text and icon remain readable on Connect');
     inside(await panel.boundingBox(),await button.boundingBox(),'Join button must be inside the preview');
     if (mobile) await button.tap({timeout:6500});
     else await button.click({timeout:6500});
@@ -405,6 +406,12 @@ async function exercise(browser, origin, opts) {
         assert.ok(newFrame.width > oldFrame.width + 80 && newFrame.height > oldFrame.height,'Resizing the separator also expands the live video');
         const task = await page.locator('.lesson').boundingBox();
         assert.ok(newFrame.x + newFrame.width <= task.x,'Resized video must not cover the exercise');
+        await grip.press('Home');
+        const compactDesktop=await page.locator('.jaas-frame').boundingBox();
+        assert.equal(Math.round(compactDesktop.width),220,'Home reaches the compact desktop minimum');
+        assert.equal(await grip.getAttribute('aria-valuenow'),await grip.getAttribute('aria-valuemin'));
+        inside(compactDesktop,await page.locator('.fluenvia-call-dock').boundingBox(),'Call controls remain inside the compact desktop video');
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'No horizontal page overflow at the compact desktop width');
       }
       assert.equal(await page.evaluate(() => window.__savedJitsiIframe === document.querySelector('.jaas-frame iframe')),true,'Resizing or participant switching must not replace the live video iframe');
       assert.equal(await page.evaluate(() => window.__jitsiStarts),before,'Resizing or participant switching must not reconnect');
