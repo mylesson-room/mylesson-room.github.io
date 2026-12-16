@@ -639,3 +639,19 @@ body:not([data-homework-only],[data-homework-layout],[data-fluenvia-homework],[d
 body:not([data-homework-only],[data-homework-layout],[data-fluenvia-homework],[data-finance-homework],[data-vietnam-homework]) #lessonPages .page .question-item:not(.unified-question) > label:has(> input[type="radio"]):focus-within {
   outline: 2px solid var(--primary, #2548bd); outline-offset: 2px;
 }
+
+/* Lesson illustrations are media, not fixed-aspect cover thumbnails. Using
+   intrinsic dimensions lets the exercise pane get narrower without cropping. */
+body:not([data-homework-only],[data-homework-layout],[data-fluenvia-homework],[data-finance-homework],[data-vietnam-homework]) #lessonPages .page :is(figure,.gostudy-photo-grid,.gostudy-real-photo,.culture-art,.next-lesson-photo,.panel) img:not([aria-hidden="true"],[role="presentation"],[alt=""]),
+body:not([data-homework-only],[data-homework-layout],[data-fluenvia-homework],[data-finance-homework],[data-vietnam-homework]) #lessonPages .page :is(figure,.gostudy-photo-grid,.gostudy-real-photo,.culture-art,.next-lesson-photo) img,
+body:not([data-homework-only],[data-homework-layout],[data-fluenvia-homework],[data-finance-homework],[data-vietnam-homework]) #lessonPages .page img.unified-cover {
+  inline-size:auto;block-size:auto;min-inline-size:0;min-block-size:0;
+  max-inline-size:100%;aspect-ratio:auto;object-fit:contain;
+}
+/* Sports lessons had a fixed-height photo frame and a full-bleed cover. */
+body:not([data-homework-only],[data-homework-layout],[data-fluenvia-homework],[data-finance-homework],[data-vietnam-homework]) #lessonPages .page .gostudy-real-photo__frame {
+  block-size:auto;min-block-size:0;
+}
+body:not([data-homework-only],[data-homework-layout],[data-fluenvia-homework],[data-finance-homework],[data-vietnam-homework]) #lessonPages .page .gostudy-real-photo__frame img {
+  margin-inline:auto;
+}
