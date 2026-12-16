@@ -573,3 +573,25 @@ body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premi
     pointer-events:auto;
   }
 }
+
+/* Classroom lesson surfaces: a white sheet with cool, softly feathered side shadows.
+   Scoped to the outer exercise panel; answer controls, calls, and homework stay unchanged. */
+@media screen {
+  body:has(#lessonPages):not([data-homework-only],[data-homework-layout],[data-fluenvia-homework],[data-finance-homework],[data-vietnam-homework]) {
+    --fluenvia-lesson-canvas:#f8f9fc;
+    --fluenvia-lesson-surface:#fff;
+    --fluenvia-lesson-edge-shadow:-9px 0 21px -9px #526aa31e, 9px 0 21px -9px #526aa31e;
+    background-color:var(--fluenvia-lesson-canvas);
+  }
+  body:has(#lessonPages):not([data-homework-only],[data-homework-layout],[data-fluenvia-homework],[data-finance-homework],[data-vietnam-homework]) #lessonPages .page > .panel {
+    background:var(--fluenvia-lesson-surface);
+    border-color:var(--fluenvia-lesson-surface);
+    box-shadow:var(--fluenvia-lesson-edge-shadow);
+  }
+  @media (min-width:801px) {
+    body:has(#lessonPages):not([data-homework-only],[data-homework-layout],[data-fluenvia-homework],[data-finance-homework],[data-vietnam-homework]) .lesson-content:has(#lessonPages) {
+      margin-inline-start:-8px;
+      padding-inline-start:8px;
+    }
+  }
+}
