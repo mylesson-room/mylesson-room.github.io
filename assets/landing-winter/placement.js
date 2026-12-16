@@ -41,8 +41,9 @@ function result(){
   const lower=bands.slice(0,i).flatMap(k=>levels[k]);const enough=lower.length===0||lower.filter(Boolean).length>=Math.ceil(lower.length*.67);
   if(enough&&vals.filter(Boolean).length>=Math.ceil(vals.length*.66))best=b;
  }
- const h=el('h3','Твой примерный уровень');body.append(h,el('div',best,{class:'placement-result-level'}),el('p',`Правильных ответов: ${total} из ${bank.length}.`),el('p','Это ориентир по короткому тесту: он не проверяет разговорную речь. На пробном уроке уточним уровень и разберём, что стоит подтянуть.'));
- const wrap=el('div',null,{class:'placement-result-actions'});
+ const h=el('h3','Твой примерный уровень');body.append(h,el('div',best,{class:'placement-result-level'}),el('p',`Правильных ответов: ${total} из ${bank.length}.`),el('p','Это ориентир по короткому тесту: он не проверяет разговорную речь. На пробном уроке уточним уровень и разберём, что стоит подтянуть.',{class:'result-note-emphasis'}));
+ const wrap=el('div',null,{class:'placement-result-actions has-result-arrow'});
+ wrap.insertAdjacentHTML('afterbegin','<svg class="placement-result-guide" viewBox="0 0 66 41" fill="none" aria-hidden="true"><path d="M58 4c-.8 16.7-21.2 24.8-45.8 28M23 21.2 10.4 32.7l16.5 3.3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
  const trial=el('a','Записаться на пробный урок',{class:'btn',href:'#book'});trial.addEventListener('click',()=>{dialog.close();requestAnimationFrame(()=>document.querySelector('#trial-booking-form input')?.focus({preventScroll:true}));});
  wrap.append(trial,btn('Пройти заново',intro,true));body.append(wrap);focusTitle(h);
 }
