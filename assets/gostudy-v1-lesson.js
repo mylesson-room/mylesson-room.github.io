@@ -151,27 +151,43 @@
       if (docked) updateSidebarState();
       else lessonDivider.setAttribute('aria-valuenow', String(Math.round(width)));
     }
-    let drag;
-    lessonDivider.addEventListener("pointerdown", event => {
-      if (event.button !== 0 || (docked && !event.isPrimary)) return;
-      if (docked) {
-        drag = {pointerX: event.clientX, startWidth: sidebar.getBoundingClientRect().width};
+    let drag = null;
+    function finishDrag(event) {
+      if (!drag || (event?.pointerId != null && event.pointerId !== drag.pointerId)) return;
+      const pointerId = drag.pointerId;
+      drag = null;
+      layout.classList.remove('is-resizing');
+      try {
+        if (lessonDivider.hasPointerCapture?.(pointerId)) lessonDivider.releasePointerCapture(pointerId);
+      } catch (_) { /* A browser can release capture before we receive the final event. */ }
+    }
+    lessonDivider.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || event.isPrimary === false || !lessonDivider.getClientRects().length) return;
+      finishDrag();
+      drag = {pointerId: event.pointerId, pointerX: event.clientX,
+        startWidth: docked ? sidebar.getBoundingClientRect().width : null};
+      try { lessonDivider.setPointerCapture?.(event.pointerId); } catch (_) {
+        // Window listeners still work when browser/iframe transitions deny pointer capture.
       }
-      lessonDivider.setPointerCapture(event.pointerId);
-      layout.classList.add("is-resizing");
+      layout.classList.add('is-resizing');
     });
-    lessonDivider.addEventListener("pointermove", event => {
-      if (!lessonDivider.hasPointerCapture(event.pointerId)) return;
-      if (drag) changeVideoWidth((drag.startWidth + event.clientX - drag.pointerX) / Math.max(1, workingWidth()) * 100);
+    window.addEventListener('pointermove', event => {
+      if (!drag || event.pointerId !== drag.pointerId) return;
+      if (!lessonDivider.getClientRects().length || (event.pointerType === 'mouse' && event.buttons === 0)) {
+        finishDrag(event); return;
+      }
+      if (docked) changeVideoWidth((drag.startWidth + event.clientX - drag.pointerX) / Math.max(1, workingWidth()) * 100);
       else {
         const area = layout.getBoundingClientRect();
-        changeVideoWidth((event.clientX - area.left) / area.width * 100);
+        changeVideoWidth((event.clientX - area.left) / Math.max(1, area.width) * 100);
       }
-    });
-    lessonDivider.addEventListener("lostpointercapture", () => {
-      drag = null;
-      layout.classList.remove("is-resizing");
-    });
+    }, {capture: true, passive: true});
+    window.addEventListener('pointerup', finishDrag, true);
+    window.addEventListener('pointercancel', finishDrag, true);
+    lessonDivider.addEventListener('lostpointercapture', finishDrag);
+    window.addEventListener('blur', finishDrag);
+    window.addEventListener('pagehide', finishDrag);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) finishDrag(); });
     lessonDivider.addEventListener("keydown", event => {
       if (docked && (event.key === 'Home' || event.key === 'End')) {
         event.preventDefault();
