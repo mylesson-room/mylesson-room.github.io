@@ -1,7 +1,7 @@
 /* Michael classroom pilot. Values from fluenvia-michael-cabinet.css.
    The canonical lesson/workbook and all persistence remain shared. */
 body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) {
-  --class-header-height:54px;--ink:#0c1323;--muted:#5d6479;--primary:#2548bd;--stroke:#e5e4ea;
+  --class-header-height:54px;--class-layout-max:1660px;--class-layout-inline:32px;--ink:#0c1323;--muted:#5d6479;--primary:#2548bd;--stroke:#e5e4ea;
   --class-dark:linear-gradient(#2e3749,#111827);
   --class-active:linear-gradient(#232d40,#101726);
   --class-accent-soft:#eaf0ff;--class-sheet:#fcfbfc;--class-button:#fffffff5;
@@ -19,7 +19,7 @@ body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premi
 body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) .fluenvia-course-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:700;border-left:1px solid var(--stroke);padding-left:14px}
 body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) .header-right{flex:none;margin-left:auto}
 body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) .lesson-home-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:5px 10px;border:1px solid var(--stroke);border-radius:10px;background:#fffffff5;color:var(--ink);font-size:12px;font-weight:700}
-body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) .layout{display:grid;grid-template-columns:clamp(30%,var(--video-width,33%),50%) 14px minmax(0,1fr);align-items:stretch;gap:10px;height:calc(100dvh - var(--class-header-height));max-width:1660px;margin:0 auto;padding:24px 32px;background:transparent}
+body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) .layout{display:grid;grid-template-columns:clamp(30%,var(--video-width,33%),50%) 14px minmax(0,1fr);align-items:stretch;gap:10px;height:calc(100dvh - var(--class-header-height));max-width:var(--class-layout-max);margin:0 auto;padding:24px var(--class-layout-inline);background:transparent}
 body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) .lesson-divider{display:grid;align-self:stretch;height:auto;min-height:0;padding:0;border:0;border-radius:10px;background:transparent}
 body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) .lesson-divider::after{width:3px;height:40px;background:var(--stroke)}
 body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) :is(.lesson-divider:hover,.lesson-divider:focus-visible,.layout.is-resizing .lesson-divider){background:var(--class-accent-soft)}
@@ -206,7 +206,8 @@ body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premi
   body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) #lessonSections button{min-height:39px;padding:8px 10px}
 }
 @media(max-width:1100px){
-  body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) .layout{padding-inline:20px;gap:8px}
+  body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]){--class-layout-inline:20px}
+  body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) .layout{gap:8px}
   body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) #lessonPages .panel{padding:24px}
   body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) .fluenvia-course-title{display:none}
 }
@@ -503,3 +504,14 @@ body[data-fluenvia-video-panel-pilot][data-premium-feed="michael-v1"]:not([data-
 /* Shared lessons return to the cabinet for account actions. Keep the private
    access gate independent and hide only the duplicate lesson-header action. */
 body:is([data-fluenvia-classroom="shared"],[data-fluenvia-classroom="michael"]) header .header-right > #gostudyAccessSignout { display: none !important; }
+
+
+/* Move only the native lesson scrollbar to the viewport edge. The matching
+   inner padding preserves the existing content and pager alignment. */
+@media screen and (min-width:801px){
+  body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout]) .lesson-content{
+    --class-scroll-inset:calc(var(--class-layout-inline) + max(0px,(100vw - var(--class-layout-max)) / 2));
+    margin-right:calc(0px - var(--class-scroll-inset));
+    padding-right:calc(8px + var(--class-scroll-inset));
+  }
+}
