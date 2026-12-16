@@ -562,3 +562,14 @@ body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premi
     max-height:min(57dvh,max(142px,calc(100dvh - var(--class-header-height) - 164px)));
   }
 }
+
+/* In a compact desktop call the transparent control wrapper can reach the
+   center of the video. Only actual buttons should intercept the iframe. */
+@media (min-width:801px) {
+  body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout],[data-homework-only],[data-fluenvia-homework]) #lessonVideo[data-fluenvia-sidebar-compact] .fluenvia-call-layout.jaas-on-call > .video-actions.jaas-control-bar {
+    pointer-events:none;
+  }
+  body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-layout],[data-homework-only],[data-fluenvia-homework]) #lessonVideo[data-fluenvia-sidebar-compact] .fluenvia-call-layout.jaas-on-call > .video-actions.jaas-control-bar button {
+    pointer-events:auto;
+  }
+}
