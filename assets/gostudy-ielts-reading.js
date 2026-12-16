@@ -46,15 +46,21 @@ async function saveCloud(){
   }catch(e){dirty=true;retries++;if(status)status.textContent='Локально сохранено · облако недоступно';}
   finally{writing=false;if(dirty&&retries<3){clearTimeout(timer);timer=setTimeout(saveCloud,2000*Math.pow(2,retries));}}
 }
-function panel(title,body,subtitle=''){
- return '<section class="page panel"><div class="eyebrow">IELTS Academic Reading · '+esc(title)+'</div><h2>'+esc(title)+'</h2>'+(subtitle?'<p class="lead">'+esc(subtitle)+'</p>':'')+body+'</section>';
+let reviewedPanelNumber=0;
+function panel(title,body,subtitle='',mechanism=1){
+ const number=++reviewedPanelNumber;
+ return '<section class="page panel" data-fluenvia-exercise-presentation="reviewed-02" data-reviewed-authored data-reviewed-mechanism="'+esc(mechanism)+'">'+
+  '<div class="reviewed-exercise-head"><span class="reviewed-exercise-number">'+number+'</span><p class="reviewed-exercise-instruction">'+esc(subtitle)+'</p></div>'+
+  '<h2 class="reviewed-exercise-title">'+esc(title)+'</h2>'+body+'</section>';
 }
+const ieltsCoreMechanism=Object.freeze({features:'ielts-matching-information',claims:7,completion:10});
+const ieltsExtraMechanism=Object.freeze({headings:8,facts:7,completion:10});
 function questionsOf(type){
  return payload.questions.filter(q=>q[1]===type).map(([id,,question])=>{
   const input=type==='completion'
    ?'<input type="text" autocomplete="off" aria-label="Question '+esc(id)+'" placeholder="Answer">'
    :'<select aria-label="Question '+esc(id)+'"><option value="">Choose…</option>'+(type==='claims'?['YES','NO','NOT GIVEN']:['A','B','C','D','E','F']).map(v=>'<option value="'+v+'">'+v+'</option>').join('')+'</select>';
-  return '<div class="gostudy-ielts-question" data-question="'+esc(id)+'"><label for="reading-answer-'+id+'"><b>'+id+'.</b> '+esc(question)+'</label>'+input+'<p class="gostudy-ielts-feedback" role="status"></p></div>';
+  return '<div class="gostudy-ielts-question" data-reviewed-row="'+ieltsCoreMechanism[type]+'" data-question="'+esc(id)+'"><label for="reading-answer-'+id+'"><b>'+id+'.</b> '+esc(question)+'</label>'+input+'<p class="gostudy-ielts-feedback" role="status"></p></div>';
  }).join('');
 }
 const extraPages=[
@@ -86,11 +92,11 @@ function makeExtraPages(p){
     const key='extra1-'+number;
     const control=set.key==='completion'?'<input type="text" autocomplete="off" placeholder="Answer" id="'+key+'">':
       '<select id="'+key+'"><option value="">Choose…</option>'+choices.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('')+'</select>';
-    return '<div class="gostudy-ielts-question" data-extra-question="'+key+'"><label for="'+key+'"><b>'+number+'.</b> '+esc(prompt)+'</label>'+control+'<p class="gostudy-ielts-feedback" role="status"></p></div>';
+    return '<div class="gostudy-ielts-question" data-reviewed-row="'+ieltsExtraMechanism[set.key]+'" data-extra-question="'+key+'"><label for="'+key+'"><b>'+number+'.</b> '+esc(prompt)+'</label>'+control+'<p class="gostudy-ielts-feedback" role="status"></p></div>';
    }).join('');
    const headings=set.key==='headings'?'<dl class="tip">'+p.headings.map(([id,title])=>'<div><strong>'+esc(id)+'.</strong> '+esc(title)+'</div>').join('')+'</dl>':'';
    const start=set.questions[0][0],end=set.questions.at(-1)[0];
-   return panel(set.label,'<div data-extra-set="'+i+'"><p>'+esc(set.instruction)+'</p>'+headings+questions+'<details class="tip"><summary>Show reading passage</summary>'+extraPassage+'</details><div class="gostudy-ielts-actions"><button type="button" class="primary" data-extra-check>Check answers</button></div><p role="status" data-extra-score></p></div>','Extra practice · Questions '+start+'–'+end);
+   return panel(set.label,'<div data-extra-set="'+i+'"><p>'+esc(set.instruction)+'</p>'+headings+questions+'<details class="tip"><summary>Show reading passage</summary>'+extraPassage+'</details><div class="gostudy-ielts-actions"><button type="button" class="primary" data-extra-check>Check answers</button></div><p role="status" data-extra-score></p></div>','Extra practice · Questions '+start+'–'+end,ieltsExtraMechanism[set.key]);
  })];
 }
 function bindExtraPractice(){
@@ -123,15 +129,16 @@ function bindExtraPractice(){
  });
 }
 function makePages(){
+ reviewedPanelNumber=0;
  const p=payload;
  return [
- panel('Investigate','<p>'+esc(p.mission)+'</p><div class="gostudy-ielts-evidence"><span>🚶 Pedestrians: safety</span><span>🕊️ Birds: migration</span><span>🏙️ Council: cost</span></div><label for="reading-hypothesis">What evidence would you need before making a decision?</label><textarea id="reading-hypothesis" rows="4" placeholder="I would compare... because..."></textarea>','Make a prediction before you read.'),
+ panel('Investigate','<p>'+esc(p.mission)+'</p><div class="gostudy-ielts-evidence"><span>🚶 Pedestrians: safety</span><span>🕊️ Birds: migration</span><span>🏙️ Council: cost</span></div><label for="reading-hypothesis">What evidence would you need before making a decision?</label><textarea id="reading-hypothesis" rows="4" placeholder="I would compare... because..."></textarea>','Make a prediction before you read.',45),
  panel('Academic text','<div class="gostudy-ielts-passage" lang="en">'+p.reading+'</div>','When the Night Became a Public Resource · Read for the main argument and supporting evidence.'),
- panel('Matching information','<p>Which paragraph A–F contains each piece of information? A letter may be used more than once.</p>'+questionsOf('features'),'Questions 1–4 · Use evidence from the text, not just matching keywords.'),
- panel('Yes / No / Not Given','<p><b>YES</b>: agrees with the writer. <b>NO</b>: contradicts the writer. <b>NOT GIVEN</b>: not stated.</p>'+questionsOf('claims'),'Questions 5–8 · Is the claim supported, contradicted, or absent?'),
- panel('Summary completion','<p>Complete with <b>NO MORE THAN TWO WORDS</b> from the reading passage.</p><div class="tip">'+esc(p.summary)+'</div>'+questionsOf('completion'),'Questions 9–12 · Use words from the passage.'),
- panel('Review & reflection','<p>Locate the exact evidence before checking. Incorrect answers show the relevant paragraph.</p><div class="gostudy-ielts-actions"><button id="reading-check" class="primary" type="button">Проверить ответы</button><button id="reading-clear" type="button">Очистить ответы</button></div><p id="reading-score" role="status" aria-live="polite"></p><details id="reading-keys"><summary>Ответы и объяснения</summary><div id="reading-key-list"></div></details><label for="reading-reflection">Why is a change in bird counts not proof that lighting caused it?</label><textarea id="reading-reflection" rows="4" placeholder="The difference is..."></textarea>','Make your evidence explicit.'),
- panel('Vocabulary','<p>Choose useful academic words for your personal dictionary and training.</p><div id="reading-words" class="gostudy-ielts-words"></div>','Your words are shown in the GoStudy cabinet.'),
+ panel('Matching information','<p>Which paragraph A–F contains each piece of information? A letter may be used more than once.</p>'+questionsOf('features'),'Questions 1–4 · Use evidence from the text, not just matching keywords.','ielts-matching-information'),
+ panel('Yes / No / Not Given','<p><b>YES</b>: agrees with the writer. <b>NO</b>: contradicts the writer. <b>NOT GIVEN</b>: not stated.</p>'+questionsOf('claims'),'Questions 5–8 · Is the claim supported, contradicted, or absent?',7),
+ panel('Summary completion','<p>Complete with <b>NO MORE THAN TWO WORDS</b> from the reading passage.</p><div class="tip">'+esc(p.summary)+'</div>'+questionsOf('completion'),'Questions 9–12 · Use words from the passage.',10),
+ panel('Review & reflection','<p>Locate the exact evidence before checking. Incorrect answers show the relevant paragraph.</p><div class="gostudy-ielts-actions"><button id="reading-check" class="primary" type="button">Проверить ответы</button><button id="reading-clear" type="button">Очистить ответы</button></div><p id="reading-score" role="status" aria-live="polite"></p><details id="reading-keys"><summary>Ответы и объяснения</summary><div id="reading-key-list"></div></details><label for="reading-reflection">Why is a change in bird counts not proof that lighting caused it?</label><textarea id="reading-reflection" rows="4" placeholder="The difference is..."></textarea>','Make your evidence explicit.',47),
+ panel('Vocabulary','<p>Choose useful academic words for your personal dictionary and training.</p><div id="reading-words" class="gostudy-ielts-words"></div>','Your words are shown in the GoStudy cabinet.',20),
  ...makeExtraPages(extraPractice)
  ];
 }
