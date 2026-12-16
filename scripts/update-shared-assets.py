@@ -347,14 +347,26 @@ for path in sorted(ROOT.glob('*.html')):
     html = path.read_text()
     before = html
     reviewed_style = 'assets/fluenvia-exercise-reviewed.css'
+    reviewed_private = path.name in {
+        'general-english-b1-stories-02.html', 'general-english-b1-stories-03.html',
+        'travel-a2-culture-shock.html', 'general-english-a1-01.html',
+    }
+    if reviewed_private:
+        reviewed_manifest = 'assets/fluenvia-reviewed-private.js'
+        script = f'<script id="fluenvia-reviewed-private" src="{reviewed_manifest}?v={digest(reviewed_manifest)}"></script>'
+        if 'id="fluenvia-reviewed-private"' in html:
+            html = re.sub(r'<script[^>]+id="fluenvia-reviewed-private"[^>]*></script>', script, html, count=1)
+        else:
+            html = html.replace('</head>', script + '\n</head>', 1)
     reviewed_special = path.name in {
         'business-ai-finance-b2-02.html', 'business-ai-finance-b2-02-new.html', 'ielts-reading-04.html',
     }
-    if ('assets/gostudy-v1-exercises.js' in html or reviewed_special) and not any(marker in html for marker in (
+    if ('assets/gostudy-v1-exercises.js' in html or reviewed_special or reviewed_private) and not any(marker in html for marker in (
         'data-homework-layout', 'data-homework-only', 'data-finance-homework',
         'data-vietnam-homework', 'data-fluenvia-homework', 'data-homework-single-page',
+    )) and (reviewed_private or not any(marker in html for marker in (
         'data-localized-exercise-labels', 'data-page-scope="general-a1-1a"',
-    )) and 'homework' not in path.stem:
+    ))) and 'homework' not in path.stem:
         for reviewed_asset in ('gostudy-v1-exercises', 'gostudy-ielts-reading', 'gostudy-placement',
                                'gostudy-homework', 'fluenvia-michael-light-loader'):
             html = re.sub(r'(assets/'+reviewed_asset+r'\.js)(?:\?v=[\w-]+)?(?=["\'])',

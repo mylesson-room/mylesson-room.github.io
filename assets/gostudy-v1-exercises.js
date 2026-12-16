@@ -6,7 +6,13 @@
       'data-fluenvia-homework','data-finance-homework','data-vietnam-homework',
       'data-localized-exercise-labels',
     ].some(name=>document.body.hasAttribute(name)) &&
-      document.body.getAttribute('data-page-scope') !== 'general-a1-1a';
+      document.body.getAttribute('data-page-scope') !== 'general-a1-1a' &&
+      !window.FluenviaReviewedPrivate?.has(document.body.getAttribute('data-lesson-slug'));
+    const reviewedPrivate = ![
+      'data-homework-single-page','data-homework-only','data-homework-layout',
+      'data-fluenvia-homework','data-finance-homework','data-vietnam-homework',
+    ].some(name=>document.body.hasAttribute(name)) &&
+      window.FluenviaReviewedPrivate?.resolve(document.body.getAttribute('data-lesson-slug'),lesson);
     // Only typed renderer steps have a known media/instruction contract. Hand-authored
     // HTML is deliberately left to its own template migration, rather than guessed at.
     const reviewedTypes = new Set(['choice','match','gap','order','write']);
@@ -31,20 +37,21 @@
       return '<div class="tip"><strong>'+escape(data.icon)+' '+escape(data.title)+'</strong><p>'+escape(data.detail)+'</p></div>';
     }
     const pickerPlaceholder = (singlePageHomework || document.body.hasAttribute('data-localized-exercise-labels')) ? 'Выбрать' : 'Choose…';
-    function exercise(step, page) {
+    function exercise(step, page, scoped) {
+      const mark = i => scoped?.rows[i] ? ' data-reviewed-row="'+scoped.rows[i]+'"' : '';
       if (step.type === 'choice' || step.type === 'match' || step.type === 'gap') {
         return step.items.map(([prompt,options,correct],slot) => {
           const key = step.id+':'+slot;
           register(key,page,correct,step.id,slot);
           if (step.type === 'choice') {
-            return '<fieldset class="question-item unified-question" data-answer-row><legend>'+escape(prompt)+'</legend><div class="options">'+options.map((item,i) =>
+            return '<fieldset class="question-item unified-question" data-answer-row'+mark(slot)+'><legend>'+escape(prompt)+'</legend><div class="options">'+options.map((item,i) =>
               '<label><input type="radio" name="'+escape(key)+'" data-exercise-field="'+escape(key)+'" value="'+i+'"> '+escape(item)+'</label>'
             ).join('')+'</div><p class="result" data-grade></p></fieldset>';
           }
           const [before,after] = prompt.split('___');
           const picker = optionPicker.markup(options.map((label,value)=>({label,value})),pickerPlaceholder,prompt)
             .replace('<details ', '<details data-exercise-field="'+escape(key)+'" ');
-          return '<div class="gap-item unified-gap" data-answer-row><div class="gap-prompt">'+escape(before)+
+          return '<div class="gap-item unified-gap" data-answer-row'+mark(slot)+'><div class="gap-prompt">'+escape(before)+
             ' '+picker+' '+escape(after ?? '')+'</div><small class="feedback" data-grade></small></div>';
         }).join('');
       }
@@ -54,13 +61,14 @@
       }
       if (step.type === 'write') {
         register(step.id,page,undefined,step.id);
-        return '<label class="field-label">'+(singlePageHomework ? 'Твой ответ' : 'Your answer')+'<textarea rows="5" data-exercise-field="'+escape(step.id)+'"></textarea></label>';
+        return '<label class="field-label"'+mark(0)+'>'+(singlePageHomework ? 'Твой ответ' : 'Your answer')+'<textarea rows="5" data-exercise-field="'+escape(step.id)+'"></textarea></label>';
       }
       return '';
     }
     const panels = lesson.steps.map((step,page) => {
       sections.push([]);
       groups.push([]);
+      const scoped = reviewedPrivate?.[page];
       let content = step.html || '';
       if (!step.html) {
         if (page === 0 && lesson.cover) content += '<img class="unified-cover" src="'+escape(lesson.cover)+'" alt="'+escape(lesson.coverAlt || '')+'">';
@@ -131,23 +139,30 @@
         if (step.teacherNotes) {
           content += '<details data-teacher-only hidden><summary>Карточка преподавателя</summary><p>'+escape(step.teacherNotes)+'</p></details>';
         }
-        content += exercise(step,page);
+        content += exercise(step,page,scoped);
       }
       const authored = step.html && step.reviewed02?.legacy === true &&
         Number.isInteger(step.reviewed02.mechanism) && step.reviewed02.mechanism >= 1 && step.reviewed02.mechanism <= 52;
-      if (reviewedLesson && (authored || (!step.html && (reviewedTypes.has(step.type) ||
-          step.source?.length || step.photo?.src || step.photos?.length)))) {
+      if (scoped || (reviewedLesson && (authored || (!step.html && (reviewedTypes.has(step.type) ||
+          step.source?.length || step.photo?.src || step.photos?.length))))) {
         const title = String(step.title || '').replace(/^\d+\s*[.·:]\s*/, '');
-        const instruction = String((authored ? step.reviewed02.instruction : step.instruction) || '').trim();
+        const translation = scoped && !scoped.locale && step.reviewed02Translation;
+        const translated = translation?.source === step.instruction &&
+          typeof translation?.english === 'string' && translation.english.trim().length > 0 &&
+          translation.english.length <= 1200 && !/[А-Яа-яЁё]/.test(translation.english);
+        const instruction = String((translated
+          ? translation.english : (authored ? step.reviewed02.instruction : step.instruction)) || '').trim();
         const number = ++reviewedNumber;
         // For reading/media the title belongs with the material; the instruction comes first.
         const head = instruction
-          ? '<p class="lead reviewed-exercise-instruction">'+escape(instruction)+'</p>'
+          ? '<p class="lead reviewed-exercise-instruction"'+(translated?' lang="en"':'')+'>'+escape(instruction)+'</p>'
           : '<h2 class="reviewed-exercise-title">'+escape(title)+'</h2>';
         return '<section id="page-'+page+'" class="page"><div class="panel" data-fluenvia-exercise-presentation="reviewed-02"'+
-          (authored ? ' data-reviewed-mechanism="'+step.reviewed02.mechanism+'" data-reviewed-authored'+
+          (scoped ? ' data-reviewed-mechanism="'+scoped.mechanism+'" data-reviewed-private'+
+            (scoped.locale ? ' data-reviewed-locale="'+scoped.locale+'"' : '') : '')+
+          (authored && !scoped ? ' data-reviewed-mechanism="'+step.reviewed02.mechanism+'" data-reviewed-authored'+
             (step.reviewed02.variant ? ' data-reviewed-variant="'+escape(step.reviewed02.variant)+'"' : '') : '')+'>'+
-          '<div class="activity-head"><div class="reviewed-exercise-head"><span class="reviewed-exercise-number">'+number+'</span>'+head+'</div></div>'+
+          '<div class="activity-head"><div class="reviewed-exercise-head"><span class="reviewed-exercise-number" aria-hidden="true">'+number+'</span>'+head+'</div></div>'+
           (instruction && title && title!==instruction ? '<h2 class="reviewed-exercise-title">'+escape(title)+'</h2>' : '')+
           content+'</div></section>';
       }
