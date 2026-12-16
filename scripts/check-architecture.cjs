@@ -212,8 +212,11 @@ assert.deepEqual(tiktokIds,[
  'frequency-usually','frequency-sometimes','frequency-never','video-pitch'
 ],'TikTok original answer IDs changed');
 assert.ok(tiktok.steps.some(step=>step.html.includes('assets/tiktok-a2-listening.mp3')),'TikTok original audio lost');
-// Append-only TikTok extension: freeze every original page and answer, not just IDs.
-assert.equal(require('node:crypto').createHash('sha256').update(JSON.stringify(tiktok.steps.slice(0,5))).digest('hex'),'5d682b6a4e991164184e2cab3bb45cf55c439d43292714a10f90727d3a2410bd','TikTok original five pages must remain identical');
+// Ignore only the two explicitly presentation-only additions. Freeze all original text, content, and answers.
+const originalTiktokContent=tiktok.steps.slice(0,5).map(({reviewed02, ...step})=>({
+ ...step,html:step.html.replace(/ data-reviewed-mechanism="\d+"/g,'')
+}));
+assert.equal(require('node:crypto').createHash('sha256').update(JSON.stringify(originalTiktokContent)).digest('hex'),'5d682b6a4e991164184e2cab3bb45cf55c439d43292714a10f90727d3a2410bd','TikTok original five pages must remain identical');
 assert.deepEqual(tiktok.steps.slice(5).map(step=>step.id),['tiktok-a2-section-5','tiktok-a2-section-6']);
 const tiktokAllIds=tiktok.steps.flatMap(step=>[...step.html.matchAll(/data-exercise-field="([^"]+)"/g)].map(match=>match[1]));
 assert.equal(new Set(tiktokAllIds).size,tiktokAllIds.length,'TikTok answer IDs must be unique');
@@ -240,3 +243,11 @@ assert.deepEqual(tiktokHomework.steps.map(step=>[step.id,step.minutes]),[
 ]);
 assert.equal(tiktokHomework.steps.at(-1).type,'write');
 console.log('Assigned TikTok homework no-video guard passed.');
+
+// Reviewed catalog fixtures: presentation may not change IDs, roles, or old answer fields.
+require('./test-fluenvia-exercise-reviewed.cjs');
+require('./test-fluenvia-reviewed-legacy.cjs');
+require('./test-fluenvia-reviewed-special.cjs');
+require('./test-fluenvia-reviewed-private.cjs');
+require('./test-fluenvia-reviewed-private-typed.cjs');
+require('./test-fluenvia-reviewed-typed-public.cjs');
