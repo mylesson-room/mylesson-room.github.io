@@ -80,6 +80,43 @@
 </style>
 <link rel="stylesheet" href="/assets/landing-winter/trial-form.css?v=dual1">
 <link rel="stylesheet" href="/assets/landing-winter/trial-cta-fx.css?v=eb77535ea18b">
+<style id="fluenvia-scene-scale-second">
+.hero .editorial-stage{zoom:1.3225}
+/* A second increase from the already enlarged artwork; targets desktop +15%, +8%, +8%, +15%. */
+#demo .video-scene{scale:1.15;transform-origin:37% center;margin-block:25px}
+#exercises .collage{--showcase-scale:1.1664;transform-origin:59% center;margin-block:36px}
+#words .word-deck{--showcase-scale:1.1664;margin-bottom:46px}
+#assistant .ai-layout-one{--showcase-scale:1.3225;transform-origin:55% center;margin-block:44px}
+@media(max-width:1279px){
+ .hero .editorial-stage{zoom:1.265}
+ #demo .video-scene{scale:1.135;transform-origin:53% center;margin-block:25px}
+ #exercises .collage{--showcase-scale:1.1664;transform-origin:51% center;margin-block:36px}
+ #words .word-deck{--showcase-scale:1.088;margin-bottom:31px}
+ #assistant .ai-layout-one{--showcase-scale:1.242;transform-origin:39% center;margin-block:36px}
+}
+@media(max-width:920px){
+ .hero .editorial-stage{zoom:1.2}
+ #demo .video-scene{scale:1.06;transform-origin:46% center}
+ #exercises .collage{--showcase-scale:1.11;transform-origin:51% center}
+ #words .word-deck{--showcase-scale:1.065}
+ #assistant .ai-layout-one{--showcase-scale:1.14;transform-origin:51% center}
+}
+@media(max-width:720px){
+ .hero .editorial-stage{zoom:1.18;width:min(calc(100% + 8px),calc((100vw - 26px) / 1.18))}
+ #demo .video-scene{scale:1.035;transform-origin:center;margin-block:8px}
+ #exercises .collage{--showcase-scale:1.065;transform-origin:center;margin-block:12px}
+ #words .word-deck{--showcase-scale:1.065;margin-bottom:15px;margin-top:10px}
+ #assistant .ai-layout-one{--showcase-scale:1.085;transform-origin:center;margin-block:15px}
+}
+@media(min-width:1280px){
+ .hero .editorial-stage{width:880px;max-width:none;inset-inline-start:50%;transform:translateX(-50%);margin-inline:0}
+}
+@media(max-width:720px){
+ .hero .editorial-stage .mainshot.editorial-main{width:100%}
+}
+
+@media(min-width:1231px) and (max-width:1279px){#words .word-deck{--showcase-scale:1.132}}
+</style>
 </head><body><header class="wrap" id="top"><a class="logo" href="#" aria-label="Fluenvia, в начало"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+CiAgPHBhdGggZmlsbD0iIzU0ODRmZiIgZD0iTTMgMjkgMTUgNmgxNkwxOSAzMWMtMiA1LTcgNi0xMSA2SDRjLTMgMC00LTQtMS04WiIvPgogIDxwYXRoIGZpbGw9IiMxNTNjYWEiIGQ9Ik0xMyAxMWMyLTUgNS03IDktN2gxM2M0IDAgNCAzIDIgN2wtMyA2SDEwWiIvPgogIDxwYXRoIGZpbGw9IiMyZTY0ZWQiIGQ9Ik04IDIxaDIwbC01IDEwSDNaIiBvcGFjaXR5PSIuODUiLz4KPC9zdmc+Cg==" width="25" height="25" alt="">Fluenvia</a><nav class="nav" aria-label="Навигация"><a class="login" href="/login/">Войти</a></nav></header>
 <main id="landing">
 <section class="hero wrap" id="winter-hero"><span class="kicker">Индивидуальные уроки английского</span><h1 aria-label="Твой английский. Твой онлайн-класс."><span id="winter-t">Т</span>вой английский.<br><em>Твой онлайн-класс.</em></h1><div class="actions"><a class="btn" id="hero-trial-cta" href="#book">Пробный урок</a><a class="btn light" id="hero-class-cta" href="#demo">Посмотреть класс</a></div>
