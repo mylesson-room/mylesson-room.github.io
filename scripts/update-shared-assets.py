@@ -286,6 +286,14 @@ for path in sorted(ROOT.glob('*.html')):
     if path.name.startswith('student-') and 'assets/fluenvia-michael-cabinet.css' in html:
         cabinet_theme = re.compile(r'(assets/fluenvia-michael-cabinet\.css)(?:\?v=[\w-]+)?(?=")')
         html = cabinet_theme.sub(lambda match: f'{match[1]}?v={digest(match[1])}', html)
+    # Use one exercise theme across current and legacy homework documents.
+    if re.search(r'(?:^|-)homework(?:-|$)', path.stem):
+        asset = 'assets/gostudy-homework-exercises.css'
+        link = f'<link rel="stylesheet" id="fluenvia-homework-exercises" href="{asset}?v={digest(asset)}">'
+        if 'id="fluenvia-homework-exercises"' in html:
+            html = re.sub(r'<link[^>]+id="fluenvia-homework-exercises"[^>]*>', link, html, count=1)
+        else:
+            html = re.sub(r'</head>', lambda match: link + '\n' + match[0], html, count=1, flags=re.I)
     if 'data-fluenvia-homework' in html:
         html = HOMEWORK_CHROME.sub(lambda match: f'{match[1]}?v={digest(match[1])}', html)
     if 'id="cabinet-settings"' not in html and 'data-vocab-course=' not in html and 'data-finance-live' not in html and 'data-ielts-private-lesson' not in html and 'data-placement-' not in html and path.name not in {'login.html','gostudy-account.html','gostudy-teacher.html','gostudy-ui-kit.html'}:
