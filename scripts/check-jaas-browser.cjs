@@ -33,7 +33,8 @@ const fakeExternalApi = `
       this.videoMuted = false;
       this.events = {};
       this.iframe = document.createElement('iframe');
-      this.iframe.src = 'about:blank';
+      // Use a visible mock feed so an attached but covered iframe fails the visual check.
+      this.iframe.srcdoc = '<!doctype html><body style="margin:0"><main aria-label="Synthetic participant video" style="position:absolute;inset:0;background:#2d8068"></main></body>';
       options.parentNode.append(this.iframe);
       window.__finishMockVideoJoin = () => this.events.videoConferenceJoined?.({id:'my-video'});
       window.__closeMockBeforeJoin = () => this.events.readyToClose?.();
@@ -427,6 +428,27 @@ async function exercise(browser, origin, opts) {
         await assertMobileCallLayout();
       } else {
         const oldFrame = await page.locator('.jaas-frame').boundingBox();
+        async function assertRenderedMockFeed(label) {
+          const frame = page.locator('.jaas-frame iframe');
+          const tile = page.frameLocator('.jaas-frame iframe').getByRole('main', {name:'Synthetic participant video'});
+          await tile.waitFor({state:'visible'});
+          const bounds = await frame.boundingBox();
+          inside(bounds,await tile.boundingBox(),label + ': participant media fits its frame');
+          const x = Math.floor(bounds.x + bounds.width / 2);
+          const y = Math.floor(bounds.y + bounds.height / 2);
+          assert.ok(await frame.evaluate((node,p)=>document.elementFromPoint(p.x,p.y)===node,{x,y}),label + ': media is not covered by the classroom');
+          const pixel = await page.screenshot({clip:{x,y,width:1,height:1}});
+          const rgb = await page.evaluate(async data => {
+            const bitmap = await createImageBitmap(await (await fetch('data:image/png;base64,'+data)).blob());
+            const canvas=document.createElement('canvas');
+            canvas.width=canvas.height=1;
+            const context=canvas.getContext('2d');
+            context.drawImage(bitmap,0,0,1,1);
+            return Array.from(context.getImageData(0,0,1,1).data).slice(0,3);
+          },pixel.toString('base64'));
+          assert.deepEqual(rgb,[45,128,104],label + ': actual rendered synthetic participant color remains visible');
+        }
+        await assertRenderedMockFeed('Default desktop width');
         const grip = page.getByRole('separator',{name:'Ширина видео и заданий'});
         await grip.press('End');
         const newFrame = await page.locator('.jaas-frame').boundingBox();
@@ -439,6 +461,7 @@ async function exercise(browser, origin, opts) {
         assert.equal(Math.round(compactDesktop.width),220,'Home reaches the compact desktop minimum');
         assert.equal(await grip.getAttribute('aria-valuenow'),await grip.getAttribute('aria-valuemin'));
         inside(compactDesktop,await page.locator('.fluenvia-call-dock').boundingBox(),'Call controls remain inside the compact desktop video');
+        await assertRenderedMockFeed('Compact 220px desktop width');
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'No horizontal page overflow at the compact desktop width');
       }
       assert.equal(await page.evaluate(() => window.__savedJitsiIframe === document.querySelector('.jaas-frame iframe')),true,'Resizing or participant switching must not replace the live video iframe');
