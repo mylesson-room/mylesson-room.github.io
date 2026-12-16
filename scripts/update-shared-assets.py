@@ -11,8 +11,7 @@ HOMEWORK_CHROME = re.compile(r'(assets/fluenvia-homework\.(?:js|css))(?:\?v=[\w-
 def digest(url):
     return hashlib.sha256((ROOT / url).read_bytes()).hexdigest()[:12]
 
-LOADING_CHROME = ('<span class="lesson-loading-brand" aria-hidden="true">Fluenvia</span>'
-                  '<span class="lesson-loading-title" lang="en">Getting ready…</span>'
+LOADING_CHROME = ('<span class="lesson-loading-title" lang="en">Getting ready…</span>'
                   '<span class="lesson-loading-track" aria-hidden="true"></span>')
 
 

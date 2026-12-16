@@ -66,7 +66,7 @@ const server=http.createServer((req,res)=>{
          getComputedStyle(t).fontSize,getComputedStyle(t).fontFamily,getComputedStyle(n.querySelector('.lesson-loading-track'),'::before').animationName];
     });
     assert.deepEqual(style.slice(0,4),['Getting ready…','rgb(248, 247, 249)','rgb(12, 19, 35)',fontSize]);
-    assert.ok(style[4].startsWith('Manrope'));
+    assert.ok(style[4].startsWith('Arial'));
     assert.equal(style[5],reduced?'none':'lesson-loading-sweep');
   }
   const settled=async page=>{

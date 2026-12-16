@@ -85,15 +85,11 @@
     title.className = 'lesson-loading-title';
     title.textContent = message;
     if (loading) {
-      const brand = document.createElement('span');
-      brand.className = 'lesson-loading-brand';
-      brand.textContent = 'Fluenvia';
-      brand.setAttribute('aria-hidden','true');
       title.lang = 'en';
       const track = document.createElement('span');
       track.className = 'lesson-loading-track';
       track.setAttribute('aria-hidden','true');
-      gate.append(brand,title,track);
+      gate.append(title,track);
       return;
     }
     gate.append(title);

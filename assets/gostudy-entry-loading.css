@@ -24,10 +24,12 @@ body[data-fluenvia-light] > .lesson-loading-initial:not([hidden]),
   padding:0 20px 5vh;background:#f8f7f9;color:#0c1323;text-align:center
 }
 #fluenviaStudentAssignmentGate{z-index:2147483647}
-.lesson-loading-brand{
-  position:absolute;top:18px;left:clamp(18px,3vw,32px);font:24px/1 Manrope,Arial,sans-serif
-}
-.lesson-loading-title{margin:0;font:40px/1.15 Manrope,Arial,sans-serif}
+/* A gate can hand off to a second readiness owner, but only the frontmost
+   screen may paint. Keep legacy cached brand fragments hidden as well. */
+.lesson-loading-brand{display:none!important}
+html:has(> #fluenviaStudentAssignmentGate) body :is(#fluenviaEntryLoading,#fluenviaCabinetReadiness,#cabinet-loading-screen,.lesson-loading-initial,.lesson-loading-screen){visibility:hidden!important}
+body[data-fluenvia-starting] > :is(#fluenviaCabinetReadiness,#cabinet-loading-screen,.lesson-loading-initial,.lesson-loading-screen){visibility:hidden!important}
+.lesson-loading-title{margin:0;font:400 40px/1.15 Arial,sans-serif;letter-spacing:-.032em}
 .lesson-loading-track{
   display:block;flex:none;width:90px;height:3px;overflow:hidden;border-radius:999px;background:#e5e4ea
 }

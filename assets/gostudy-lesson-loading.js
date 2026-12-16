@@ -21,8 +21,7 @@
         (status.hidden && !status.hasAttribute('data-fluenvia-access-pending'))) return;
     if (!status.querySelector('.lesson-loading-track')) {
       const markup = document.createElement('template');
-      markup.innerHTML = '<span class="lesson-loading-brand" aria-hidden="true">Fluenvia</span>'
-      + '<span class="lesson-loading-title" lang="en">Getting ready…</span>'
+      markup.innerHTML = '<span class="lesson-loading-title" lang="en">Getting ready…</span>'
       + '<span class="lesson-loading-track" aria-hidden="true"></span>';
       status.replaceChildren(markup.content);
     }

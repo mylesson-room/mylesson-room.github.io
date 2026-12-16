@@ -130,8 +130,8 @@ const server=http.createServer((req,res)=>{
         assert.deepEqual(await gate.evaluate(el=>{
           const track=el.querySelector('.lesson-loading-track'), brand=el.querySelector('.lesson-loading-brand');
           const bar=getComputedStyle(track,'::before');
-          return [getComputedStyle(track).width,getComputedStyle(brand).position,bar.backgroundColor,bar.animationName,el.querySelector('a')];
-        }),['90px','absolute','rgb(37, 72, 189)','fluenvia-entry-sweep',null]);
+          return [getComputedStyle(track).width,brand, getComputedStyle(el.querySelector('.lesson-loading-title')).fontFamily,bar.backgroundColor,bar.animationName,el.querySelector('a')];
+        }),['90px',null,'Arial, sans-serif','rgb(37, 72, 189)','fluenvia-entry-sweep',null]);
 
         await page.locator('.lesson-card-link').waitFor({state:'attached'});
         assert.equal(await gate.locator(':is(.cards,.vocabulary-home)').count(),0,
