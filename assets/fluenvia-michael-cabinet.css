@@ -201,3 +201,8 @@ body.fluenvia-cabinet-v2 > .top .brand a > svg{width:25px;height:28px;flex:none}
 
 body.fluenvia-cabinet-v2 > .top .profile{line-height:1.15}
 body.fluenvia-cabinet-v2 > .top .avatar{width:40px;height:40px;min-width:40px;min-height:40px;font-size:20px}
+
+/* Student cabinet: approved white canvas and soft lower card shadow. */
+:is(.fluenvia-cabinet-v2,.michael-approved) :is(.cards,.vocab-feature--whole) {
+  box-shadow:0 15px 34px -21px #2f467b4d,0 3px 10px -6px #2f467b20;
+}
