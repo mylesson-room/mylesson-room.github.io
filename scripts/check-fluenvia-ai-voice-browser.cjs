@@ -14,7 +14,9 @@ const bootstrap=()=>{
     request:async(url,opts)=>{
       if (opts.method==='GET') return {ok:true,data:{enabled:true,voice:window.actor==='pilot'}};
       if (!url.includes('?voice=1')) return {ok:true,data:{reply:'Text still works'}};
-      calls++; return {ok:true,data:{sdp:'fake-answer',maxSeconds:60}};
+      calls++;
+      if(window.voiceCapacity) return {ok:false,status:429,data:{error:'voice_capacity'}};
+      return {ok:true,data:{sdp:'fake-answer',maxSeconds:60}};
     }};
   window.login=actor=>{window.actor=actor;document.dispatchEvent(new Event('gostudy-private-authorized'));};
   Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>{
@@ -71,6 +73,15 @@ const bootstrap=()=>{
       assert.equal(await page.evaluate(()=>calls),2);
       assert.equal(await page.evaluate(()=>window.stop),3);
       assert.ok(await dialog.getByRole('textbox',{name:'Сообщение'}).isVisible());
+      await page.evaluate(()=>{window.stallIce=false;window.voiceCapacity=true;});
+      await start.click();
+      await dialog.getByText('Сейчас нет свободного голосового сеанса. Попробуй позже или продолжи текстом.',{exact:true}).waitFor();
+      assert.equal(await page.evaluate(()=>calls),3);
+      assert.equal(await page.evaluate(()=>window.stop),4);
+      await dialog.getByRole('textbox',{name:'Сообщение'}).fill('Continue by text');
+      await dialog.getByRole('button',{name:'Отправить'}).click();
+      await dialog.getByText('Text still works',{exact:true}).waitFor();
+      assert.equal(await page.evaluate(()=>calls),3,'text does not retry the voice request');
       assert.deepEqual(errors,[]);
       await page.close();
     }
