@@ -59,15 +59,15 @@ const server=http.createServer((req,res)=>{
   const spinner=page=>page.locator('.lesson-loading-screen');
   async function checkSpinner(page,{fontSize='40px',reduced=false}={}){
     await spinner(page).waitFor({state:'visible'});
-    assert.equal(await spinner(page).count(),1,'only one branded loader');
+    assert.equal(await spinner(page).count(),1,'only one lesson loader');
     const style=await spinner(page).evaluate(n=>{
       const t=n.querySelector('.lesson-loading-title');
       return [t.textContent,getComputedStyle(n).backgroundColor,getComputedStyle(n).color,
          getComputedStyle(t).fontSize,getComputedStyle(t).fontFamily,getComputedStyle(n.querySelector('.lesson-loading-track'),'::before').animationName];
     });
     assert.deepEqual(style.slice(0,4),['Getting ready…','rgb(248, 247, 249)','rgb(12, 19, 35)',fontSize]);
-    assert.ok(style[4].startsWith('Manrope'));
-    assert.equal(style[5],reduced?'none':'lesson-loading-sweep');
+    assert.ok(style[4].startsWith('Arial'));
+    assert.equal(style[5],reduced?'none':'fluenvia-entry-sweep');
   }
   const settled=async page=>{
     await spinner(page).waitFor({state:'hidden'});
