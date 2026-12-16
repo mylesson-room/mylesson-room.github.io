@@ -82,19 +82,44 @@ const server = createServer(async (req, res) => {
       await page.locator('a.login-back').click();
       await page.waitForURL('**/gostudy.html');
       assert.match(await page.title(), /^Fluenvia/);
-      await verifyPalette();
-      assert.match(await page.locator('h1').textContent(), /Английский с преподавателем/);
-      assert.equal(await page.locator('.product-screen').isVisible(), true);
-      assert.equal(await page.locator('.product-lesson').isVisible(), true);
-      assert.equal(await page.locator('.product-bento article').count(), 4);
-      const hero = page.locator('.product-hero');
-      const heroButton = hero.getByRole('link', {name:'Попробовать задание'});
-      await heroButton.click();
+      assert.match(await page.locator('h1').getAttribute('aria-label'), /Твой английский/);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
+      const touchSanta = page.locator('.touch-santa');
+      if (viewport.width <= 720) {
+        assert.equal(await touchSanta.isVisible(), true);
+        assert.equal(await page.locator('.winter-hat').isVisible(), false);
+        await touchSanta.click();
+      } else {
+        await page.getByRole('button',{name:'Надеть шапку на Деда Мороза'}).click();
+      }
+      await page.locator('.winter-ball').waitFor();
+      assert.equal(await page.locator('.winter-deer').count(),5);
+      assert.equal(await page.locator('.winter-santa.dance').isVisible(),true);
+      const wordCards = page.locator('#words .word-deck article');
+      assert.equal(await wordCards.count(),3);
+      for (const card of await wordCards.all()) assert.equal(await card.isVisible(),true);
+      const boxes=await wordCards.evaluateAll(cards=>cards.map(c=>({top:c.offsetTop,left:c.offsetLeft})));
+      if(viewport.width<=720){assert.ok(boxes[0].top<boxes[1].top && boxes[1].top<boxes[2].top);}
+      else {assert.ok(boxes[0].left<boxes[1].left && boxes[1].left<boxes[2].left);}
+      await page.locator('#translate [data-choice="true"]').click();
+      assert.match(await page.locator('#translate .feedback').textContent(),/Верно/);
+      await page.locator('#write input').fill('available');
+      await page.locator('#write form button').click();
+      assert.match(await page.locator('#write .feedback').textContent(),/Верно/);
+      await page.locator('#play-word').click();
+      await page.waitForFunction(()=>document.querySelector('#word-audio').currentTime>0);
+      await page.locator('#listen [data-choice="true"]').click();
+      assert.match(await page.locator('#listen .feedback').textContent(),/Верно/);
+      assert.equal(await page.locator('#exercises :is(.tile-video,.tile-audio)').count(),2);
+      assert.equal(await page.locator('#assistant :is(.ai-written,.ai-topic,.ai-voice)').count(),3);
+      await page.getByRole('link',{name:'Посмотреть класс',exact:true}).click();
       await page.waitForURL('**/gostudy.html#demo');
       if (process.env.FLUENVIA_LANDING_SCREENSHOTS) {
-        await page.goto(origin + '/gostudy.html');
+        await page.goto(origin + '/gostudy.html#words');
         await page.screenshot({path:'/tmp/fluenvia-landing-' + viewport.width + '.png'});
       }
+      await page.getByRole('link',{name:'Попробовать задание',exact:true}).click();
+      await page.waitForURL('**/gostudy-practice.html#demo');
       await page.locator('[data-demo="practice"]').click();
       await page.locator('#practice [data-answer="true"]').click();
       assert.equal(await page.locator('#practice .feedback').getAttribute('data-correct'), 'true');
@@ -115,3 +140,4 @@ const server = createServer(async (req, res) => {
     server.close();
   }
 })().catch(error => { console.error(error); process.exitCode = 1; });
+
