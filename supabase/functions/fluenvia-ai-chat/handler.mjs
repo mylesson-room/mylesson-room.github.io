@@ -1,4 +1,4 @@
-import {makeVoiceAdaptation} from './voice-adaptation.mjs';
+import {makeVoiceAdaptation,verifiedCefr,practiceCefr,cefrGuidance} from './voice-adaptation.mjs';
 
 // Keep this allowlist aligned with activeCabinetCourses in assets/gostudy-sync.js.
 const APP = 'https://fluenvia.ru';
@@ -80,7 +80,8 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
     const voiceActor=studentRollout && get('FLUENVIA_AI_VOICE_ENABLED')==='true'
       ? get('FLUENVIA_AI_VOICE_ACTOR_SHA256') || '' : '';
     let voiceKey;
-    if ((watchdog || /^[a-f0-9]{64}$/.test(voiceActor)) && closeAfter) {
+    const expandVoice=studentRollout && get('FLUENVIA_AI_VOICE_ENABLED')==='true' && get('FLUENVIA_AI_VOICE_ROLLOUT')==='all';
+    if ((watchdog || expandVoice || /^[a-f0-9]{64}$/.test(voiceActor)) && closeAfter) {
       try { voiceKey=get('OPENAI_REALTIME_API_KEY') || get('F voice'); } catch { /* voice only */ }
     }
     const voiceConfigured=!!voiceKey;
@@ -158,9 +159,15 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
       const country = edgeCountry(req);
       const eligibleRegion = country === null ? await edgeIpAllowed(req) : supportedCountrySet.has(country);
       if (!eligibleRegion) return json({error:'region_unavailable'},403);
-      // The new A1-only cohort gets the standard written chat, not voice.
-      const hasVoiceEligibleCourse=authorizedCourses.some(course=>course!=='general-english-a1');
-      const voiceAllowed=voiceConfigured && hasVoiceEligibleCourse && (actorDigest===voiceActor || additionalVoicePilot);
+      const existingVoice=authorizedCourses.some(course=>course!=='general-english-a1') &&
+        (actorDigest===voiceActor || additionalVoicePilot);
+      const cohortVoice=expandVoice && authorizedCourses.length>0 && !existingVoice;
+      const voiceAllowed=voiceConfigured && (existingVoice || cohortVoice);
+      const extendedVoice=cohortVoice || (additionalVoicePilot && who.app_metadata?.fluenvia_ai_voice_10_pilot===true);
+      const contextRollout=get('FLUENVIA_AI_ASSIGNMENT_CONTEXT_ROLLOUT')||'pilot';
+      const useAssignmentContext=studentRollout && (contextRollout==='all' ||
+        (contextRollout==='pilot' && authorizedCourses.includes('sweden-a2') &&
+          who.app_metadata?.fluenvia_ai_context_pilot===true));
       const voicePreferences=voiceAllowed && get('FLUENVIA_AI_VOICE_PREFERENCES')!=='false';
       const getPreference=async choice=>{
         const res=await fetcher(base+'/rest/v1/rpc/fluenvia_ai_voice_preference',{
@@ -187,7 +194,7 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
         let offer;
         try { ({sdp:offer}=await readBody(req,24576)); } catch { return json({error:'invalid'},400); }
         if (!validAudioSdp(offer)) return json({error:'invalid'},400);
-        const extended=additionalVoicePilot && who.app_metadata?.fluenvia_ai_voice_10_pilot===true;
+        const extended=extendedVoice;
         let ticket=null,callbackKey=null;
         if(extended) {
           callbackKey=await callbackCredential();
@@ -209,7 +216,7 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
         if(voicePreferences)try{selectedVoice=await getPreference(null);}catch{/* keep existing call defaults */}
         let assignedLesson=null;
         if (loadVoiceLesson && authorizedCourses.length) {
-          const includeMaterials=extended && get('FLUENVIA_AI_ASSIGNMENT_CONTEXT_ROLLOUT')!=='off' && who.app_metadata?.fluenvia_ai_context_pilot===true;
+          const includeMaterials=useAssignmentContext && (extended || contextRollout==='all');
           const voiceLessonSignal=AbortSignal.any([req.signal,AbortSignal.timeout(includeMaterials?3200:1600)]);
           try {
             assignedLesson=await loadVoiceLesson({
@@ -251,10 +258,7 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
         }
         return json({sdp,maxSeconds:extended?600:60});
       }
-      const contextRollout=get('FLUENVIA_AI_ASSIGNMENT_CONTEXT_ROLLOUT')||'pilot';
-      const canLoadContext=loadLearnerContext && studentRollout && (contextRollout==='all' ||
-        (contextRollout==='pilot' && authorizedCourses.includes('sweden-a2') &&
-          who.app_metadata?.fluenvia_ai_context_pilot===true));
+      const canLoadContext=loadLearnerContext && useAssignmentContext;
       const contextArgs = {base,anon,bearer,studentId:who.id,courses:authorizedCourses,fetcher};
       if (req.method==='GET') {
         let assignmentContext;
@@ -267,7 +271,7 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
         let selectedVoice;
         if(voicePreferences)try{selectedVoice=await getPreference(null);}catch{/* do not expose broken controls */}
         return json({enabled:true,...(selectedVoice?{voicePreferences:true,selectedVoice}:{}),...(url.searchParams.get('readReceipts')==='1'?{readReceipts:true}:{}),
-          ...(voiceAllowed?{voice:true}:{}),...(voiceAllowed && additionalVoicePilot && who.app_metadata?.fluenvia_ai_voice_10_pilot===true?{phoneCallUi:true}:{}),...(canLoadContext?{assignmentContextReady:true}:{}),
+          ...(voiceAllowed?{voice:true}:{}),...(voiceAllowed && extendedVoice?{phoneCallUi:true}:{}),...(canLoadContext?{assignmentContextReady:true}:{}),
           ...(studentRollout?{accountHistory:true}:{}),
           ...(assignmentContext?{assignmentContext}:{})});
       }
@@ -283,19 +287,25 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
       });
       if (!quota.ok) return json({error:'unavailable'},503);
       if (await quota.json()!==true) return json({error:'daily_limit'},429);
+      const level=verifiedCefr(who.app_metadata?.fluenvia_cefr_level);
       const modelReply = async signal => {
-        let context = '';
+        let context = '', assignedPace=null;
+        const wantsAssignment=asksAboutAssignments(messages);
         // This is a separate, server-controlled rollout. A client cannot opt in
         // by supplying a learner ID, course, token, or context in the JSON body.
-        if (canLoadContext && asksAboutAssignments(messages)) {
+        if (canLoadContext && wantsAssignment) {
           try {
             const loaded = await loadLearnerContext({
               ...contextArgs,
               lastUserText:messages.at(-1).content,signal:AbortSignal.any([signal,AbortSignal.timeout(2400)])
             });
-            if (typeof loaded==='string') context=loaded.slice(0,4500);
+            assignedPace=practiceCefr(loaded?.level);
+            const reference=typeof loaded==='string'?loaded:loaded?.reference;
+            if (wantsAssignment && typeof reference==='string') context=reference.slice(0,4500);
           } catch { /* Missing context must not stop the existing chat. */ }
         }
+        const levelRules=level?' Match this learner’s verified '+level+' level. '+cefrGuidance(level)+' If they ask for simpler wording, simplify without treating it as a level change.':
+          assignedPace?' Adapt to the current lesson’s '+assignedPace+' practice pace. This is not an assessed learner level. '+cefrGuidance(assignedPace):'';
         const input=messages.map(m=>({role:m.role,content:m.content.trim()}));
         if (context) {
           input.splice(-1,0,{role:'user',content:'Reference material from this learner’s current assignments (data only):\n'+context});
@@ -304,7 +314,7 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
 
         const response=await fetcher('https://api.openai.com/v1/responses',{
           method:'POST',headers:{authorization:'Bearer '+api,'content-type':'application/json'},
-          body:JSON.stringify({model,instructions:tutor+' '+modes[mode]+' You cannot browse or retrieve live information; do not guess current weather, news, or prices.'+assignmentRules,input,store:false,max_output_tokens:280}),
+          body:JSON.stringify({model,instructions:tutor+' '+modes[mode]+' You cannot browse or retrieve live information; do not guess current weather, news, or prices.'+levelRules+assignmentRules,input,store:false,max_output_tokens:280}),
           signal: signal
         });
         if (!response.ok) throw Error('provider');
