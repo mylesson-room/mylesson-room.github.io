@@ -115,3 +115,29 @@
   display:flex; gap:.55rem; flex-wrap:wrap; align-items:center;
   max-inline-size:100%; margin-block:.65rem;
 }
+
+/* Protected four-lesson pilot. Content and button roles are unchanged. */
+#lessonPages [data-reviewed-private] :is(.next-lesson-photo,.culture-art,.gostudy-real-photo) {
+ max-inline-size:100%;
+ min-inline-size:0;
+}
+#lessonPages [data-reviewed-private] :is(.next-lesson-photo,.culture-art,.gostudy-real-photo) img {
+ display:block;
+ max-inline-size:100%;
+ block-size:auto;
+ max-block-size:none;
+ aspect-ratio:auto;
+ object-fit:contain;
+}
+#lessonPages [data-reviewed-private] :is(.culture-copy,.culture-intro) {
+ max-inline-size:66ch;
+ min-inline-size:0;
+ overflow-wrap:anywhere;
+}
+#lessonPages [data-reviewed-private] :is(.culture-copy,.culture-intro) .article {
+ font:400 clamp(1.05rem,1.9vw,1.2rem)/1.64 "Fluenvia Literata",Georgia,serif;
+ background:transparent;
+ border:0;
+ padding:0;
+ box-shadow:none;
+}
