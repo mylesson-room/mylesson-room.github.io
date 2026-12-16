@@ -535,6 +535,10 @@
         if (!token) throw Error('missing auth');
         const reply=await api.request(endpoint+'?voice=1',{method:'POST',body:{sdp:peer.localDescription.sdp}},token);
         if (!owns()) return;
+        if (reply?.status===429 && reply.data?.error==='voice_capacity') {
+          stop('Сейчас нет свободного голосового сеанса. Попробуй позже или продолжи текстом.');
+          return;
+        }
         if (reply?.status===429) {stop('Лимит голосовых проб исчерпан или недавний звонок ещё завершается. Текстовый чат доступен.');return;}
         if (!reply?.ok || typeof reply.data?.sdp!=='string') throw Error('voice unavailable');
         const provided=Number(reply.data.maxSeconds);
