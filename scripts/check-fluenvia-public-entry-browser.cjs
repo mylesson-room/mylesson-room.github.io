@@ -52,6 +52,9 @@ const server = createServer(async (req, res) => {
       });
 
       await page.goto(origin + '/');
+      await page.getByRole('heading',{name:'Твой английский. Твой онлайн-класс.'}).waitFor();
+      assert.equal(new URL(page.url()).pathname,'/');
+      await page.getByRole('link',{name:'Войти',exact:true}).click();
       await page.waitForURL('**/login/');
       await page.locator('#unified-login').waitFor();
       assert.equal(await page.title(), 'Вход · Fluenvia');
@@ -80,34 +83,55 @@ const server = createServer(async (req, res) => {
       assert.deepEqual(auth, [{email:'student@example.test',password:'synthetic-pass'}]);
 
       await page.locator('a.login-back').click();
-      await page.waitForURL('**/gostudy.html');
+      await page.waitForURL(origin+'/');
       assert.match(await page.title(), /^Fluenvia/);
-      await verifyPalette();
-      assert.match(await page.locator('h1').textContent(), /Английский с преподавателем/);
-      assert.equal(await page.locator('.product-screen').isVisible(), true);
-      assert.equal(await page.locator('.product-lesson').isVisible(), true);
-      assert.equal(await page.locator('.product-bento article').count(), 4);
-      const hero = page.locator('.product-hero');
-      const heroButton = hero.getByRole('link', {name:'Попробовать задание'});
-      await heroButton.click();
-      await page.waitForURL('**/gostudy.html#demo');
-      if (process.env.FLUENVIA_LANDING_SCREENSHOTS) {
-        await page.goto(origin + '/gostudy.html');
-        await page.screenshot({path:'/tmp/fluenvia-landing-' + viewport.width + '.png'});
+      assert.match(await page.locator('h1').getAttribute('aria-label'), /Твой английский/);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
+      const touchSanta = page.locator('.touch-santa');
+      if (viewport.width <= 720) {
+        assert.equal(await touchSanta.isVisible(), true);
+        assert.equal(await page.locator('.winter-hat').isVisible(), false);
+        await touchSanta.click();
+      } else {
+        await page.getByRole('button',{name:'Надеть шапку на Деда Мороза'}).click();
       }
-      await page.locator('[data-demo="practice"]').click();
-      await page.locator('#practice [data-answer="true"]').click();
-      assert.equal(await page.locator('#practice .feedback').getAttribute('data-correct'), 'true');
-      await page.locator('#start').click();
-      assert.match(await page.locator('#position').textContent(), /1\s*\/\s*15|1.*15/);
-      await page.locator('#choices input').first().check();
-      await page.locator('#forward').click();
-      assert.match(await page.locator('#position').textContent(), /2\s*\/\s*15|2.*15/);
-      await page.locator('.top-login').click();
+      await page.locator('.winter-ball').waitFor();
+      assert.equal(await page.locator('.winter-deer').count(),5);
+      assert.equal(await page.locator('.winter-santa.dance').isVisible(),true);
+      const wordCards = page.locator('#words .word-deck article');
+      assert.equal(await wordCards.count(),3);
+      for (const card of await wordCards.all()) assert.equal(await card.isVisible(),true);
+      const boxes=await wordCards.evaluateAll(cards=>cards.map(c=>({top:c.offsetTop,left:c.offsetLeft})));
+      if(viewport.width<=720){assert.ok(boxes[0].top<boxes[1].top && boxes[1].top<boxes[2].top);}
+      else {assert.ok(boxes[0].left<boxes[1].left && boxes[1].left<boxes[2].left);}
+      await page.locator('#translate [data-choice="true"]').click();
+      assert.match(await page.locator('#translate .feedback').textContent(),/Верно/);
+      await page.locator('#write input').fill('available');
+      await page.locator('#write form button').click();
+      assert.match(await page.locator('#write .feedback').textContent(),/Верно/);
+      await page.locator('#play-word').click();
+      await page.waitForFunction(()=>document.querySelector('#word-audio').currentTime>0);
+      await page.locator('#listen [data-choice="true"]').click();
+      assert.match(await page.locator('#listen .feedback').textContent(),/Верно/);
+      assert.equal(await page.locator('#exercises :is(.tile-video,.tile-audio)').count(),2);
+      assert.equal(await page.locator('#assistant :is(.ai-written,.ai-topic,.ai-voice)').count(),3);
+      await page.getByRole('link',{name:'Посмотреть класс',exact:true}).click();
+      await page.waitForURL(origin+'/#demo');
+      await page.getByRole('button',{name:'Проверить свой уровень'}).click();
+      await page.getByRole('button',{name:'Начать тест'}).click();
+      await page.getByText('Задание 1 из 15',{exact:true}).waitFor();
+      await page.locator('.placement-options input').first().check();
+      await page.getByRole('button',{name:'Дальше',exact:true}).click();
+      await page.getByText('Задание 2 из 15',{exact:true}).waitFor();
+      await page.getByRole('button',{name:'Закрыть тест'}).click();
+      assert.equal(await page.locator('#placement-dialog').isVisible(),false);
+      await page.goto(origin+'/gostudy.html#test');
+      await page.waitForURL(origin+'/#level');
+      await page.getByRole('link',{name:'Войти',exact:true}).click();
       await page.waitForURL('**/login/');
       await page.locator('#unified-login').waitFor();
       assert.deepEqual(errors, []);
-      console.log('PASS public entry ' + viewport.width + 'px: root redirect, brand/palette, login/rejection, demo, quiz, landing links');
+      console.log('PASS public entry ' + viewport.width + 'px: public root, login, three cards, level modal and legacy redirects');
       await page.close();
     }
   } finally {
@@ -115,3 +139,4 @@ const server = createServer(async (req, res) => {
     server.close();
   }
 })().catch(error => { console.error(error); process.exitCode = 1; });
+
