@@ -247,6 +247,7 @@ if sync_updated != sync_source:
 for name, asset in (
     ('gostudy-sync.js', 'gostudy-v1-cabinet.js'),
     ('gostudy-placement.js', 'gostudy-finance-live.js'),
+    ('fluenvia-michael-light-loader.js', 'gostudy-homework.js'),
     ('gostudy-sweden-assignment-student.js', 'gostudy-finance-live.js'),
     ('gostudy-v1-classroom.js', 'gostudy-finance-live.js'),
 ):
@@ -346,14 +347,18 @@ for path in sorted(ROOT.glob('*.html')):
     html = path.read_text()
     before = html
     reviewed_style = 'assets/fluenvia-exercise-reviewed.css'
-    if 'assets/gostudy-v1-exercises.js' in html and not any(marker in html for marker in (
+    reviewed_special = path.name in {
+        'business-ai-finance-b2-02.html', 'business-ai-finance-b2-02-new.html', 'ielts-reading-04.html',
+    }
+    if ('assets/gostudy-v1-exercises.js' in html or reviewed_special) and not any(marker in html for marker in (
         'data-homework-layout', 'data-homework-only', 'data-finance-homework',
         'data-vietnam-homework', 'data-fluenvia-homework', 'data-homework-single-page',
         'data-localized-exercise-labels', 'data-page-scope="general-a1-1a"',
     )) and 'homework' not in path.stem:
-        exercise_src = 'assets/gostudy-v1-exercises.js'
-        html = re.sub(r'(assets/gostudy-v1-exercises\.js)(?:\?v=[\w-]+)?(?=["\'])',
-                      lambda m: f'{m[1]}?v={digest(exercise_src)}', html)
+        for reviewed_asset in ('gostudy-v1-exercises', 'gostudy-ielts-reading', 'gostudy-placement',
+                               'gostudy-homework', 'fluenvia-michael-light-loader'):
+            html = re.sub(r'(assets/'+reviewed_asset+r'\.js)(?:\?v=[\w-]+)?(?=["\'])',
+                          lambda m: f'{m[1]}?v={digest(m[1])}', html)
         reviewed_link = f'<link rel="stylesheet" id="fluenvia-exercise-reviewed" href="{reviewed_style}?v={digest(reviewed_style)}">'
         if 'id="fluenvia-exercise-reviewed"' in html:
             html = re.sub(r'<link[^>]+id="fluenvia-exercise-reviewed"[^>]*>', reviewed_link, html, count=1)

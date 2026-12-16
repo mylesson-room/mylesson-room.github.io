@@ -51,8 +51,38 @@ async function saveAssignment(room,record){
  if(record.exists) return api(assignmentEditUrl(room.student_id),{method:'PATCH',body:{exercise_ids:record.ids,published_at:record.publishedAt,updated_at:new Date().toISOString()}});
  return api('/rest/v1/gostudy_homework_assignments',{method:'POST',body:{...base,exercise_ids:record.ids,published_at:record.publishedAt}});
 }
+/* Explicit adapter for canonical Finance 02 and the Light shell that loads it. */
+function reviewFinance02(config, defs){
+ if(config.key!=='gostudy-business-ai-finance-b2-02-v1')return;
+ const mechanisms=[39,14,6,23,38,40,39];
+ for(let i=0;i<mechanisms.length;i++){
+  const panel=document.querySelector('#page-'+i+' .panel');
+  const title=panel?.querySelector('.activity-titles h2'), lead=panel?.querySelector('.lead');
+  if(!panel||!title||!lead)continue;
+  panel.dataset.fluenviaExercisePresentation='reviewed-02';
+  panel.dataset.reviewedAuthored='';
+  panel.dataset.reviewedMechanism=String(mechanisms[i]);
+  title.classList.add('reviewed-exercise-title');
+  // Drop the duplicate visible ordinal; the authored title and content otherwise stay put.
+  if(title.childElementCount===0)title.textContent=title.textContent.replace(/^\d+\.\s*/, '');
+  if(!lead.querySelector('.reviewed-exercise-number')){
+   const number=document.createElement('span');number.className='reviewed-exercise-number';
+   number.textContent=String(i+1);
+   lead.classList.add('reviewed-finance-instruction');
+   lead.prepend(number);
+  }
+ }
+ for(const exercise of defs){
+  if(exercise.page>=mechanisms.length||!exercise.element)continue; // writing is the homework menu, not a lesson exercise
+  exercise.element.dataset.reviewedMechanism=String(
+    exercise.id===config.exerciseIds.decisionNotes || exercise.id===config.exerciseIds.finalOpinion ? 43 : mechanisms[exercise.page]);
+  const row=exercise.element.closest('.term,.question-item,.gap-item,.field-label')||exercise.element;
+  row.dataset.reviewedRow=exercise.element.dataset.reviewedMechanism;
+ }
+}
 function renderLesson(config){
  const defs=definitions(config);
+ reviewFinance02(config,defs);
  let room=null,record=null, busy=false;
  const nav=document.querySelector('#lessonSections');
  const status=document.createElement('p');status.className='homework-draft-status';status.setAttribute('role','status');

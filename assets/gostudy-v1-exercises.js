@@ -142,7 +142,7 @@
         const number = ++reviewedNumber;
         // For reading/media the title belongs with the material; the instruction comes first.
         const head = instruction
-          ? '<p class="reviewed-exercise-instruction">'+escape(instruction)+'</p>'
+          ? '<p class="lead reviewed-exercise-instruction">'+escape(instruction)+'</p>'
           : '<h2 class="reviewed-exercise-title">'+escape(title)+'</h2>';
         return '<section id="page-'+page+'" class="page"><div class="panel" data-fluenvia-exercise-presentation="reviewed-02"'+
           (authored ? ' data-reviewed-mechanism="'+step.reviewed02.mechanism+'" data-reviewed-authored' : '')+'>'+
