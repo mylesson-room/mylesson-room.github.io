@@ -30,8 +30,10 @@
   const attach=()=>{
     const panel=findPanel();
     if(!panel || panel.querySelector('.sweden-listening'))return false;
-    const introduction=panel.querySelector('.lead');
-    if(introduction)introduction.after(box);else panel.prepend(box);
+    const reviewed=panel.hasAttribute('data-fluenvia-exercise-presentation');
+    const lead=reviewed?panel.querySelector(':scope > .reviewed-exercise-title')||panel.querySelector(':scope > .activity-head'):panel.querySelector('.lead');
+    if(reviewed)box.dataset.reviewedMedium='listening';
+    if(lead)lead.after(box);else panel.prepend(box);
     return true;
   };
   if(!attach()){

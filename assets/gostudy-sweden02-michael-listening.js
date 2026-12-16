@@ -22,7 +22,9 @@
    const panel=document.querySelector('#page-4 .panel');
    if(!panel)return false;
    if(panel.querySelector('#sweden02-original-recording')){mounted=true;return true;}
-   const lead=panel.querySelector('.lead');
+   const reviewed=panel.hasAttribute('data-fluenvia-exercise-presentation');
+   const lead=reviewed?panel.querySelector(':scope > .reviewed-exercise-title')||panel.querySelector(':scope > .activity-head'):panel.querySelector('.lead');
+   if(reviewed)box.dataset.reviewedMedium='listening';
    if(lead)lead.after(box);else panel.prepend(box);
    mounted=true;return true;
  }

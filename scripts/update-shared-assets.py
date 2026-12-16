@@ -247,6 +247,7 @@ if sync_updated != sync_source:
 for name, asset in (
     ('gostudy-sync.js', 'gostudy-v1-cabinet.js'),
     ('gostudy-placement.js', 'gostudy-finance-live.js'),
+    ('fluenvia-michael-light-loader.js', 'gostudy-homework.js'),
     ('gostudy-sweden-assignment-student.js', 'gostudy-finance-live.js'),
     ('gostudy-v1-classroom.js', 'gostudy-finance-live.js'),
 ):
@@ -344,6 +345,47 @@ if clean_lesson_entry.exists():
 # Human lesson chat only; keep the composer and line-break styles in one bundle.
 for path in sorted(ROOT.glob('*.html')):
     html = path.read_text()
+    before = html
+    reviewed_style = 'assets/fluenvia-exercise-reviewed.css'
+    reviewed_private = path.name in {
+        'general-english-b1-stories-02.html', 'general-english-b1-stories-03.html',
+        'travel-a2-culture-shock.html', 'general-english-a1-01.html',
+        'engineering-c1-01.html', 'feed-b2-how-trends-take-off.html', 'english-placement.html',
+        'general-english-b2-02.html', 'irina-hotel-a2-06.html', 'irina-hotel-a2-07.html',
+        'pharma-c1-ai-accountability.html', 'regina-travel-b1-02.html',
+        'barcelona-appeal-b2-04.html', 'business-ai-b2c1-03.html', 'general-english-b1-01.html',
+        'art-b1-03.html', 'sweden-a2-03.html', 'sweden-a2-02-michael.html',
+        'art-b1-04.html', 'art-b1-05.html', 'art-b1-06.html', 'art-b1-07.html', 'art-b1-08.html',
+        'finance-b1-business-models.html', 'business-ai-finance-b2-03.html', 'business-ai-finance-b2-04.html',
+    }
+    if reviewed_private:
+        if 'data-lesson-slug=' not in html and 'data-reviewed-lesson=' not in html:
+            html = html.replace('<body ', f'<body data-reviewed-lesson="{path.stem}" ', 1)
+        reviewed_manifest = 'assets/fluenvia-reviewed-private.js'
+        script = f'<script id="fluenvia-reviewed-private" src="{reviewed_manifest}?v={digest(reviewed_manifest)}"></script>'
+        if 'id="fluenvia-reviewed-private"' in html:
+            html = re.sub(r'<script[^>]+id="fluenvia-reviewed-private"[^>]*></script>', script, html, count=1)
+        else:
+            html = html.replace('</head>', script + '\n</head>', 1)
+    reviewed_special = path.name in {
+        'business-ai-finance-b2-02.html', 'business-ai-finance-b2-02-new.html', 'ielts-reading-04.html',
+    }
+    if ('assets/gostudy-v1-exercises.js' in html or reviewed_special or reviewed_private) and not any(marker in html for marker in (
+        'data-homework-layout', 'data-homework-only', 'data-finance-homework',
+        'data-vietnam-homework', 'data-fluenvia-homework', 'data-homework-single-page',
+    )) and (reviewed_private or not any(marker in html for marker in (
+        'data-localized-exercise-labels', 'data-page-scope="general-a1-1a"',
+    ))) and 'homework' not in path.stem:
+        for reviewed_asset in ('gostudy-v1-exercises', 'gostudy-ielts-reading', 'gostudy-placement',
+                               'gostudy-homework', 'fluenvia-michael-light-loader',
+                               'gostudy-sweden02-michael-listening', 'gostudy-sweden03-listening'):
+            html = re.sub(r'(assets/'+reviewed_asset+r'\.js)(?:\?v=[\w-]+)?(?=["\'])',
+                          lambda m: f'{m[1]}?v={digest(m[1])}', html)
+        reviewed_link = f'<link rel="stylesheet" id="fluenvia-exercise-reviewed" href="{reviewed_style}?v={digest(reviewed_style)}">'
+        if 'id="fluenvia-exercise-reviewed"' in html:
+            html = re.sub(r'<link[^>]+id="fluenvia-exercise-reviewed"[^>]*>', reviewed_link, html, count=1)
+        else:
+            html = html.replace('</head>', reviewed_link + '\n</head>', 1)
     composer = 'assets/gostudy-classroom-composer.js'
     human_chat = (any(asset in html for asset in (
         'assets/gostudy-v1-lesson.js', 'assets/gostudy-v1-classroom.js',
@@ -359,8 +401,8 @@ for path in sorted(ROOT.glob('*.html')):
             html = html.replace('</head>', f'<script src="{composer}?v={digest(composer)}"></script>\n</head>', 1)
         if css not in html:
             html = html.replace('</head>', f'<link rel="stylesheet" href="{css}?v={digest(css)}">\n</head>', 1)
-        if html != path.read_text():
-            path.write_text(html)
+    if html != before:
+        path.write_text(html)
 
 # Build all clean entry points from the exact final templates after asset hashes.
 import runpy
