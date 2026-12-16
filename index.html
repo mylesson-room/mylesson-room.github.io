@@ -78,6 +78,12 @@
 #platform .caption .feature-two-tone span{display:block}
 #platform .caption .feature-two-tone span:first-child{color:var(--green)}
 </style>
+<style>
+@media (hover:none) and (pointer:coarse) and (prefers-reduced-motion:no-preference){
+  #winter-hero .actions>a.btn{transition:transform .16s ease-out}
+  #winter-hero .actions>a.btn[data-fluenvia-touch-press]{transform:scale(.96);transition-duration:.075s}
+}
+</style>
 </head><body><header class="wrap" id="top"><a class="logo" href="#" aria-label="Fluenvia, в начало"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+CiAgPHBhdGggZmlsbD0iIzU0ODRmZiIgZD0iTTMgMjkgMTUgNmgxNkwxOSAzMWMtMiA1LTcgNi0xMSA2SDRjLTMgMC00LTQtMS04WiIvPgogIDxwYXRoIGZpbGw9IiMxNTNjYWEiIGQ9Ik0xMyAxMWMyLTUgNS03IDktN2gxM2M0IDAgNCAzIDIgN2wtMyA2SDEwWiIvPgogIDxwYXRoIGZpbGw9IiMyZTY0ZWQiIGQ9Ik04IDIxaDIwbC01IDEwSDNaIiBvcGFjaXR5PSIuODUiLz4KPC9zdmc+Cg==" width="25" height="25" alt="">Fluenvia</a><nav class="nav" aria-label="Навигация"><a class="login" href="/login/">Войти</a></nav></header>
 <main id="landing">
 <section class="hero wrap" id="winter-hero"><span class="kicker">Индивидуальные уроки английского</span><h1 aria-label="Твой английский. Твой онлайн-класс."><span id="winter-t">Т</span>вой английский.<br><em>Твой онлайн-класс.</em></h1><div class="actions"><a class="btn" href="#book">Записаться на урок</a><a class="btn light" href="#demo">Посмотреть класс</a></div>
@@ -136,4 +142,25 @@
 
 <footer class="wrap"><span>Fluenvia · Английский онлайн</span><a href="/login/">Вход для учеников</a></footer>
 <script defer src="/assets/landing-winter/winter.js?v=d4c7044ccbc"></script><script defer src="/assets/landing-winter/placement.js?v=23becf1cec23"></script><script defer src="/assets/landing-winter/card-motion.js?v=8c570fb3c99f"></script><script defer src="/assets/landing-winter/snow-wind.js?v=353836ec5176"></script>
+<script>
+{
+ const touchMotion=matchMedia('(hover:none) and (pointer:coarse) and (prefers-reduced-motion:no-preference)');
+ const activePress=new Map();const lastTimer=new WeakMap();
+ const resetPress=card=>{clearTimeout(lastTimer.get(card));delete card.dataset.fluenviaTouchPress};
+ for(const card of document.querySelectorAll('#winter-hero .actions>a.btn')){
+  card.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='touch'||!touchMotion.matches||!e.isPrimary)return;
+    clearTimeout(lastTimer.get(card));card.dataset.fluenviaTouchPress='';activePress.set(e.pointerId,{card,since:performance.now()});
+  },{passive:true});
+ }
+ for(const event of ['pointerup','pointercancel']){
+   addEventListener(event,e=>{
+     const press=activePress.get(e.pointerId);if(!press)return;activePress.delete(e.pointerId);
+     if(event==='pointercancel'){resetPress(press.card);return;}
+     const wait=Math.max(0,85-(performance.now()-press.since));lastTimer.set(press.card,setTimeout(()=>resetPress(press.card),wait));
+   },{capture:true,passive:true});
+ }
+ touchMotion.addEventListener('change',()=>{for(const p of activePress.values())resetPress(p.card);activePress.clear();});
+}
+</script>
 </body></html>
