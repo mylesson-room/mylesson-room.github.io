@@ -7,7 +7,7 @@ const css = fs.readFileSync('assets/fluenvia-exercise-reviewed.css','utf8');
 const src = fs.readFileSync('assets/gostudy-v1-exercises.js','utf8');
 function render(steps, flags = []) {
   const pageRoot = {innerHTML:'',querySelectorAll:()=>[]};
-  const document = {getElementById:()=>pageRoot,addEventListener(){},body:{hasAttribute:x=>flags.includes(x),getAttribute:x=>x==='data-page-scope' && flags.includes('general-a1-1a')?'general-a1-1a':null}};
+  const document = {getElementById:()=>pageRoot,addEventListener(){},body:{hasAttribute:x=>x==='data-reviewed-lesson'||flags.includes(x),getAttribute:x=>x==='data-page-scope' && flags.includes('general-a1-1a')?'general-a1-1a':null}};
   const window = {GoStudyOptionPicker:{markup:()=>'<details class="definition-picker"></details>'}};
   vm.runInNewContext(src,{document,window});
   const result = window.GoStudyExercises.render({steps},escape);

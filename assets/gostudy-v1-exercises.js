@@ -7,6 +7,7 @@
       'data-fluenvia-homework','data-finance-homework','data-vietnam-homework',
       'data-localized-exercise-labels',
     ].some(name=>document.body.hasAttribute(name)) &&
+      document.body.hasAttribute('data-reviewed-lesson') &&
       document.body.getAttribute('data-page-scope') !== 'general-a1-1a' &&
       !window.FluenviaReviewedPrivate?.has(reviewedSlug);
     const reviewedPrivate = ![
@@ -152,7 +153,7 @@
           typeof translation?.english === 'string' && translation.english.trim().length > 0 &&
           translation.english.length <= 1200 && !/[А-Яа-яЁё]/.test(translation.english);
         const instruction = String((translated
-          ? translation.english : (authored ? step.reviewed02.instruction : step.instruction)) || '').trim();
+          ? translation.english : (scoped?.instruction ?? (authored ? step.reviewed02.instruction : step.instruction))) || '').trim();
         const number = ++reviewedNumber;
         // For reading/media the title belongs with the material; the instruction comes first.
         const head = instruction

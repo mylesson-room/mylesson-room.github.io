@@ -357,6 +357,7 @@ for path in sorted(ROOT.glob('*.html')):
         'art-b1-03.html', 'sweden-a2-03.html', 'sweden-a2-02-michael.html',
         'art-b1-04.html', 'art-b1-05.html', 'art-b1-06.html', 'art-b1-07.html', 'art-b1-08.html',
         'finance-b1-business-models.html', 'business-ai-finance-b2-03.html', 'business-ai-finance-b2-04.html',
+        'tiktok-a2.html', 'my-trip-to-vietnam-a2.html', 'first-sales-c1-03.html',
     }
     if reviewed_private:
         if 'data-lesson-slug=' not in html and 'data-reviewed-lesson=' not in html:
@@ -370,7 +371,7 @@ for path in sorted(ROOT.glob('*.html')):
     reviewed_special = path.name in {
         'business-ai-finance-b2-02.html', 'business-ai-finance-b2-02-new.html', 'ielts-reading-04.html',
     }
-    if ('assets/gostudy-v1-exercises.js' in html or reviewed_special or reviewed_private) and not any(marker in html for marker in (
+    if (reviewed_special or reviewed_private) and not any(marker in html for marker in (
         'data-homework-layout', 'data-homework-only', 'data-finance-homework',
         'data-vietnam-homework', 'data-fluenvia-homework', 'data-homework-single-page',
     )) and (reviewed_private or not any(marker in html for marker in (
