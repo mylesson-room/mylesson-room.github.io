@@ -126,16 +126,3 @@ body{font-family:Literata,Georgia,serif;font-optical-sizing:auto;overflow-x:clip
   [data-hover-tilt]{rotate:0 1 0 0deg;translate:0 0;transition:rotate .22s ease-out,translate .22s ease-out}
   [data-hover-tilt].is-tilting{rotate:var(--hover-axis-x,0) var(--hover-axis-y,1) 0 var(--hover-angle,0deg);translate:0 -3px;transition-duration:.14s}
 }
-
-/* Feature counters sit in the outer corners, separate from the section titles. */
-.sections .split:has(>.section-corner-count){position:relative}
-.section-corner-count{position:absolute;z-index:1;inset:9px auto auto -16px;pointer-events:none;color:#607aa1;font:italic 400 clamp(34px,4.1vw,56px)/1 Georgia,serif;letter-spacing:-.065em;transform:rotate(-12deg);transform-origin:center;font-variant-numeric:lining-nums}
-.sections .split.reverse>.section-corner-count{inset:17px -16px auto auto;transform:rotate(11deg)}
-.sections .words-section>.section-corner-count{top:14px}
-@media(max-width:1200px){.section-corner-count{left:4px}.sections .split.reverse>.section-corner-count{right:4px}}
-@media(max-width:850px){.sections .split:has(>.section-corner-count){padding-top:37px}.section-corner-count,.sections .split.reverse>.section-corner-count{top:4px;font-size:33px}}
-@media(max-width:720px){.sections .split:has(>.section-corner-count){padding-top:43px}.section-corner-count{left:5px}.sections .split.reverse>.section-corner-count{right:5px}.sections .words-section>.section-corner-count{top:4px}}
-
-@media(min-width:851px){.sections .words-section:has(>.section-corner-count){padding-top:82px}}
-
-@media(max-width:850px){.sections .words-section:has(>.section-corner-count){padding-top:54px}.sections .words-section>.section-corner-count{top:4px}}
