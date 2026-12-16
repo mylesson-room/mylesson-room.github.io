@@ -14,6 +14,7 @@ window.GoStudyPrivateAccess = { supportsResponseStream:true, userId: () => windo
       if(window.user === 'student-one' && window.holdProbe) {
         return new Promise(resolve => { window.finishProbe = () => resolve({ok:true, data:{enabled:true,readReceipts:url.includes('?readReceipts=1')}}); });
       }
+      if (window.user === 'tutor-enabled') return {ok:true,data:{enabled:true,voice:true,phoneCallUi:true,voicePreferences:true,selectedVoice:'marin'}};
       return window.user === 'restricted' ? {ok:false, data:{error:'region_unavailable'}}
         : window.user === 'forbidden' ? {ok:false, data:{error:'forbidden'}} : {ok:true, data:{enabled:true,readReceipts:url.includes('?readReceipts=1') && user!=='legacy'}};
     }
@@ -223,10 +224,11 @@ const initial = 'https://fluenvia-test.invalid/cabinet/';
       await expect(()=>window.gets > 0);
       assert.equal(await entry.isVisible(),false);
       await page.reload();
-      await login('student-one');
+      await login('tutor-enabled');
       await entry.click();
       await drawer().waitFor();
       assert.equal(await drawer().getByRole('heading',{name:'Чат с ИИ'}).count(),1);
+      assert.equal(await drawer().locator('.ai-chat-phone-call').count(),1);
       await page.evaluate(()=>window.login(null));
       await expect(()=>!document.querySelector('.fluenvia-ai-lesson-entry:not([hidden])') && !document.querySelector('dialog[open]'));
     }
