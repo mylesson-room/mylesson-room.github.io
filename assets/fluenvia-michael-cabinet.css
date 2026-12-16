@@ -1,5 +1,5 @@
 /* Approved Fluenvia cabinet composition; every rule is opt-in scoped. */
-body:is(.fluenvia-cabinet-v2,.michael-approved){--ink:#0c1323;--muted:#5d6479;--blue:#2548bd;background:#f8f7f9;color:var(--ink);font-family:Manrope,Arial,sans-serif;min-height:100dvh}
+body:is(.fluenvia-cabinet-v2,.michael-approved){--ink:#0c1323;--muted:#5d6479;--blue:#2548bd;background:#fff;color:var(--ink);font-family:Manrope,Arial,sans-serif;min-height:100dvh}
 :is(.fluenvia-cabinet-v2,.michael-approved) .top{position:relative;display:flex;flex-wrap:nowrap;height:96px;min-height:96px;padding:14px 4%;gap:28px;background:#fcfbfc;border:0;box-shadow:none}
 :is(.fluenvia-cabinet-v2,.michael-approved) .brand{flex:none;font-size:34px;letter-spacing:-1.3px}
 :is(.fluenvia-cabinet-v2,.michael-approved) .brand a{display:flex;align-items:center;gap:10px;color:#0c1323}
@@ -201,3 +201,8 @@ body.fluenvia-cabinet-v2 > .top .brand a > svg{width:25px;height:28px;flex:none}
 
 body.fluenvia-cabinet-v2 > .top .profile{line-height:1.15}
 body.fluenvia-cabinet-v2 > .top .avatar{width:40px;height:40px;min-width:40px;min-height:40px;font-size:20px}
+
+/* Student cabinet: approved white canvas and soft lower card shadow. */
+:is(.fluenvia-cabinet-v2,.michael-approved) :is(.cards,.vocab-feature--whole) {
+  box-shadow:0 15px 34px -21px #3939394d,0 3px 10px -6px #39393920;
+}
