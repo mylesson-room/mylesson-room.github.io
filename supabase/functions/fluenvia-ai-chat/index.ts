@@ -14,9 +14,10 @@ Deno.serve(makeHandler({
   closeAfter: typeof EdgeRuntime === 'undefined' ? null : (hangup:()=>Promise<void>,ms:number) => {
     EdgeRuntime.waitUntil(new Promise<void>(resolve=>setTimeout(resolve,ms)).then(hangup).catch(()=>{}));
   },
-  loadLearnerContext: async (args: Parameters<typeof readAssignmentContext>[0] & {summaryOnly?:boolean,lastUserText?:string}) => {
-    const context=await readAssignmentContext(args);
-    if(!args.summaryOnly) return assignmentContextMessage(context,args.lastUserText);
+  loadLearnerContext: async (args: Parameters<typeof readAssignmentContext>[0] & {summaryOnly?:boolean,levelOnly?:boolean,lastUserText?:string}) => {
+    const context=await readAssignmentContext({...args,lessonOnly:args.levelOnly});
+    if(!args.summaryOnly) return {level:context.status==='current'?context.lesson?.level:null,
+      reference:args.levelOnly?'':assignmentContextMessage(context,args.lastUserText)};
     if(context.status!=='current') return {status:context.status};
     const summarize=(value?:{title:string,hasMaterial:boolean}|null)=>value?{
       title:value.title,status:value.hasMaterial?'available':'unavailable',
