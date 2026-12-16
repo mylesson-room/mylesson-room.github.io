@@ -23,12 +23,23 @@ function show(){
  const h=el('h3',q.prompt,{lang:'en'});body.append(bar,h);
  if(q.passage)body.append(el('blockquote',q.passage,{lang:'en',class:'placement-passage'}));
  if(q.type==='listening'){const audio=el('audio',null,{controls:'',preload:'none',src:'/assets/landing-winter/'+q.audio,'aria-label':'Аудио к заданию'});const error=el('p',null,{role:'status'});audio.addEventListener('error',()=>{error.textContent='Аудио не загрузилось. Проверь интернет и нажми «Послушать» ещё раз.'});body.append(el('p','Послушай запись и выбери ответ. Можно прослушать ещё раз.'),audio,error);}
+
  const choices=el('fieldset',null,{class:'placement-options','aria-label':'Варианты ответа'});
- const actions=el('div',null,{class:'placement-nav'});const back=btn('Назад',()=>{if(index>0){index--;show()}},true);
- const next=btn(index===bank.length-1?'Узнать уровень':'Дальше',()=>{if(answers[index]<0)return;if(index+1<bank.length){index++;show()}else result();});
- next.disabled=answers[index]<0;back.disabled=index===0;
- q.options.forEach((answer,j)=>{const label=el('label',null,{lang:'en'});const input=el('input',null,{type:'radio',name:'placement-answer',value:j});input.checked=answers[index]===j;input.addEventListener('change',()=>{answers[index]=j;next.disabled=false;});label.append(input,el('span',answer));choices.append(label)});
- actions.append(back,next);body.append(choices,actions);focusTitle(h);
+ const actions=el('div',null,{class:'placement-nav'});
+ const back=btn('Назад',()=>{if(index>0){index--;show()}},true);
+ back.disabled=index===0;
+ let chosen=false;
+ q.options.forEach((answer,j)=>{
+  const option=el('button',null,{type:'button',lang:'en',class:'placement-choice','aria-pressed':String(answers[index]===j)});
+  option.append(el('span',null,{class:'placement-choice-dot','aria-hidden':'true'}),el('span',answer));
+  option.addEventListener('click',()=>{
+   if(chosen)return;chosen=true;
+   answers[index]=j;
+   if(index+1<bank.length){index++;show()}else result();
+  });
+  choices.append(option);
+ });
+ actions.append(back);body.append(choices,actions);focusTitle(h);
 }
 function result(){
  phase='result';clear();
@@ -44,7 +55,7 @@ function result(){
  const h=el('h3','Твой примерный уровень');body.append(h,el('div',best,{class:'placement-result-level'}),el('p',`Правильных ответов: ${total} из ${bank.length}.`),el('p','Это ориентир по короткому тесту: он не проверяет разговорную речь. На пробном уроке уточним уровень и разберём, что стоит подтянуть.'));
  const wrap=el('div',null,{class:'placement-result-actions'});
  const trial=el('a','Записаться на пробный урок',{class:'btn',href:'#book'});trial.addEventListener('click',()=>{dialog.close();requestAnimationFrame(()=>document.querySelector('#trial-booking-form input')?.focus({preventScroll:true}));});
- wrap.append(trial,btn('Пройти заново',intro,true));body.append(wrap);focusTitle(h);
+ wrap.append(trial,btn('Пройти заново',intro,true),btn('Назад',()=>{index=bank.length-1;show()},true));body.append(wrap);focusTitle(h);
 }
 open?.addEventListener('click',()=>{if(!dialog.open){dialog.showModal();if(phase==='intro')intro();close.focus();}});
 close?.addEventListener('click',()=>dialog.close());document.getElementById('placement-start')?.addEventListener('click',begin);
