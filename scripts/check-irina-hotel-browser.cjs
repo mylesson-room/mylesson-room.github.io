@@ -29,6 +29,8 @@ async function context(browser,base,id,mobile=false){
   if(u.pathname.endsWith('/gostudy_classroom_events'))return respond(events.filter(e=>e.seq>Number(u.searchParams.get('seq')?.slice(3)||0)));
   if(u.pathname.endsWith('/gostudy_classroom_send')){const b=req.postDataJSON();assert.equal(b.p_room,room);assert.ok([student,teacher].includes(uid));events.push({seq:events.length+1,actor:uid,kind:b.p_kind,payload:b.p_payload});return respond(true);}
   if(u.pathname.endsWith('/gostudy-jaas-classroom-token')){const b=req.postDataJSON();assert.equal(b.course,'country-house');assert.equal(b.lessonPath,'country-house-a2-04.html');assert.equal(b.studentId,uid===teacher?student:null);videoTokens++;return respond({appId:'vpaas-magic-cookie-fixture',room:'gostudy-classroom-country-house-'+student.replaceAll('-',''),jwt:'synthetic-video'});}
+  if(u.origin==='https://kawfqlohguwvmmplvrny.supabase.co'&&u.pathname==='/functions/v1/fluenvia-ai-chat'&&req.method()==='GET'&&uid===student)
+   return respond({error:'forbidden'},403);
   throw Error('Unexpected external request: '+u.pathname);
  });return ctx;
 }
@@ -48,6 +50,7 @@ const nav=async(p,n)=>{await openSections(p);await p.locator('#lessonSections bu
     assert.equal(await page.locator('#lessonPages').isVisible(),false,'Content stays gated until ready');
    }
    for(const p of [sp,tp]){await p.locator('#lessonPages .page.active').waitFor();await p.waitForFunction(()=>window.FinanceLive?.connected());assert.equal(await p.locator('#lessonPages .page').count(),7);assert.equal(await p.locator('#selectionTranslate').count(),1);assert.equal(await p.locator('.jaas-connect').count(),1);}
+   for(const p of [sp,tp])assert.equal(await p.locator('.fluenvia-ai-lesson-entry:visible').count(),0,'No tutor launcher without API entitlement');
    assert.match(await tp.locator('.lesson-home-link').getAttribute('href'),/gostudy-teacher/);
    for(const page of [sp,tp]){
     assert.equal(await page.locator('.classroom-access').isVisible(),false,'No legacy opening/retry strip on successful entry');
