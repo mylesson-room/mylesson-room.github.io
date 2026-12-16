@@ -293,11 +293,11 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
         const wantsAssignment=asksAboutAssignments(messages);
         // This is a separate, server-controlled rollout. A client cannot opt in
         // by supplying a learner ID, course, token, or context in the JSON body.
-        if (canLoadContext && (wantsAssignment || !level)) {
+        if (canLoadContext && wantsAssignment) {
           try {
             const loaded = await loadLearnerContext({
               ...contextArgs,
-              levelOnly:!wantsAssignment,lastUserText:messages.at(-1).content,signal:AbortSignal.any([signal,AbortSignal.timeout(2400)])
+              lastUserText:messages.at(-1).content,signal:AbortSignal.any([signal,AbortSignal.timeout(2400)])
             });
             assignedPace=practiceCefr(loaded?.level);
             const reference=typeof loaded==='string'?loaded:loaded?.reference;
