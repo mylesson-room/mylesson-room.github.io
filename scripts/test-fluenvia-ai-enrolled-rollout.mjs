@@ -66,11 +66,11 @@ test('both provider requests receive only the verified learner assignment and ne
     app_metadata:{fluenvia_cefr_level:'unknown'},user_metadata:{fluenvia_cefr_level:'C2'}});
    if(path.endsWith('/gostudy_my_destinations'))return Response.json([{course:'art-b1'}]);
    if(path.endsWith('/fluenvia_ai_voice10_callback_credential'))return Response.json('eyJfake.fake.fake');
-   if(path.endsWith('/fluenvia_ai_take_voice10_call')){
+   if(path.endsWith('/fluenvia_ai_take_cohort_voice10_call')){
     assert.deepEqual(JSON.parse(options.body),{p_actor:id});return Response.json(id);
    }
    if(path.endsWith('/fluenvia_ai_voice_preference'))return Response.json('marin');
-   if(path.endsWith('/fluenvia_ai_register_voice10_call'))return Response.json(true);
+   if(path.endsWith('/fluenvia_ai_register_cohort_voice10_call'))return Response.json(true);
    if(path.endsWith('/fluenvia_ai_take_student_turn'))return Response.json(true);
    if(path.endsWith('/realtime/calls')){
     voiceOptions=JSON.parse(options.body.get('session'));
