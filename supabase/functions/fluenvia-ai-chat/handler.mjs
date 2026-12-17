@@ -80,7 +80,7 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
     const voiceActor=studentRollout && get('FLUENVIA_AI_VOICE_ENABLED')==='true'
       ? get('FLUENVIA_AI_VOICE_ACTOR_SHA256') || '' : '';
     let voiceKey;
-    const expandVoice=studentRollout && get('FLUENVIA_AI_VOICE_ENABLED')==='true' && get('FLUENVIA_AI_VOICE_ROLLOUT')==='all';
+    const expandVoice=studentRollout && get('FLUENVIA_AI_VOICE_ENABLED')==='true' && !['off','pilot'].includes(get('FLUENVIA_AI_VOICE_ROLLOUT'));
     if ((watchdog || expandVoice || /^[a-f0-9]{64}$/.test(voiceActor)) && closeAfter) {
       try { voiceKey=get('OPENAI_REALTIME_API_KEY') || get('F voice'); } catch { /* voice only */ }
     }
@@ -161,11 +161,18 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
       if (!eligibleRegion) return json({error:'region_unavailable'},403);
       const existingVoice=authorizedCourses.some(course=>course!=='general-english-a1') &&
         (actorDigest===voiceActor || additionalVoicePilot);
-      const cohortVoice=expandVoice && authorizedCourses.length>0 && !existingVoice;
+      let cohortActive=false;
+      if(studentRollout && authorizedCourses.length){
+        try {
+          const active=await dbVoice('fluenvia_ai_voice_cohort_enabled',{});
+          cohortActive=active.ok && await active.json()===true;
+        } catch { /* database-controlled rollout fails closed */ }
+      }
+      const cohortVoice=expandVoice && cohortActive && authorizedCourses.length>0 && !existingVoice;
       const voiceAllowed=voiceConfigured && (existingVoice || cohortVoice);
       const extendedVoice=cohortVoice || (additionalVoicePilot && who.app_metadata?.fluenvia_ai_voice_10_pilot===true);
       const contextRollout=get('FLUENVIA_AI_ASSIGNMENT_CONTEXT_ROLLOUT')||'pilot';
-      const useAssignmentContext=studentRollout && (contextRollout==='all' ||
+      const useAssignmentContext=studentRollout && (contextRollout==='all' || (cohortActive && contextRollout!=='off') ||
         (contextRollout==='pilot' && authorizedCourses.includes('sweden-a2') &&
           who.app_metadata?.fluenvia_ai_context_pilot===true));
       const voicePreferences=voiceAllowed && get('FLUENVIA_AI_VOICE_PREFERENCES')!=='false';
