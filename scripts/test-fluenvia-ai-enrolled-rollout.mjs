@@ -32,6 +32,7 @@ test('cohort rollout follows server-owned roster, pilot rollback, and region gat
         assert.equal(options.headers.authorization,'Bearer test-token');
         return Response.json([{course}]);
       }
+      if(path.endsWith('/fluenvia_ai_voice_cohort_enabled'))return Response.json(true);
       if(path.endsWith('/fluenvia_ai_voice_preference'))return Response.json('marin');
       assert.fail(path);
     }});
@@ -69,7 +70,8 @@ test('both provider requests receive only the verified learner assignment and ne
    if(path.endsWith('/fluenvia_ai_take_cohort_voice10_call')){
     assert.deepEqual(JSON.parse(options.body),{p_actor:id});return Response.json(id);
    }
-   if(path.endsWith('/fluenvia_ai_voice_preference'))return Response.json('marin');
+   if(path.endsWith('/fluenvia_ai_voice_cohort_enabled'))return Response.json(true);
+      if(path.endsWith('/fluenvia_ai_voice_preference'))return Response.json('marin');
    if(path.endsWith('/fluenvia_ai_register_cohort_voice10_call'))return Response.json(true);
    if(path.endsWith('/fluenvia_ai_take_student_turn'))return Response.json(true);
    if(path.endsWith('/realtime/calls')){
