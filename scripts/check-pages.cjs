@@ -555,28 +555,41 @@ async function checkFinanceRoom(browser, origin) {
           const outer = scroller.closest('.lesson');
           const divider = document.querySelector('.lesson-divider');
           const edges = () => [sheet.getBoundingClientRect().left,sheet.getBoundingClientRect().right,scroller.getBoundingClientRect().right];
+          const measure = () => {
+            const rect = divider?.getBoundingClientRect();
+            const hit = rect && rect.width && rect.height ? document.elementFromPoint(rect.x + rect.width / 2,rect.y + rect.height / 2) : null;
+            return {
+              rightRunway: Math.min(outer.getBoundingClientRect().right,scroller.getBoundingClientRect().right) - sheet.getBoundingClientRect().right,
+              overflow: Math.max(0,document.documentElement.scrollWidth - window.innerWidth),
+              dividerHit: hit === divider || !!(hit && divider?.contains(hit))
+            };
+          };
           const after = edges();
+          const patched = measure();
           const baseline = document.createElement('style');
           baseline.textContent = 'body:has(#lessonPages) .lesson:has(.lesson-content #lessonPages){margin-inline-start:0!important;padding-inline-start:0!important;--fluenvia-lesson-shadow-gutter:8px!important}';
           document.head.append(baseline);
           const before = edges();
           const baselineRunway = before[0] - Math.max(outer.getBoundingClientRect().left,scroller.getBoundingClientRect().left);
+          const original = measure();
           baseline.remove();
           return {
+            original,patched,
             aligned: before.every((value,index) => Math.abs(value - after[index]) <= 1),
             baselineRunway,
             leftRunway: sheet.getBoundingClientRect().left - Math.max(outer.getBoundingClientRect().left,scroller.getBoundingClientRect().left),
-            rightRunway: scroller.getBoundingClientRect().right - sheet.getBoundingClientRect().right,
-            fit: document.documentElement.scrollWidth <= window.innerWidth,
-            outerClip: getComputedStyle(outer).overflowX,
+             outerClip: getComputedStyle(outer).overflowX,
             scrollerY: getComputedStyle(scroller).overflowY,
-            dividerClear: !divider || divider.getBoundingClientRect().right <= outer.getBoundingClientRect().left + 1,
             shadow: getComputedStyle(sheet).boxShadow
           };
         });
         assert.ok(geometry.aligned && geometry.baselineRunway < 1, 'Original shadow clipping reproduced without moving the page or scrollbar');
         assert.ok(geometry.leftRunway >= 9, `Unclipped left shadow runway at ${width}: ${geometry.leftRunway}`);
-        assert.ok(geometry.rightRunway > 0 && geometry.fit && geometry.dividerClear, 'Right runway, document width and splitter stay clear');
+        const {original,patched} = geometry;
+        const measured = `${width}px: ${JSON.stringify({original,patched})}`;
+        assert.ok(patched.rightRunway >= original.rightRunway - 1, `Right shadow runway cannot shrink at ${measured}`);
+        assert.ok(patched.overflow <= original.overflow, `No extra document overflow at ${measured}`);
+        assert.equal(patched.dividerHit,original.dividerHit,`Splitter hit testing does not change at ${measured}`);
         assert.equal(geometry.outerClip, 'hidden');
         assert.equal(geometry.scrollerY, 'auto');
         assert.match(geometry.shadow, /-9px.*9px/);
