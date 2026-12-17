@@ -598,9 +598,17 @@ body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premi
     box-shadow:var(--fluenvia-lesson-edge-shadow);
   }
   @media (min-width:801px) {
+    /* Widen the clipping boundary into the existing 10px column gap.
+       Match negative margin with padding so the sheet and scroller stay aligned.
+       Keep overflow:hidden on the outer lesson and overflow:auto on the scroller. */
+    body:has(#lessonPages):not([data-homework-only],[data-homework-layout],[data-fluenvia-homework],[data-finance-homework],[data-vietnam-homework]) .lesson:has(.lesson-content #lessonPages) {
+      --fluenvia-lesson-shadow-gutter:10px;
+      margin-inline-start:calc(0px - var(--fluenvia-lesson-shadow-gutter));
+      padding-inline-start:var(--fluenvia-lesson-shadow-gutter);
+    }
     body:has(#lessonPages):not([data-homework-only],[data-homework-layout],[data-fluenvia-homework],[data-finance-homework],[data-vietnam-homework]) .lesson-content:has(#lessonPages) {
-      margin-inline-start:-8px;
-      padding-inline-start:8px;
+      margin-inline-start:calc(0px - var(--fluenvia-lesson-shadow-gutter, 8px));
+      padding-inline-start:var(--fluenvia-lesson-shadow-gutter, 8px);
     }
   }
 }

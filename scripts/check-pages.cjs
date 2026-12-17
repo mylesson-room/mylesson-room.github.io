@@ -546,6 +546,61 @@ async function checkFinanceRoom(browser, origin) {
       assert.equal(visual.brand, 'assets/fluenvia-brand-mark.svg', 'Classroom uses the Fluenvia mark');
       assert.deepEqual(visual.controls, ['Back', '1 / 7', 'Continue']);
       assert.ok(visual.home > visual.brandLeft, 'Home sits to the right of the brand');
+      const originalSize = page.viewportSize();
+      for (const width of [980, 1440]) {
+        await page.setViewportSize({width,height:900});
+        const geometry = await page.evaluate(() => {
+          const sheet = document.querySelector('#lessonPages .page > .panel');
+          const scroller = document.querySelector('.lesson-content');
+          const outer = scroller.closest('.lesson');
+          const divider = document.querySelector('.lesson-divider');
+          const edges = () => [sheet.getBoundingClientRect().left,sheet.getBoundingClientRect().right,scroller.getBoundingClientRect().right];
+          const measure = () => {
+            const rect = divider?.getBoundingClientRect();
+            const hit = rect && rect.width && rect.height ? document.elementFromPoint(rect.x + rect.width / 2,rect.y + rect.height / 2) : null;
+            return {
+              rightRunway: Math.min(outer.getBoundingClientRect().right,scroller.getBoundingClientRect().right) - sheet.getBoundingClientRect().right,
+              overflow: Math.max(0,document.documentElement.scrollWidth - window.innerWidth),
+              dividerHit: hit === divider || !!(hit && divider?.contains(hit))
+            };
+          };
+          const after = edges();
+          const patched = measure();
+          const baseline = document.createElement('style');
+          baseline.textContent = 'body:has(#lessonPages) .lesson:has(.lesson-content #lessonPages){margin-inline-start:0!important;padding-inline-start:0!important;--fluenvia-lesson-shadow-gutter:8px!important}';
+          document.head.append(baseline);
+          const before = edges();
+          const baselineRunway = before[0] - Math.max(outer.getBoundingClientRect().left,scroller.getBoundingClientRect().left);
+          const original = measure();
+          baseline.remove();
+          return {
+            original,patched,
+            aligned: before.every((value,index) => Math.abs(value - after[index]) <= 1),
+            baselineRunway,
+            leftRunway: sheet.getBoundingClientRect().left - Math.max(outer.getBoundingClientRect().left,scroller.getBoundingClientRect().left),
+             outerClip: getComputedStyle(outer).overflowX,
+            scrollerY: getComputedStyle(scroller).overflowY,
+            shadow: getComputedStyle(sheet).boxShadow
+          };
+        });
+        assert.ok(geometry.aligned && geometry.baselineRunway < 1, 'Original shadow clipping reproduced without moving the page or scrollbar');
+        assert.ok(geometry.leftRunway >= 9, `Unclipped left shadow runway at ${width}: ${geometry.leftRunway}`);
+        const {original,patched} = geometry;
+        const measured = `${width}px: ${JSON.stringify({original,patched})}`;
+        assert.ok(patched.rightRunway >= original.rightRunway - 1, `Right shadow runway cannot shrink at ${measured}`);
+        assert.ok(patched.overflow <= original.overflow, `No extra document overflow at ${measured}`);
+        assert.equal(patched.dividerHit,original.dividerHit,`Splitter hit testing does not change at ${measured}`);
+        assert.equal(geometry.outerClip, 'hidden');
+        assert.equal(geometry.scrollerY, 'auto');
+        assert.match(geometry.shadow, /-9px.*9px/);
+      }
+      await page.setViewportSize({width:390,height:844});
+      assert.ok(await page.evaluate(() => {
+        const outer = document.querySelector('.lesson-content').closest('.lesson');
+        return getComputedStyle(outer).getPropertyValue('--fluenvia-lesson-shadow-gutter').trim() === '' &&
+          document.documentElement.scrollWidth <= window.innerWidth;
+      }), 'Mobile classroom has no desktop shadow gutter or horizontal scroll');
+      if (originalSize) await page.setViewportSize(originalSize);
     }
 
     await cabinet.locator('#vocabCount').filter({hasText:'1 слово'}).waitFor({state:'attached'});
