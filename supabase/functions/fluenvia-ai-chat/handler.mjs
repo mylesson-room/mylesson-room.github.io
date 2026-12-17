@@ -168,9 +168,10 @@ export function makeHandler({get,pilotDigest='',studentRollout=false,edgeCountry
           cohortActive=active.ok && await active.json()===true;
         } catch { /* database-controlled rollout fails closed */ }
       }
-      const cohortVoice=expandVoice && cohortActive && authorizedCourses.length>0 && !existingVoice;
+      const originalExtendedVoice=additionalVoicePilot && who.app_metadata?.fluenvia_ai_voice_10_pilot===true;
+      const cohortVoice=expandVoice && cohortActive && authorizedCourses.length>0 && !originalExtendedVoice;
       const voiceAllowed=voiceConfigured && (existingVoice || cohortVoice);
-      const extendedVoice=cohortVoice || (additionalVoicePilot && who.app_metadata?.fluenvia_ai_voice_10_pilot===true);
+      const extendedVoice=cohortVoice || originalExtendedVoice;
       const contextRollout=get('FLUENVIA_AI_ASSIGNMENT_CONTEXT_ROLLOUT')||'pilot';
       const useAssignmentContext=studentRollout && (contextRollout==='all' || (cohortActive && contextRollout!=='off') ||
         (contextRollout==='pilot' && authorizedCourses.includes('sweden-a2') &&
