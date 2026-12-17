@@ -554,7 +554,17 @@ async function checkFinanceRoom(browser, origin) {
           const scroller = document.querySelector('.lesson-content');
           const outer = scroller.closest('.lesson');
           const divider = document.querySelector('.lesson-divider');
+          const edges = () => [sheet.getBoundingClientRect().left,sheet.getBoundingClientRect().right,scroller.getBoundingClientRect().right];
+          const after = edges();
+          const baseline = document.createElement('style');
+          baseline.textContent = 'body:has(#lessonPages) .lesson:has(.lesson-content #lessonPages){margin-inline-start:0!important;padding-inline-start:0!important;--fluenvia-lesson-shadow-gutter:8px!important}';
+          document.head.append(baseline);
+          const before = edges();
+          const baselineRunway = before[0] - Math.max(outer.getBoundingClientRect().left,scroller.getBoundingClientRect().left);
+          baseline.remove();
           return {
+            aligned: before.every((value,index) => Math.abs(value - after[index]) <= 1),
+            baselineRunway,
             leftRunway: sheet.getBoundingClientRect().left - Math.max(outer.getBoundingClientRect().left,scroller.getBoundingClientRect().left),
             rightRunway: scroller.getBoundingClientRect().right - sheet.getBoundingClientRect().right,
             fit: document.documentElement.scrollWidth <= window.innerWidth,
@@ -564,12 +574,19 @@ async function checkFinanceRoom(browser, origin) {
             shadow: getComputedStyle(sheet).boxShadow
           };
         });
+        assert.ok(geometry.aligned && geometry.baselineRunway < 1, 'Original shadow clipping reproduced without moving the page or scrollbar');
         assert.ok(geometry.leftRunway >= 9, `Unclipped left shadow runway at ${width}: ${geometry.leftRunway}`);
         assert.ok(geometry.rightRunway > 0 && geometry.fit && geometry.dividerClear, 'Right runway, document width and splitter stay clear');
         assert.equal(geometry.outerClip, 'hidden');
         assert.equal(geometry.scrollerY, 'auto');
         assert.match(geometry.shadow, /-9px.*9px/);
       }
+      await page.setViewportSize({width:390,height:844});
+      assert.ok(await page.evaluate(() => {
+        const outer = document.querySelector('.lesson-content').closest('.lesson');
+        return getComputedStyle(outer).getPropertyValue('--fluenvia-lesson-shadow-gutter').trim() === '' &&
+          document.documentElement.scrollWidth <= window.innerWidth;
+      }), 'Mobile classroom has no desktop shadow gutter or horizontal scroll');
       if (originalSize) await page.setViewportSize(originalSize);
     }
 
