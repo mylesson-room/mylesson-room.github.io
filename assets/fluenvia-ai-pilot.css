@@ -214,3 +214,7 @@ body[data-fluenvia-ai-pilot] .vocab-feature--ai:focus-visible .fluenvia-ai-cta{b
 .fluenvia-ai-pilot-dialog .ai-chat-voice-picker-immediate .ai-chat-voice-picker-sample:hover:not(:disabled) {
   background:#eae8ed;
 }
+
+.fluenvia-ai-lesson-entry[hidden]{display:none!important}
+.fluenvia-ai-lesson-entry{min-height:34px;box-sizing:border-box;flex-shrink:0;white-space:nowrap;border:1px solid #ddd6e6;border-radius:12px;padding:5px 10px;background:#f7f4fa;color:#302935;font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+.fluenvia-ai-lesson-entry:focus-visible{outline:2px solid #746686;outline-offset:2px}

@@ -1,6 +1,7 @@
 (() => {
   'use strict';
-  if (!document.body?.hasAttribute('data-fluenvia-ai-pilot') || document.body.hasAttribute('data-fluenvia-ai-mounted')) return;
+  const surface = document.body?.hasAttribute('data-fluenvia-ai-surface');
+  if (!document.body || (!surface && !document.body.hasAttribute('data-fluenvia-ai-pilot')) || document.body.hasAttribute('data-fluenvia-ai-mounted')) return;
   document.body.setAttribute('data-fluenvia-ai-mounted','');
 
   const endpoint = '/functions/v1/fluenvia-ai-chat';
@@ -83,15 +84,28 @@
   let generation = 0;
   let nextProbe = 0;
   const watchedTiles = new WeakSet();
-  const chooseTile = () => document.querySelector('.vocab-feature--ai');
-  async function request(current, method, body, onAccepted, showAssignment = false) {
+  const chooseTile = () => {
+    if (!surface) return document.querySelector('.vocab-feature--ai');
+    const home = document.querySelector('header .lesson-home-link,header .cabinet-link,header .gostudy-cabinet-back,header #homework-back');
+    if (!home?.parentElement) return null;
+    let button = home.parentElement.querySelector('.fluenvia-ai-lesson-entry');
+    if (!button) {
+      button = document.createElement('button');
+      button.className = 'fluenvia-ai-lesson-entry';
+      button.type = 'button';
+      button.textContent = 'Чат с ИИ';
+      button.hidden = button.disabled = true;
+      home.before(button);
+    }
+    return button;
+  };
+  async function request(current, method, body, onAccepted) {
     const {api, id} = current;
     const token = await (typeof api.token === 'function' ? api.token() : api.token);
     if (!token || !valid(current)) return null;
     const wantsStream = onAccepted && current.canStream && api.supportsResponseStream === true && typeof ReadableStream === 'function';
     const query = new URLSearchParams();
     if (method === 'GET' && api.supportsResponseStream === true) query.set('readReceipts','1');
-    if (method === 'GET' && showAssignment) query.set('assignmentContext','1');
     const params = query.toString();
     const url = params ? endpoint + '?' + params : endpoint;
     return api.request(url, {method, ...(body ? {body: wantsStream ? {...body, stream:true} : body} : {}),
@@ -129,6 +143,7 @@
     if (!state) return;
     if (state.tile.dataset.fluenviaAiReady === 'true') {
       state.tile.disabled = true;
+      if (surface) state.tile.hidden = true;
       delete state.tile.dataset.fluenviaAiReady;
     }
     state.disposeVoice?.();
@@ -520,7 +535,12 @@
         if (!token) throw Error('missing auth');
         const reply=await api.request(endpoint+'?voice=1',{method:'POST',body:{sdp:peer.localDescription.sdp}},token);
         if (!owns()) return;
-        if (reply?.status===429) {stop('Лимит голосовых проб исчерпан или недавний звонок ещё завершается. Текстовый чат доступен.');return;}
+        if (reply?.status===429) {
+          stop(reply.data?.error==='daily_limit'
+            ? 'Лимит голосовых проб исчерпан или недавний звонок ещё завершается. Текстовый чат доступен.'
+            : 'Голос сейчас недоступен. Попробуй позже или продолжи текстом.');
+          return;
+        }
         if (!reply?.ok || typeof reply.data?.sdp!=='string') throw Error('voice unavailable');
         const provided=Number(reply.data.maxSeconds);
         const seconds=phone
@@ -596,11 +616,10 @@
     const privacy = box.querySelector('.ai-chat-privacy');
     let assignmentOpen = 0;
     async function readAssignment(openId) {
-      if (!current.assignmentReady && !current.voicePreferences) return;
+      if (!current.voicePreferences) return;
       const revision=current.voicePreferenceRevision;
-      // Expected absence on accounts outside the pilot.
       try {
-        const result = await request(current,'GET',undefined,undefined,current.assignmentReady);
+        const result = await request(current,'GET');
         if (!valid(current) || !box.open || assignmentOpen !== openId) return;
         if (result?.ok && revision===current.voicePreferenceRevision) current.updateVoicePreferences?.(result.data);
       } catch {
@@ -795,12 +814,11 @@
       syncSend();
       current.status.textContent = 'Проверяем доступ…';
       try {
-        const result = await request(current,'GET',undefined,undefined,true);
+        const result = await request(current,'GET');
         if (!valid(current) || !box.open || assignmentOpen !== openId) return;
         current.regionDenied = !(result?.ok && result?.data?.enabled === true);
         current.canStream = result?.data?.readReceipts === true;
         current.canHistory = result?.data?.accountHistory === true;
-        current.assignmentReady = result?.data?.assignmentContextReady === true;
         current.status.textContent = result?.ok && result?.data?.enabled === true ? '' : labelFor(result?.data?.error);
       } catch {
         if (valid(current)) current.status.textContent = labelFor();
@@ -938,7 +956,7 @@
   async function sync() {
     const api = auth(), id = identity(api), tile = chooseTile();
     // Render the current card before awaiting the availability probe.
-    prepareTile(tile);
+    if (!surface) prepareTile(tile);
     if (state && (state.id !== id || state.api !== api || state.tile !== tile)) disarm();
     if (!id || !tile || typeof api?.request !== 'function' || state || Date.now() < nextProbe) return;
     const current = {api, id, tile};
@@ -950,7 +968,6 @@
       const enabled = probe?.ok && probe.data?.enabled === true;
       current.canStream = probe?.data?.readReceipts === true;
       current.canHistory = probe?.data?.accountHistory === true;
-      current.assignmentReady = probe?.data?.assignmentContextReady === true;
       current.canVoice = probe?.data?.voice === true;
       current.phoneCallUi = current.canVoice && probe?.data?.phoneCallUi === true;
       current.voicePreferences=current.canVoice && probe?.data?.voicePreferences===true && voiceNames.includes(probe.data.selectedVoice);
@@ -959,7 +976,7 @@
         current.voicePreviewUrls=probe.data.voicePreviewUrls;
       }
       current.regionDenied = probe?.data?.error === 'region_unavailable';
-      if (!enabled && !current.regionDenied) {
+      if (!enabled && (surface || !current.regionDenied)) {
         state = null;
         nextProbe = Date.now() + 10000;
         return;
@@ -973,6 +990,7 @@
       }
       tile.dataset.fluenviaAiReady = 'true';
       tile.disabled = false;
+      if (surface) tile.hidden = false;
     } catch {
       if (valid(current)) {
         disarm();
