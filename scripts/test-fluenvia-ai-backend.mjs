@@ -17,9 +17,14 @@ const env = {SUPABASE_URL:base,SUPABASE_ANON_KEY:'anon-key',SUPABASE_SERVICE_ROL
 
 function fixture({studentRollout=true, edge='VN', auth=user, authCode=200,
   courses=['sweden-a2'], fallback=()=>false, quota=true, rosterCode=200, pilot=pilotDigest, provider, contextLoader, closeAfter, settings={}}={}) {
-  const calls=[];
+  const calls=[], gateCalls=[];
   const handler=makeHandler({get:key=>settings[key]??env[key],pilotDigest:pilot,studentRollout,loadLearnerContext:contextLoader,closeAfter,
     edgeCountry:()=>edge, edgeIpAllowed:fallback, fetcher:async(url,opts)=>{
+      if (url.endsWith('/fluenvia_ai_voice_cohort_enabled')) {
+        gateCalls.push({url,opts});
+        assert.equal(opts.headers.authorization,'Bearer service-key');
+        return Response.json(false);
+      }
       calls.push({url,opts});
       if (url.endsWith('/auth/v1/user')) return Response.json(auth,{status:authCode});
       if (url.endsWith('/gostudy_my_destinations')) return Response.json(courses.map(course=>({course})),{status:rosterCode});
@@ -32,7 +37,7 @@ function fixture({studentRollout=true, edge='VN', auth=user, authCode=200,
     headers:{origin:app,authorization:'Bearer user-token','content-type':'application/json',...headers},
     body:payload?JSON.stringify(payload):undefined
   }));
-  return {calls,run};
+  return {calls,gateCalls,run};
 }
 
 test('matches active cabinet courses',async()=>{
@@ -56,6 +61,7 @@ test('A1-only students get standard written chat, with account history but no pi
   assert.equal(probe.status,200);
   assert.deepEqual(await probe.json(),{enabled:true,readReceipts:true,accountHistory:true});
   assert.equal(discovery.calls.length,2);
+  assert.equal(discovery.gateCalls.length,1);
   const chat=fixture(config);
   const reply=await chat.run({messages});
   assert.equal(reply.status,200);
@@ -90,10 +96,11 @@ test('never consults quota or OpenAI for anonymous, teacher, stale, unenrolled o
     {courses:['travel-b2']},{courses:['future-course']},{courses:[]},
     {auth:{...user,is_anonymous:true}},{auth:{...user,role:'anon'}},{authCode:401},{edge:'RU'},
     {edge:'UA'},{edge:''},{edge:'US, RU'},{edge:'T1'}]) {
-    const {calls,run}=fixture(config);
+    const {calls,gateCalls,run}=fixture(config);
     const res=await run({messages},{'cf-ipcountry':'US'});
     assert.ok([401,403].includes(res.status),JSON.stringify(config));
     assert.ok(calls.length<=2,JSON.stringify(config));
+    assert.equal(gateCalls.length,0);
   }
 });
 
@@ -188,6 +195,7 @@ function voiceFixture({actor=id,secret='mock-realtime-key',region='VN',quota=tru
     closeAfter:(cb,ms)=>scheduled.push({cb,ms}),
     fetcher:async(url,opts)=>{
       calls.push({url,opts});
+      if(url.endsWith('/fluenvia_ai_voice_cohort_enabled'))return Response.json(false);
       if(url.endsWith('/auth/v1/user'))return Response.json({id:actor,role:'authenticated',app_metadata:appMetadata,user_metadata:userMetadata});
       if(url.endsWith('gostudy_my_destinations'))return Response.json(ros.map(course=>({course})));
       if(url.endsWith('fluenvia_ai_take_voice_call'))return Response.json(quota);
