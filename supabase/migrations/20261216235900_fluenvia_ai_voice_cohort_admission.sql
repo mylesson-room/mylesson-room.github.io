@@ -85,18 +85,11 @@ CREATE FUNCTION public.fluenvia_ai_take_cohort_voice10_call(p_actor uuid)
 AS $function$
 declare v_at timestamptz := pg_catalog.clock_timestamp(); v_ticket uuid; v_taken integer;
 begin
-  -- Lock order: global cohort, gate row, then the existing learner lock.
-  perform pg_catalog.pg_advisory_xact_lock(674523101, 761409);
+  -- Lock order: gate row, then the existing learner lock.
   perform 1 from fluenvia_ai_private.voice_cohort_gate where singleton and enabled for share;
   if not found or not fluenvia_ai_private.is_voice_cohort_actor(p_actor) then return null; end if;
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_actor::text, 6196012));
   v_at := pg_catalog.clock_timestamp();
-  delete from fluenvia_ai_private.voice_cohort_reservation where started_at < v_at - interval '2 days';
-  -- Conservative maxima: six reservations rolling 24h; at most two starts rolling
-  -- 12min (longer than the 10m call and watchdog's 610s deadline).
-  if (select count(*) from fluenvia_ai_private.voice_cohort_reservation where started_at>v_at-interval '24 hours') >= 6
-     or (select count(*) from fluenvia_ai_private.voice_cohort_reservation where started_at>v_at-interval '12 minutes') >= 2
-  then return null; end if;
   -- The immediately previous UTC day is also checked, so midnight does not
   -- reset the exclusivity timer. Existing voice_quota remains authoritative.
   if exists(select 1 from fluenvia_ai_private.voice_quota
@@ -111,6 +104,7 @@ begin
   insert into fluenvia_ai_private.voice10_watchdog(actor,started_at,expires_at)
     values(p_actor,v_at,v_at+interval '60 seconds') returning ticket into v_ticket;
   insert into fluenvia_ai_private.voice_cohort_reservation(ticket,started_at) values(v_ticket,v_at);
+  delete from fluenvia_ai_private.voice_cohort_reservation where started_at < v_at-interval '2 days';
   return v_ticket;
 end $function$
 ;
@@ -154,4 +148,9 @@ revoke all on function public.fluenvia_ai_take_cohort_voice10_call(uuid) from pu
 revoke all on function public.fluenvia_ai_register_cohort_voice10_call(uuid,text,text,text) from public,anon,authenticated,service_role;
 grant execute on function public.fluenvia_ai_take_cohort_voice10_call(uuid) to service_role;
 grant execute on function public.fluenvia_ai_register_cohort_voice10_call(uuid,text,text,text) to service_role;
+create function public.fluenvia_ai_voice_cohort_enabled() returns boolean
+language sql stable security definer set search_path = ''
+as $ select exists(select 1 from fluenvia_ai_private.voice_cohort_gate where singleton and enabled) $;
+revoke all on function public.fluenvia_ai_voice_cohort_enabled() from public,anon,authenticated,service_role;
+grant execute on function public.fluenvia_ai_voice_cohort_enabled() to service_role;
 commit;
