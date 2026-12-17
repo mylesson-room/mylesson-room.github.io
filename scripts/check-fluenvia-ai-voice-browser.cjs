@@ -15,7 +15,7 @@ const bootstrap=()=>{
       if (opts.method==='GET') return {ok:true,data:{enabled:true,voice:window.actor==='pilot'}};
       if (!url.includes('?voice=1')) return {ok:true,data:{reply:'Text still works'}};
       calls++;
-      if(window.voiceCapacity) return {ok:false,status:429,data:{error:'voice_capacity'}};
+      if(window.voiceTemporarilyBusy) return {ok:false,status:429,data:{error:'rate_limited'}};
       return {ok:true,data:{sdp:'fake-answer',maxSeconds:60}};
     }};
   window.login=actor=>{window.actor=actor;document.dispatchEvent(new Event('gostudy-private-authorized'));};
@@ -73,9 +73,9 @@ const bootstrap=()=>{
       assert.equal(await page.evaluate(()=>calls),2);
       assert.equal(await page.evaluate(()=>window.stop),3);
       assert.ok(await dialog.getByRole('textbox',{name:'Сообщение'}).isVisible());
-      await page.evaluate(()=>{window.stallIce=false;window.voiceCapacity=true;});
+      await page.evaluate(()=>{window.stallIce=false;window.voiceTemporarilyBusy=true;});
       await start.click();
-      await dialog.getByText('Сейчас нет свободного голосового сеанса. Попробуй позже или продолжи текстом.',{exact:true}).waitFor();
+      await dialog.getByText('Голос сейчас недоступен. Попробуй позже или продолжи текстом.',{exact:true}).waitFor();
       assert.equal(await page.evaluate(()=>calls),3);
       assert.equal(await page.evaluate(()=>window.stop),4);
       await dialog.getByRole('textbox',{name:'Сообщение'}).fill('Continue by text');
