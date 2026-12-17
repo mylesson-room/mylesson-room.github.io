@@ -546,6 +546,31 @@ async function checkFinanceRoom(browser, origin) {
       assert.equal(visual.brand, 'assets/fluenvia-brand-mark.svg', 'Classroom uses the Fluenvia mark');
       assert.deepEqual(visual.controls, ['Back', '1 / 7', 'Continue']);
       assert.ok(visual.home > visual.brandLeft, 'Home sits to the right of the brand');
+      const originalSize = page.viewportSize();
+      for (const width of [980, 1440]) {
+        await page.setViewportSize({width,height:900});
+        const geometry = await page.evaluate(() => {
+          const sheet = document.querySelector('#lessonPages .page > .panel');
+          const scroller = document.querySelector('.lesson-content');
+          const outer = scroller.closest('.lesson');
+          const divider = document.querySelector('.lesson-divider');
+          return {
+            leftRunway: sheet.getBoundingClientRect().left - Math.max(outer.getBoundingClientRect().left,scroller.getBoundingClientRect().left),
+            rightRunway: scroller.getBoundingClientRect().right - sheet.getBoundingClientRect().right,
+            fit: document.documentElement.scrollWidth <= window.innerWidth,
+            outerClip: getComputedStyle(outer).overflowX,
+            scrollerY: getComputedStyle(scroller).overflowY,
+            dividerClear: !divider || divider.getBoundingClientRect().right <= outer.getBoundingClientRect().left + 1,
+            shadow: getComputedStyle(sheet).boxShadow
+          };
+        });
+        assert.ok(geometry.leftRunway >= 9, `Unclipped left shadow runway at ${width}: ${geometry.leftRunway}`);
+        assert.ok(geometry.rightRunway > 0 && geometry.fit && geometry.dividerClear, 'Right runway, document width and splitter stay clear');
+        assert.equal(geometry.outerClip, 'hidden');
+        assert.equal(geometry.scrollerY, 'auto');
+        assert.match(geometry.shadow, /-9px.*9px/);
+      }
+      if (originalSize) await page.setViewportSize(originalSize);
     }
 
     await cabinet.locator('#vocabCount').filter({hasText:'1 слово'}).waitFor({state:'attached'});
