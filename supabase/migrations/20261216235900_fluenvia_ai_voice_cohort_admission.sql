@@ -150,7 +150,7 @@ grant execute on function public.fluenvia_ai_take_cohort_voice10_call(uuid) to s
 grant execute on function public.fluenvia_ai_register_cohort_voice10_call(uuid,text,text,text) to service_role;
 create function public.fluenvia_ai_voice_cohort_enabled() returns boolean
 language sql stable security definer set search_path = ''
-as $ select exists(select 1 from fluenvia_ai_private.voice_cohort_gate where singleton and enabled) $;
+as $cohort_gate$ select exists(select 1 from fluenvia_ai_private.voice_cohort_gate where singleton and enabled) $cohort_gate$;
 revoke all on function public.fluenvia_ai_voice_cohort_enabled() from public,anon,authenticated,service_role;
 grant execute on function public.fluenvia_ai_voice_cohort_enabled() to service_role;
 commit;
