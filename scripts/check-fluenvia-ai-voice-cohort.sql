@@ -42,8 +42,9 @@ begin
   if not exists (select 1 from fluenvia_ai_private.voice10_watchdog where ticket=t1 and call_id is null and expires_at-started_at=interval '60 seconds')
     then raise exception 'unexpected pending watchdog row'; end if;
   t2:=public.fluenvia_ai_take_cohort_voice10_call('00000000-0000-0000-0000-000000000002');
-  if t2 is null or public.fluenvia_ai_take_cohort_voice10_call('00000000-0000-0000-0000-000000000003') is not null
-    then raise exception 'rolling concurrency guard failed'; end if;
+  if t2 is null or public.fluenvia_ai_take_cohort_voice10_call('00000000-0000-0000-0000-000000000003') is null
+    then raise exception 'independent third learner was incorrectly blocked'; end if;
+  if public.fluenvia_ai_take_cohort_voice10_call('00000000-0000-0000-0000-000000000001') is not null then raise exception 'per-learner cooldown failed'; end if;
   jwt:='header.'||translate(encode(convert_to('{"role":"anon","ref":"kawfqlohguwvmmplvrny"}','UTF8'),'base64'),'+/=','-_')||'.signature';
   update fluenvia_ai_private.voice10_watchdog set expires_at=now()-interval '1 seconds' where ticket=t2;
   if public.fluenvia_ai_register_cohort_voice10_call(t2,'rtc_fake',repeat('a',64),jwt) then raise exception 'expired ticket registered'; end if;
