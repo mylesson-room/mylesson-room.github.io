@@ -51,7 +51,7 @@ for(const [route,sha] of Object.entries(videoPanelRollout.baseline)){
  assert.equal(blob(removeVideoPanelOptIn(route,source)),sha,route+' unchanged except reviewed presentation hooks');
 }
 // New lessons using the canonical Michael shell are not historical rollout files.
-const newProtectedMichaelLessons = new Set(['business-ai-finance-b2-04.html']);
+const newProtectedMichaelLessons = new Set(['business-ai-finance-b2-04.html','business-ai-finance-b2-05.html']);
 for (const route of newProtectedMichaelLessons) {
  const source=fs.readFileSync(route,'utf8');
  const body=source.match(/<body[^>]*>/)[0];
