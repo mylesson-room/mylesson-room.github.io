@@ -198,6 +198,8 @@ CLEAN_ROUTE_LESSONS = {
     'tiktok-a2.html',
     'travel-a2-change-of-plan.html',
     'travel-a2-culture-shock.html',
+    'travel-a2-the-bus-that-never-came.html',
+    'tiktok-a2-a-feed-that-fits-you.html',
     'travel-a2-the-photo-in-the-book.html',
     'travel-a2-everyday-customs.html',
 }
