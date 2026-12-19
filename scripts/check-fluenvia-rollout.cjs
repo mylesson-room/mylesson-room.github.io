@@ -51,14 +51,14 @@ for(const [route,sha] of Object.entries(videoPanelRollout.baseline)){
  assert.equal(blob(removeVideoPanelOptIn(route,source)),sha,route+' unchanged except reviewed presentation hooks');
 }
 // New lessons using the canonical Michael shell are not historical rollout files.
-const newProtectedMichaelLessons = new Set(['business-ai-finance-b2-04.html']);
+const newProtectedMichaelLessons = new Set(['business-ai-finance-b2-04.html','business-ai-finance-b2-05.html']);
 for (const route of newProtectedMichaelLessons) {
  const source=fs.readFileSync(route,'utf8');
  const body=source.match(/<body[^>]*>/)[0];
  assert.ok(body.includes('data-fluenvia-classroom="michael"') && !body.includes('data-homework-only'),route+' canonical lesson, not homework');
  assert.ok(source.includes('id="gostudyAccessGate"') && source.includes('gostudy-finance-private-lesson.js'),route+' protected private workbook');
 }
-const newProtectedSharedLessons = new Set(['travel-a2-the-photo-in-the-book.html','general-english-b1-stories-02.html','travel-a2-everyday-customs.html','finance-b1-business-models.html','feed-b2-how-trends-take-off.html','general-english-a1-01.html','art-b1-08.html','irina-hotel-a2-07.html','general-english-b1-stories-03.html','pharma-c1-ai-accountability.html','regina-travel-b1-02.html','travel-a2-culture-shock.html','general-english-b1-notice-nobody-read.html']);
+const newProtectedSharedLessons = new Set(['travel-a2-the-photo-in-the-book.html','general-english-b1-stories-02.html','travel-a2-everyday-customs.html','finance-b1-business-models.html','feed-b2-how-trends-take-off.html','general-english-a1-01.html','art-b1-08.html','irina-hotel-a2-07.html','general-english-b1-stories-03.html','pharma-c1-ai-accountability.html','regina-travel-b1-02.html','travel-a2-culture-shock.html','general-english-b1-notice-nobody-read.html','travel-a2-the-bus-that-never-came.html','tiktok-a2-a-feed-that-fits-you.html']);
 for (const route of newProtectedSharedLessons) {
  const source=fs.readFileSync(route,'utf8');
  const body=source.match(/<body[^>]*>/)[0];
