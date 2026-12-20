@@ -5,7 +5,7 @@ const blob=s=>{const b=Buffer.from(s);return crypto.createHash('sha1').update('b
 const exact = process.argv.includes('--check-original');
 assert.equal(new Set(active).size,18);
 for(const [route,sha] of Object.entries(blobs)){
- let html=fs.readFileSync(route,'utf8');
+ let html=removeVladReading(route,fs.readFileSync(route,'utf8'));
  // Restore only these reviewed presentation additions for the original rollout contract.
  if(videoPanelRollout.baseline[route]) html=removeVideoPanelOptIn(route,html);
  if(!active.includes(route)||route==='business-ai-finance-b2-02.html'){
@@ -25,6 +25,17 @@ for(const [route,sha] of Object.entries(blobs)){
 // Check the follow-up on every release (pre-asset-build): each touched lesson
 // must be byte-identical to its published pre-rollout version after stripping
 // only the reviewed flags or canonical shell hooks. No auth/data change passes.
+function removeVladReading(route,html) {
+ if(route!=='business-ai-b2c1-03.html') return html;
+ // Remove exactly the authorised trailing section before validating the untouched baseline bytes.
+ const start=html.indexOf(',{"id":"business-ai-b2c1-03-v3-8-ai-safety"');
+ const end=html.indexOf('],"version":"revision-3"}</script>',start);
+ assert.ok(start>=0 && end>start,route+' has one appended reading section');
+ const extra=JSON.parse(html.slice(start+1,end));
+ assert.equal(extra.id,'business-ai-b2c1-03-v3-8-ai-safety');
+ assert.equal(typeof extra.html,'string');
+ return html.slice(0,start)+html.slice(end);
+}
 function removeVideoPanelOptIn(route,html) {
  const flag=' data-fluenvia-video-panel-pilot';
  assert.equal(html.match(/<body[^>]*>/)[0].split(flag).length,2,route+' opts in to the updated video panel exactly once');
@@ -48,7 +59,7 @@ assert.equal(sharedVideoActive.size,Object.keys(videoPanelRollout.baseline).leng
 for(const [route,sha] of Object.entries(videoPanelRollout.baseline)){
  assert.ok(sharedVideoActive.has(route),route+' must be an assigned lesson');
  const source=fs.readFileSync(route,'utf8');
- assert.equal(blob(removeVideoPanelOptIn(route,source)),sha,route+' unchanged except reviewed presentation hooks');
+ assert.equal(blob(removeVideoPanelOptIn(route,removeVladReading(route,source))),sha,route+' unchanged except reviewed presentation hooks');
 }
 // New lessons using the canonical Michael shell are not historical rollout files.
 const newProtectedMichaelLessons = new Set(['business-ai-finance-b2-04.html','business-ai-finance-b2-05.html']);

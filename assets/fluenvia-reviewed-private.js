@@ -29,6 +29,7 @@
    ["business-ai-b2c1-03-v3-5",40,"choice",3,null,[40,40,40]],
    ["business-ai-b2c1-03-v3-6",41,null,0,null,[]],
    ["business-ai-b2c1-03-v3-7",45,"write",1,null,[45]],
+   ["business-ai-b2c1-03-v3-8-ai-safety",null,null,0,"block",[],[40,0]],
   ],
   "general-english-b1-01":[
    ["original-0",2,null,0,null,[]],
