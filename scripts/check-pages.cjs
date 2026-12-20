@@ -97,13 +97,24 @@ async function checkThreeProgressMeLessons() {
     assert.equal(lesson.title,spec.title);
     assert.equal(lesson.course,spec.course);
     assert.equal(lesson.durationMinutes,50);
-    assert.equal(lesson.steps.length,spec.stages);
-    assert.equal(lesson.steps.reduce((sum,step)=>sum+step.minutes,0),50);
+    const hasAiSafetyExtension=spec.course==='business-ai';
+    const core=lesson.steps.slice(0,spec.stages);
+    assert.equal(lesson.steps.length,spec.stages+Number(hasAiSafetyExtension));
+    assert.equal(core.reduce((sum,step)=>sum+step.minutes,0),50);
+    if(hasAiSafetyExtension) {
+      const extra=lesson.steps[spec.stages];
+      assert.equal(extra.id,'business-ai-b2c1-03-v3-8-ai-safety');
+      assert.equal(extra.title,'09 · Do Machines Need to Rebel to Be Dangerous?');
+      assert.equal(extra.minutes,24);
+      assert.match(extra.html,/Questions for discussion/);
+      assert.equal([...extra.html.matchAll(/type="radio"/g)].length,30);
+      assert.equal([...extra.html.matchAll(/type="text"/g)].length,10);
+    }
     assert.equal(lesson.steps.filter(step=>step.type==='match')[0].items.length,spec.words);
     assert.ok(lesson.steps.some(step=>step.title.includes('01 ·')),'Lead-in present');
     assert.ok(lesson.steps.some(step=>/SPEAK|ROLE|NEGOTIAT|INDEPENDENT|DISCUSSION/i.test(step.instruction)),'Production phase required');
-    assert.ok(lesson.steps.at(-1).instruction.includes('WRAP-UP'));
-    assert.ok(lesson.steps.every(step=>!!step.teacherNotes));
+    assert.ok(core.at(-1).instruction.includes('WRAP-UP'));
+    assert.ok(core.every(step=>!!step.teacherNotes));
     assert.equal(practice.key,lesson.key.replace(/-v(\d+)$/, '-homework-v$1'));
     assert.ok(practice.steps.some(step=>step.type==='write'));
     if (spec.course === 'business-ai') {
