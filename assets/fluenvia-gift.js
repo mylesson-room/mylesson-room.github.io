@@ -11,11 +11,37 @@ const api=async(action,fields={})=>{
  const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},referrerPolicy:'no-referrer',body:JSON.stringify({action,token:code,...fields})});
  const data=await res.json().catch(()=>({}));if(!res.ok)throw Error(data.message||'Не удалось связаться с сервисом. Попробуйте ещё раз.');return data;
 };
-const success=()=>{$('intro').hidden=true;$('letter').hidden=true;$('success').hidden=false;$('success').scrollIntoView({block:'nearest'});};
+const draft='Здравствуйте, у меня урок английского в подарок';
+const contactLinks=contacts=>{
+ const c=contacts||{},q=encodeURIComponent(draft),links=[];
+ if(typeof c.whatsapp==='string'&&/^[1-9][0-9]{6,14}$/.test(c.whatsapp))links.push(['WhatsApp','https://wa.me/'+c.whatsapp+'?text='+q,'#217a53']);
+ if(typeof c.telegram==='string'&&/^[A-Za-z0-9_]{5,32}$/.test(c.telegram))links.push(['Telegram','https://t.me/'+c.telegram+'?text='+q,'#247caa']);
+ return links;
+};
+function showContactOptions(contacts) {
+ const links=contactLinks(contacts);if(!links.length)return;
+ let modal=$('gift-contact-dialog'),reopen=$('gift-contact-reopen');
+ if(!modal){
+ const style=document.createElement('style');
+ style.textContent='#gift-contact-dialog{width:min(400px,calc(100vw - 32px));max-width:100%;border:1px solid #dce7d9;border-radius:20px;padding:24px;color:#243d30;background:#fffdf7;box-shadow:0 18px 54px #142a1f33;text-align:center}#gift-contact-dialog::backdrop{background:#153d2c77;backdrop-filter:blur(3px)}#gift-contact-dialog h2{font:normal 27px/1.2 Georgia,serif;margin:4px 0 14px;color:#164a39}#gift-contact-dialog p{font:15px/1.5 system-ui;margin:0 0 18px;color:#4d6a5a}#gift-contact-dialog a{display:flex;align-items:center;justify-content:center;min-height:52px;padding:10px;border-radius:12px;margin:10px 0;font:600 16px system-ui;color:white;text-decoration:none}#gift-contact-dialog button,#gift-contact-reopen{border:0;background:none;color:#285844;font:600 14px system-ui;cursor:pointer;padding:10px 14px;min-height:44px;text-decoration:underline}';
+ document.head.append(style);
+ modal=document.createElement('dialog');modal.id='gift-contact-dialog';modal.setAttribute('aria-labelledby','gift-contact-title');
+ const title=document.createElement('h2');title.id='gift-contact-title';title.textContent='Напишите нам';
+ const p=document.createElement('p');p.textContent='Выберите удобный мессенджер и просто отправьте уже напечатанное сообщение.';
+ modal.append(title,p);
+ for(const [name,href,color] of links){const a=document.createElement('a');a.href=href;a.rel='noopener noreferrer';a.textContent=name;a.style.background=color;modal.append(a)}
+ const copy=document.createElement('button');copy.type='button';copy.textContent='Скопировать сообщение';copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(draft);copy.textContent='Сообщение скопировано';}catch{copy.textContent=draft;}});
+ const close=document.createElement('button');close.type='button';close.textContent='Закрыть';close.addEventListener('click',()=>{if(typeof modal.close==='function')modal.close();else modal.removeAttribute('open');});
+ modal.append(copy,close);document.body.append(modal);
+ reopen=document.createElement('button');reopen.type='button';reopen.id='gift-contact-reopen';reopen.textContent='Связаться с преподавателем';reopen.addEventListener('click',()=>{if(typeof modal.showModal==='function')modal.showModal();else modal.setAttribute('open','');});$('success').append(reopen);
+ }
+ if(!modal.open){if(typeof modal.showModal==='function')modal.showModal();else modal.setAttribute('open','');}
+}
+const success=contacts=>{$('intro').hidden=true;$('letter').hidden=true;$('success').hidden=false;$('success').scrollIntoView({block:'nearest'});showContactOptions(contacts);};
 let gift=null;
 $('open').addEventListener('click',async()=>{
  const b=$('open');b.disabled=true;$('status').textContent='';
- try{gift=await api('read');if(gift.activated){success();return;}if(gift.recipient){$('personal').textContent=gift.recipient;$('personal').hidden=false;}if(gift.lessons>0){$('lessons').textContent='Вам дарят занятий: '+gift.lessons+'.';$('lessons').hidden=false;}if(gift.wish){$('wish').textContent=gift.wish;$('wish').hidden=false;$('default-one').hidden=true;$('default-two').hidden=true;$('default-sign').hidden=true;$('personal').hidden=true;}
+ try{gift=await api('read');if(gift.activated){success(gift.contacts);return;}if(gift.recipient){$('personal').textContent=gift.recipient;$('personal').hidden=false;}if(gift.lessons>0){$('lessons').textContent='Вам дарят занятий: '+gift.lessons+'.';$('lessons').hidden=false;}if(gift.wish){$('wish').textContent=gift.wish;$('wish').hidden=false;$('default-one').hidden=true;$('default-two').hidden=true;$('default-sign').hidden=true;$('personal').hidden=true;}
  $('envelope').classList.add('open');const animation=matchMedia('(prefers-reduced-motion: reduce)').matches?0:650;
  setTimeout(()=>{$('intro').hidden=true;$('letter').hidden=false;$('activate').focus({preventScroll:true});},animation);
  api('opened').catch(()=>{}); 
@@ -24,7 +50,7 @@ $('open').addEventListener('click',async()=>{
 $('activate').addEventListener('click',async()=>{
  const b=$('activate');b.disabled=true;
  const status=$('activation-status');status.textContent='Активируем подарок…';
- try{if(isPreview){success();return;}await api('intent');success();}catch(e){status.textContent=e.message||'Не удалось активировать подарок. Попробуйте ещё раз.';}finally{b.disabled=false;}
+ try{if(isPreview){success();return;}const result=await api('intent');success(result.contacts);}catch(e){status.textContent=e.message||'Не удалось активировать подарок. Попробуйте ещё раз.';}finally{b.disabled=false;}
 });
 if(isPreview)document.querySelector('.foot').textContent='Предпросмотр · данные не отправляются';
 })();

@@ -53,14 +53,18 @@ Deno.serve(async(req)=>{
   if(!["read","opened","intent","activate"].includes(action))return reply({message:"Неизвестное действие."},400);
   if(typeof b.token!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(b.token))return reply({message:"Ссылка сертификата некорректна."},404);
   const q="?token_hash=eq."+await hash(b.token)+"&revoked_at=is.null";
-  const rows=await rest(q+"&select=id,recipient,lesson_count,wish,intent_at,activated_at");
+  const rows=await rest(q+"&select=id,recipient,lesson_count,wish,intent_at,activated_at,teacher_contact_whatsapp,teacher_contact_telegram");
   if(rows.length!==1)return reply({message:"Сертификат не найден. Свяжитесь с дарителем."},404);
   const g=rows[0],now=new Date().toISOString();
-  if(g.activated_at||g.intent_at)return reply({activated:true});
+  const contacts={
+   whatsapp:typeof g.teacher_contact_whatsapp==="string"&&/^[1-9][0-9]{6,14}$/.test(g.teacher_contact_whatsapp)?g.teacher_contact_whatsapp:undefined,
+   telegram:typeof g.teacher_contact_telegram==="string"&&/^[A-Za-z0-9_]{5,32}$/.test(g.teacher_contact_telegram)?g.teacher_contact_telegram:undefined
+  };
+  if(g.activated_at||g.intent_at)return reply({activated:true,contacts});
   if(action==="read")return reply({recipient:g.recipient,lessons:g.lesson_count,wish:g.wish,activated:false});
   if(action==="opened"||action==="intent"){
    const column=action==="opened"?"opened_at":"intent_at";
-   await rest(q+"&"+column+"=is.null&activated_at=is.null","PATCH",{[column]:now});return reply({ok:true});
+   await rest(q+"&"+column+"=is.null&activated_at=is.null","PATCH",{[column]:now});return reply(action==="intent"?{activated:true,contacts}:{ok:true});
   }
   const name=field(b.name,80),whatsapp=field(b.whatsapp,32),telegram=field(b.telegram,33);
   if(!name||(!whatsapp&&!telegram)||b.consent!==true)return reply({message:"Укажите имя, контакт и согласие."},400);

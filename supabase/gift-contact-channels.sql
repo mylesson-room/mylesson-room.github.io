@@ -1,0 +1,2 @@
+-- Schema snapshot of the applied gift private-contact migration. Actual contact values remain in the private gift registry, never in Git.
+alter table public.fluenvia_gift_certificates add column if not exists teacher_contact_whatsapp text check (teacher_contact_whatsapp is null or teacher_contact_whatsapp ~ '^[1-9][0-9]{6,14}$'), add column if not exists teacher_contact_telegram text check (teacher_contact_telegram is null or teacher_contact_telegram ~ '^[A-Za-z0-9_]{5,32}$');
