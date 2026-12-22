@@ -37,15 +37,45 @@ function showContactOptions(contacts) {
  }
  if(!modal.open){if(typeof modal.showModal==='function')modal.showModal();else modal.setAttribute('open','');}
 }
-const success=contacts=>{$('intro').hidden=true;$('letter').hidden=true;$('success').hidden=false;$('success').scrollIntoView({block:'nearest'});showContactOptions(contacts);};
+const success=contacts=>{$('intro').hidden=true;$('letter').hidden=true;$('gift-actions').hidden=true;$('success').hidden=false;$('success').scrollIntoView({block:'nearest'});showContactOptions(contacts);};
 let gift=null;
+function fillGift(g) {
+ if(!g||g.activated)return;
+ const name=typeof g.recipient==='string'?g.recipient.trim():'';
+ if(/^для\s+/i.test(name))$('recipient-title').textContent=name.charAt(0).toLowerCase()+name.slice(1);
+ const count=Number(g.lessons);
+ if(Number.isInteger(count)&&count>0){
+   const unit=count%10,teens=count%100>=11&&count%100<=14;
+   const phrase=!teens&&unit===1?' индивидуальный урок':!teens&&unit>=2&&unit<=4?' индивидуальных урока':' индивидуальных уроков';
+   $('lessons').textContent=count+phrase+' английского';$('lessons').hidden=false;
+ }
+ if(typeof g.wish==='string'&&g.wish.trim()){
+  let parts=g.wish.trim().split(/\r?\n\s*\r?\n/);
+  const last=parts[parts.length-1]||'';
+  const sender=/^от\s+[\p{L}\p{M} .’'-]{1,80}$/iu.test(last.trim())?parts.pop().trim():'';
+  let headline='С Новым годом!';
+  if(parts.length>1&&parts[0].length<90&&/[!！]$/.test(parts[0].trim()))headline=parts.shift().trim();
+  $('letter-title').textContent=headline;$('lift-title').textContent=headline;
+  $('wish').textContent=parts.join('\n\n');$('wish').hidden=!parts.length;
+  $('default-one').hidden=true;$('default-two').hidden=true;$('default-sign').hidden=true;$('personal').hidden=true;
+  if(sender){$('personal-sign').textContent=sender;$('personal-sign').hidden=false;$('sender-preview').textContent=sender.charAt(0).toUpperCase()+sender.slice(1);$('sender-preview').hidden=false;}
+ }else if(name){$('personal').textContent=name;$('personal').hidden=false;}
+}
+const prefetch=api('read').then(g=>{gift=g;fillGift(g);return g;}).catch(()=>null);
 $('open').addEventListener('click',async()=>{
- const b=$('open');b.disabled=true;$('status').textContent='';
- try{gift=await api('read');if(gift.activated){success(gift.contacts);return;}if(gift.recipient){$('personal').textContent=gift.recipient;$('personal').hidden=false;}if(gift.lessons>0){$('lessons').textContent='Вам дарят занятий: '+gift.lessons+'.';$('lessons').hidden=false;}if(gift.wish){$('wish').textContent=gift.wish;$('wish').hidden=false;$('default-one').hidden=true;$('default-two').hidden=true;$('default-sign').hidden=true;$('personal').hidden=true;}
- $('envelope').classList.add('open');const animation=matchMedia('(prefers-reduced-motion: reduce)').matches?0:650;
- setTimeout(()=>{$('intro').hidden=true;$('letter').hidden=false;$('activate').focus({preventScroll:true});},animation);
- api('opened').catch(()=>{}); 
- }catch(e){$('status').textContent=e.message||'Не удалось открыть письмо.';}finally{b.disabled=false;}
+ const b=$('open');if(b.disabled)return;b.disabled=true;$('status').textContent='';
+ try{
+   gift=gift||await prefetch||await api('read');
+   if(gift.activated){success(gift.contacts);return;}
+   fillGift(gift);
+   $('intro').classList.add('opening');$('envelope').classList.add('open');
+   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+   await new Promise(resolve=>setTimeout(resolve,reduced?0:1220));
+   $('intro').hidden=true;$('letter').hidden=false;$('gift-actions').hidden=false;
+   $('letter').scrollIntoView({block:'start',behavior:reduced?'instant':'smooth'});
+   $('activate').focus({preventScroll:true});
+   api('opened').catch(()=>{});
+ }catch(e){$('status').textContent=e.message||'Не удалось открыть письмо.';$('intro').classList.remove('opening');$('envelope').classList.remove('open');b.disabled=false;}
 });
 $('activate').addEventListener('click',async()=>{
  const b=$('activate');b.disabled=true;
