@@ -4,7 +4,7 @@ const dashboard=document.getElementById('teacher-dashboard');
 if(!dashboard)return;
 const digest="294a3496e8cf37c053e140da8294f389d91babb6aac0d800ddfe6c41fac4951f",api=()=>window.GoStudyTeacherAuth;
 const panel=document.createElement('section');panel.hidden=true;panel.className='teacher-panel';panel.id='teacher-gift-certificates';
-panel.innerHTML='<header style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2>Подарочные сертификаты <span id="gift-unread" style="color:#b9362d"></span></h2><button type="button" id="gift-reload">Обновить</button></header><details><summary>Создать оплаченный сертификат</summary><form id="gift-issue" style="display:grid;gap:10px;max-width:540px;margin-top:15px"><label>Подпись для получателя<input name="recipient" maxlength="80" placeholder="Для Анны"></label><label>Количество занятий<input name="lessons" type="number" min="1" max="100" placeholder="Не указывать"></label><label>Дополнительное пожелание<textarea name="wish" maxlength="1000" rows="3"></textarea></label><button type="submit">Создать уникальную ссылку</button></form><p id="gift-issued" role="status"></p><a id="gift-editor" hidden target="_blank" rel="noopener noreferrer">Открыть редактор с этим QR-кодом</a></details><p id="gift-status" role="status"></p><ul id="gift-list" style="list-style:none;padding:0;display:grid;gap:10px"></ul>';
+panel.innerHTML='<header style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2>Подарочные сертификаты <span id="gift-unread" style="color:#b9362d"></span></h2><button type="button" id="gift-reload">Обновить</button></header><details><summary>Создать оплаченный сертификат</summary><form id="gift-issue" style="display:grid;gap:10px;max-width:540px;margin-top:15px"><label>Подпись для получателя<input name="recipient" maxlength="80" placeholder="Для Анны"></label><label>Количество занятий<input name="lessons" type="number" min="1" max="100" placeholder="Не указывать"></label><label>Дополнительное пожелание<textarea name="wish" maxlength="1000" rows="3"></textarea></label><button type="submit">Создать уникальную ссылку</button></form><p id="gift-issued" role="status"></p></details><p id="gift-status" role="status"></p><ul id="gift-list" style="list-style:none;padding:0;display:grid;gap:10px"></ul>';
 dashboard.prepend(panel);
 const find=s=>panel.querySelector(s);
 let user=null,epoch=0,pending=null,loading=false,signedOut=false,timer=null;
@@ -14,7 +14,7 @@ const request=async(action,extra={})=>{
  const r=await a.request('/functions/v1/fluenvia-gift',{method:'POST',body:{action,...extra}},token);
  if(!r.ok)throw Error(r.data?.message||'Сервис временно недоступен.');return r.data;
 };
-function clear(){++epoch;loading=false;panel.hidden=true;find('#gift-list').replaceChildren();find('#gift-issued').textContent='';find('#gift-editor').hidden=true;find('#gift-editor').removeAttribute('href');find('#gift-issue').reset();find('#gift-unread').textContent='';find('#gift-status').textContent='';clearInterval(timer);timer=null;}
+function clear(){++epoch;loading=false;panel.hidden=true;find('#gift-list').replaceChildren();find('#gift-issued').textContent='';find('#gift-issue').reset();find('#gift-unread').textContent='';find('#gift-status').textContent='';clearInterval(timer);timer=null;}
 const date=t=>new Date(t).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'});
 async function reload(){
  if(!verified()||loading)return;loading=true;const g=epoch;const current=()=>verified()&&g===epoch;
@@ -27,10 +27,10 @@ async function reload(){
  }catch(e){if(current())find('#gift-status').textContent=e.message;}finally{if(current())loading=false;}
 }
 find('#gift-issue').addEventListener('submit',async e=>{
- e.preventDefault();const f=e.currentTarget,b=f.querySelector('button'),g=epoch,fd=new FormData(f);b.disabled=true;find('#gift-issued').textContent='Создаём…';find('#gift-editor').hidden=true;
+ e.preventDefault();const f=e.currentTarget,b=f.querySelector('button'),g=epoch,fd=new FormData(f);b.disabled=true;find('#gift-issued').textContent='Создаём…';
  try{const data=await request('issue',{recipient:fd.get('recipient'),lessons:fd.get('lessons'),wish:fd.get('wish')});if(!verified()||epoch!==g)return;
  const p=find('#gift-issued');p.replaceChildren();const link=document.createElement('a');link.href=data.url;link.textContent='Открыть письмо';link.target='_blank';link.rel='noopener noreferrer';p.append(link,document.createTextNode(' '));const copy=document.createElement('button');copy.type='button';copy.textContent='Скопировать ссылку';copy.onclick=()=>navigator.clipboard.writeText(data.url).then(()=>copy.textContent='Скопировано').catch(()=>copy.textContent=data.url);p.append(copy);
- const editor=find('#gift-editor');const info=new URLSearchParams({token:data.url.split('#')[1],recipient:String(fd.get('recipient')||''),lessons:String(fd.get('lessons')||'')});editor.href='https://fluenvia-gifts-dn22.coyfinch.chatgpt.site/#'+info.toString();editor.hidden=false;
+ 
  f.reset();await reload();
  }catch(e2){if(verified()&&epoch===g)find('#gift-issued').textContent=e2.message;}finally{b.disabled=false;}
 });
