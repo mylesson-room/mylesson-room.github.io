@@ -23,24 +23,24 @@ function showContactOptions(contacts) {
  let modal=$('gift-contact-dialog'),reopen=$('gift-contact-reopen');
  if(!modal){
  const style=document.createElement('style');
- style.textContent='#gift-contact-dialog{width:min(400px,calc(100vw - 32px));max-width:100%;border:1px solid #dce7d9;border-radius:20px;padding:24px;color:#243d30;background:#fffdf7;box-shadow:0 18px 54px #142a1f33;text-align:center}#gift-contact-dialog::backdrop{background:#153d2c77;backdrop-filter:blur(3px)}#gift-contact-dialog h2{font:normal 27px/1.2 Georgia,serif;margin:4px 0 14px;color:#164a39}#gift-contact-dialog p{font:15px/1.5 system-ui;margin:0 0 18px;color:#4d6a5a}#gift-contact-dialog a{display:flex;align-items:center;justify-content:center;min-height:52px;padding:10px;border-radius:12px;margin:10px 0;font:600 16px system-ui;color:white;text-decoration:none}#gift-contact-dialog button,#gift-contact-reopen{border:0;background:none;color:#285844;font:600 14px system-ui;cursor:pointer;padding:10px 14px;min-height:44px;text-decoration:underline}';
+ style.textContent='#gift-contact-dialog{width:min(400px,calc(100vw - 32px));max-width:100%;border:1px solid #dce7d9;border-radius:20px;padding:24px;color:#243d30;background:#fffdf7;box-shadow:0 18px 54px #142a1f33;text-align:center}#gift-contact-dialog::backdrop{background:#153d2c77;backdrop-filter:blur(3px)}#gift-contact-dialog h2{font:normal 27px/1.2 Georgia,serif;margin:4px 0 14px;color:#164a39}#gift-contact-dialog p{font:15px/1.5 system-ui;margin:0 0 18px;color:#4d6a5a}#gift-contact-dialog a{display:flex;align-items:center;justify-content:center;min-height:52px;padding:10px;border-radius:12px;margin:10px 0;font:600 16px system-ui;color:white;text-decoration:none}#gift-contact-dialog a:focus-visible{outline:2px solid #7e9e8b;outline-offset:2px}#gift-contact-dialog h2:focus{outline:none}#gift-contact-dialog button,#gift-contact-reopen{border:0;background:none;color:#285844;font:600 14px system-ui;cursor:pointer;padding:10px 14px;min-height:44px;text-decoration:underline}';
  document.head.append(style);
  modal=document.createElement('dialog');modal.id='gift-contact-dialog';modal.setAttribute('aria-labelledby','gift-contact-title');
- const title=document.createElement('h2');title.id='gift-contact-title';title.textContent='Напишите нам';
+ const title=document.createElement('h2');title.id='gift-contact-title';title.tabIndex=-1;title.setAttribute('autofocus','');title.textContent='Напишите нам';
  const p=document.createElement('p');p.textContent='Выберите удобный мессенджер и просто отправьте уже напечатанное сообщение.';
  modal.append(title,p);
  for(const [name,href,color] of links){const a=document.createElement('a');a.href=href;a.rel='noopener noreferrer';a.textContent=name;a.style.background=color;modal.append(a)}
  const copy=document.createElement('button');copy.type='button';copy.textContent='Скопировать сообщение';copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(draft);copy.textContent='Сообщение скопировано';}catch{copy.textContent=draft;}});
  const close=document.createElement('button');close.type='button';close.textContent='Закрыть';close.addEventListener('click',()=>{if(typeof modal.close==='function')modal.close();else modal.removeAttribute('open');});
  modal.append(copy,close);document.body.append(modal);
- reopen=document.createElement('button');reopen.type='button';reopen.id='gift-contact-reopen';reopen.textContent='Связаться с преподавателем';reopen.addEventListener('click',()=>{if(typeof modal.showModal==='function')modal.showModal();else modal.setAttribute('open','');});$('success').append(reopen);
+ reopen=document.createElement('button');reopen.type='button';reopen.id='gift-contact-reopen';reopen.textContent='Связаться с преподавателем';reopen.addEventListener('click',()=>{if(typeof modal.showModal==='function')modal.showModal();else modal.setAttribute('open','');$('gift-contact-title')?.focus({preventScroll:true});});$('success').append(reopen);
  }
- if(!modal.open){if(typeof modal.showModal==='function')modal.showModal();else modal.setAttribute('open','');}
+ if(!modal.open){if(typeof modal.showModal==='function')modal.showModal();else modal.setAttribute('open','');$('gift-contact-title')?.focus({preventScroll:true});}
 }
 const success=contacts=>{$('intro').hidden=true;$('letter').hidden=true;$('gift-actions').hidden=true;$('success').hidden=false;$('success').scrollIntoView({block:'nearest'});showContactOptions(contacts);};
 let gift=null;
 function fillGift(g) {
- if(!g||g.activated)return;
+ if(!g)return;
  const name=typeof g.recipient==='string'?g.recipient.trim():'';
  if(/^для\s+/i.test(name))$('recipient-title').textContent=name.charAt(0).toLowerCase()+name.slice(1);
  const count=Number(g.lessons);
@@ -66,7 +66,6 @@ $('open').addEventListener('click',async()=>{
  const b=$('open');if(b.disabled)return;b.disabled=true;$('status').textContent='';
  try{
    gift=gift||await prefetch||await api('read');
-   if(gift.activated){success(gift.contacts);return;}
    fillGift(gift);
    $('intro').classList.add('opening');$('envelope').classList.add('open');
    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;

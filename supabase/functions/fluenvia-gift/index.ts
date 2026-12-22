@@ -12,6 +12,10 @@ const rest=async(q:string,method="GET",body?:unknown)=>{
  const r=await fetch(base+"/rest/v1/"+table+q,{method,headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json",Prefer:"return=representation"},body:body===undefined?undefined:JSON.stringify(body)});
  if(!r.ok)throw Error("database");return await r.json();
 };
+const recordIntent=async(tokenHash:string)=>{
+ const r=await fetch(base+"/rest/v1/rpc/fluenvia_record_gift_intent",{method:"POST",headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({p_token_hash:tokenHash})});
+ if(!r.ok)throw Error("database");return await r.json();
+};
 const isOwner=async(req:Request)=>{
  const auth=req.headers.get("authorization")||"";
  if(!auth.startsWith("Bearer ")||auth.length>10000)return false;
@@ -42,7 +46,7 @@ Deno.serve(async(req)=>{
     return reply({id:rows[0].id,url:"https://fluenvia.ru/gift/#"+token});
    }
    if(action==="list"){
-    const rows=await rest("?select=id,created_at,recipient,lesson_count,opened_at,intent_at,activated_at,contact_name,whatsapp,telegram,seen_at,notified_at,revoked_at&order=created_at.desc&limit=200");
+    const rows=await rest("?select=id,created_at,recipient,lesson_count,opened_at,intent_at,last_intent_at,intent_count,activated_at,contact_name,whatsapp,telegram,seen_at,notified_at,revoked_at&order=created_at.desc&limit=200");
     return reply({rows});
    }
    if(!validId(b.id))return reply({message:"Некорректный номер."},400);
@@ -52,20 +56,27 @@ Deno.serve(async(req)=>{
   }
   if(!["read","opened","intent","activate"].includes(action))return reply({message:"Неизвестное действие."},400);
   if(typeof b.token!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(b.token))return reply({message:"Ссылка сертификата некорректна."},404);
-  const q="?token_hash=eq."+await hash(b.token)+"&revoked_at=is.null";
-  const rows=await rest(q+"&select=id,recipient,lesson_count,wish,intent_at,activated_at,teacher_contact_whatsapp,teacher_contact_telegram");
+  const tokenHash=await hash(b.token);const q="?token_hash=eq."+tokenHash+"&revoked_at=is.null";
+  const rows=await rest(q+"&select=id,recipient,lesson_count,wish,intent_at,activated_at,last_intent_at,intent_count,teacher_contact_whatsapp,teacher_contact_telegram");
   if(rows.length!==1)return reply({message:"Сертификат не найден. Свяжитесь с дарителем."},404);
   const g=rows[0],now=new Date().toISOString();
   const contacts={
    whatsapp:typeof g.teacher_contact_whatsapp==="string"&&/^[1-9][0-9]{6,14}$/.test(g.teacher_contact_whatsapp)?g.teacher_contact_whatsapp:undefined,
    telegram:typeof g.teacher_contact_telegram==="string"&&/^[A-Za-z0-9_]{5,32}$/.test(g.teacher_contact_telegram)?g.teacher_contact_telegram:undefined
   };
-  if(g.activated_at||g.intent_at)return reply({activated:true,contacts});
-  if(action==="read")return reply({recipient:g.recipient,lessons:g.lesson_count,wish:g.wish,activated:false});
-  if(action==="opened"||action==="intent"){
-   const column=action==="opened"?"opened_at":"intent_at";
-   await rest(q+"&"+column+"=is.null&activated_at=is.null","PATCH",{[column]:now});return reply(action==="intent"?{activated:true,contacts}:{ok:true});
+  if(action==="read"){
+   const activated=!!(g.activated_at||g.intent_at);
+   return reply({recipient:g.recipient,lessons:g.lesson_count,wish:g.wish,activated,clickCount:Number(g.intent_count||0),lastIntentAt:g.last_intent_at||g.intent_at||null,...(activated?{contacts}:{})});
   }
+  if(action==="opened"){
+   await rest(q+"&opened_at=is.null","PATCH",{opened_at:now});return reply({ok:true});
+  }
+  if(action==="intent"){
+   const events=await recordIntent(tokenHash);
+   if(!Array.isArray(events)||events.length!==1)return reply({message:"Сертификат недоступен."},409);
+   return reply({activated:true,contacts,clickCount:Number(events[0].click_count),lastIntentAt:events[0].clicked_at});
+  }
+  if(g.activated_at)return reply({activated:true,contacts});
   const name=field(b.name,80),whatsapp=field(b.whatsapp,32),telegram=field(b.telegram,33);
   if(!name||(!whatsapp&&!telegram)||b.consent!==true)return reply({message:"Укажите имя, контакт и согласие."},400);
   if(whatsapp&&!/^\+?[\d\s().-]{7,32}$/.test(whatsapp))return reply({message:"Проверьте номер WhatsApp."},400);
