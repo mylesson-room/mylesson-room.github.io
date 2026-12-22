@@ -11,7 +11,7 @@ const api=async(action,fields={})=>{
  const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},referrerPolicy:'no-referrer',body:JSON.stringify({action,token:code,...fields})});
  const data=await res.json().catch(()=>({}));if(!res.ok)throw Error(data.message||'Не удалось связаться с сервисом. Попробуйте ещё раз.');return data;
 };
-const draftMessage=()=>Number(gift?.lessons)>1?'Здравствуйте, у меня уроки английского в подарок':'Здравствуйте, у меня урок английского в подарок';
+const draftMessage=()=>Number(gift?.lessons)>1?'Здравствуйте, у меня уроки английского в подарок!':'Здравствуйте, у меня урок английского в подарок';
 const contactLinks=contacts=>{
  const c=contacts||{},q=encodeURIComponent(draftMessage()),links=[];
  if(typeof c.whatsapp==='string'&&/^[1-9][0-9]{6,14}$/.test(c.whatsapp))links.push(['WhatsApp','https://wa.me/'+c.whatsapp+'?text='+q,'#217a53']);
@@ -78,7 +78,7 @@ $('open').addEventListener('click',async()=>{
 });
 $('activate').addEventListener('click',async()=>{
  const b=$('activate');b.disabled=true;
- const status=$('activation-status');status.textContent='Активируем подарок…';
+ const status=$('activation-status');status.textContent='Готовим сообщение…';
  try{if(isPreview){success();return;}const result=await api('intent');success(result.contacts);}catch(e){status.textContent=e.message||'Не удалось активировать подарок. Попробуйте ещё раз.';}finally{b.disabled=false;}
 });
 if(isPreview)document.querySelector('.foot').textContent='Предпросмотр · данные не отправляются';
