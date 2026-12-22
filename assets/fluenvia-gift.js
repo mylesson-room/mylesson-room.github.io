@@ -11,9 +11,9 @@ const api=async(action,fields={})=>{
  const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},referrerPolicy:'no-referrer',body:JSON.stringify({action,token:code,...fields})});
  const data=await res.json().catch(()=>({}));if(!res.ok)throw Error(data.message||'Не удалось связаться с сервисом. Попробуйте ещё раз.');return data;
 };
-const draft='Здравствуйте, у меня урок английского в подарок';
+const draftMessage=()=>Number(gift?.lessons)>1?'Здравствуйте, у меня уроки английского в подарок':'Здравствуйте, у меня урок английского в подарок';
 const contactLinks=contacts=>{
- const c=contacts||{},q=encodeURIComponent(draft),links=[];
+ const c=contacts||{},q=encodeURIComponent(draftMessage()),links=[];
  if(typeof c.whatsapp==='string'&&/^[1-9][0-9]{6,14}$/.test(c.whatsapp))links.push(['WhatsApp','https://wa.me/'+c.whatsapp+'?text='+q,'#217a53']);
  if(typeof c.telegram==='string'&&/^[A-Za-z0-9_]{5,32}$/.test(c.telegram))links.push(['Telegram','https://t.me/'+c.telegram+'?text='+q,'#247caa']);
  return links;
@@ -30,7 +30,7 @@ function showContactOptions(contacts) {
  const p=document.createElement('p');p.textContent='Выберите удобный мессенджер и просто отправьте уже напечатанное сообщение.';
  modal.append(title,p);
  for(const [name,href,color] of links){const a=document.createElement('a');a.href=href;a.rel='noopener noreferrer';a.textContent=name;a.style.background=color;modal.append(a)}
- const copy=document.createElement('button');copy.type='button';copy.textContent='Скопировать сообщение';copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(draft);copy.textContent='Сообщение скопировано';}catch{copy.textContent=draft;}});
+ const copy=document.createElement('button');copy.type='button';copy.textContent='Скопировать сообщение';copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(draftMessage());copy.textContent='Сообщение скопировано';}catch{copy.textContent=draftMessage();}});
  const close=document.createElement('button');close.type='button';close.textContent='Закрыть';close.addEventListener('click',()=>{if(typeof modal.close==='function')modal.close();else modal.removeAttribute('open');});
  modal.append(copy,close);document.body.append(modal);
  reopen=document.createElement('button');reopen.type='button';reopen.id='gift-contact-reopen';reopen.textContent='Связаться с преподавателем';reopen.addEventListener('click',()=>{if(typeof modal.showModal==='function')modal.showModal();else modal.setAttribute('open','');$('gift-contact-title')?.focus({preventScroll:true});});$('success').append(reopen);
