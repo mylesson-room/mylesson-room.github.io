@@ -612,3 +612,21 @@ body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premi
     }
   }
 }
+
+
+/* Fluenvia lesson workspace: one pure-white surface on both sides. */
+@media screen {
+  body:has(#lessonPages):not([data-homework-only],[data-homework-layout],[data-fluenvia-homework],[data-finance-homework],[data-vietnam-homework]) {
+    --fluenvia-lesson-canvas:#fff;
+    --fluenvia-lesson-surface:#fff;
+    --class-tile:#fff;
+    --class-sheet:#fff;
+    background:#fff;
+  }
+  body:has(#lessonPages):not([data-homework-only],[data-homework-layout],[data-fluenvia-homework],[data-finance-homework],[data-vietnam-homework]) :is(.layout,.sidebar,.fluenvia-class-slot,.fluenvia-class-sections,.fluenvia-side-panel,#lessonDictionary,.lesson,.lesson-content,#lessonPages) {
+    background:#fff;
+  }
+  body:has(#lessonPages):not([data-homework-only],[data-homework-layout],[data-fluenvia-homework],[data-finance-homework],[data-vietnam-homework]) #lessonPages .page > .panel {
+    background:#fff;
+  }
+}
