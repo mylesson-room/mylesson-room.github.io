@@ -626,7 +626,7 @@ body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premi
   body:has(#lessonPages):not([data-homework-only],[data-homework-layout],[data-fluenvia-homework],[data-finance-homework],[data-vietnam-homework]) :is(.layout,.sidebar,.fluenvia-class-slot,.fluenvia-class-sections,.fluenvia-side-panel,#lessonDictionary,.lesson,.lesson-content,#lessonPages) {
     background:#fff;
   }
-  body:has(#lessonPages):not([data-homework-only],[data-homework-layout],[data-fluenvia-homework],[data-finance-homework],[data-vietnam-homework]) #lessonPages .page > .panel {
+  body:has(#lessonPages):not([data-homework-only],[data-homework-layout],[data-fluenvia-homework],[data-finance-homework],[data-vietnam-homework]) #lessonPages :is(.page,.page > .panel,.article,.gostudy-ielts-passage,details[data-teacher-only],details.source) {
     background:#fff;
   }
 }
