@@ -354,7 +354,7 @@
 
   async function request(path, options = {}, accessToken = '') {
     const controller = typeof AbortController === 'function' ? new AbortController() : null;
-    const timer = controller ? setTimeout(() => controller.abort(), 12000) : null;
+    const timer = controller ? setTimeout(() => controller.abort(), options.timeoutMs === 25000 ? 25000 : 12000) : null;
     try {
       const response = await fetch(project + path, {
         method: options.method || 'GET',
@@ -373,6 +373,29 @@
     } finally {
       if (timer !== null) clearTimeout(timer);
     }
+  }
+  // Only the two read-only entry requests opt into this retry. Do not retry sign-in,
+  // token rotation or writes: a response may have been lost after the server acted.
+  async function readEntry(path, options, accessToken, message) {
+    const entryUser = session?.user?.id;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      if (!entryUser || session?.user?.id !== entryUser) throw new Error('Войдите снова.');
+      try {
+        const result = await request(path, {...options, timeoutMs: attempt ? 25000 : 12000}, accessToken);
+        if (session?.user?.id !== entryUser) throw new Error('Войдите снова.');
+        const interrupted = (result.ok && result.data === null) || [502,503,504].includes(result.status);
+        if (!interrupted || attempt) {
+          if (interrupted) throw new Error(message);
+          return result;
+        }
+      } catch (error) {
+        const transient = error?.name === 'AbortError' || error?.name === 'TimeoutError' || error instanceof TypeError;
+        if (!transient) throw error;
+        if (attempt) throw new Error(message);
+      }
+      await new Promise(resolve => setTimeout(resolve, 350));
+    }
+    throw new Error(message);
   }
   function saveSession(data, persist = false) {
     session = {...data, expires_at: Date.now() + data.expires_in * 1000};
@@ -488,8 +511,11 @@
     }
   }
 
-  async function pull(accessToken, replace = false) {
-    const response = await request(table + '?select=lesson_key,state,revision', {}, accessToken);
+  async function pull(accessToken, replace = false, entryRead = false) {
+    const path = table + '?select=lesson_key,state,revision';
+    const response = entryRead
+      ? await readEntry(path, {}, accessToken, 'Не удалось загрузить сохранённый прогресс. Нажмите «Повторить» — вход и прогресс сохранены.')
+      : await request(path, {}, accessToken);
     if (!response.ok || !Array.isArray(response.data)) throw new Error('Не удалось загрузить прогресс из Supabase.');
     let changed = false;
     for (const row of response.data) {
@@ -681,7 +707,7 @@
       if (destination.keys) {
         keys.clear();
         for (const key of destination.keys) keys.add(key);
-        await pull(await token());
+        await pull(await token(), false, true);
         if (importLocal) await importLocalProgress();
       }
       rememberedKey = destination.path === 'gostudy-teacher.html' ? teacherSessionKey : studentSessionKey;
@@ -718,7 +744,7 @@
           if (studentRoutes?.phase === 'bootstrap') { navigating = true; loginForStudentRoute(); return; }
         }
         renderSession();
-        status.textContent = error instanceof TypeError ? 'Не удалось подключиться. Попробуйте ещё раз.' : error.message;
+        status.textContent = error?.name === 'AbortError' || error?.name === 'TimeoutError' ? 'Сервис не успел ответить. Нажмите «Повторить».' : error instanceof TypeError ? 'Не удалось подключиться. Попробуйте ещё раз.' : error.message;
         retry.hidden = !session;
       } finally {
         if (!navigating) finishEntryScreen();
@@ -729,7 +755,7 @@
     }
 
     async function loadDestinations() {
-      const response = await request('/rest/v1/rpc/gostudy_my_destinations', {method: 'POST', body: {}}, await token());
+      const response = await readEntry('/rest/v1/rpc/gostudy_my_destinations', {method: 'POST', body: {}}, await token(), 'Не удалось загрузить кабинет. Нажмите «Повторить» — вход сохранён.');
       if (response.status === 401) throw new Error('Срок входа истёк. Войдите снова.');
       if (!response.ok || !Array.isArray(response.data)) throw new Error('Не удалось загрузить назначенные курсы. Попробуйте ещё раз.');
       const options = [...new Set(response.data.map(row => row.course === 'teacher-assigned' ? 'teacher' : row.course))]
