@@ -623,8 +623,12 @@ body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premi
     --class-sheet:#fff;
     background:#fff;
   }
-  body:has(#lessonPages):not([data-homework-only],[data-homework-layout],[data-fluenvia-homework],[data-finance-homework],[data-vietnam-homework]) :is(.layout,.sidebar,.fluenvia-class-slot,.fluenvia-class-sections,.fluenvia-side-panel,#lessonDictionary,.lesson,.lesson-content,#lessonPages) {
+  body:has(#lessonPages):not([data-homework-only],[data-homework-layout],[data-fluenvia-homework],[data-finance-homework],[data-vietnam-homework]) :is(.layout,.sidebar,.fluenvia-class-slot,.fluenvia-class-sections,.fluenvia-side-panel,#lessonDictionary,.lesson,#lessonPages) {
     background:#fff;
+  }
+  /* Transparent scroller inherits the white lesson canvas without hiding edge shadows. */
+  body:has(#lessonPages):not([data-homework-only],[data-homework-layout],[data-fluenvia-homework],[data-finance-homework],[data-vietnam-homework]) .lesson-content {
+    background:transparent;
   }
   body:has(#lessonPages):not([data-homework-only],[data-homework-layout],[data-fluenvia-homework],[data-finance-homework],[data-vietnam-homework]) #lessonPages :is(.page,.page > .panel,.article,.gostudy-ielts-passage,details[data-teacher-only],details.source) {
     background:#fff;
