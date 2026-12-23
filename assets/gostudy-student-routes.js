@@ -25,12 +25,21 @@
     if (!path || location.search || location.hash) throw new Error('Этот адрес нельзя открыть.');
     async function get(url, read) {
       // Older Safari lacks AbortSignal.timeout; time out the body read too.
-      const controller = new AbortController();
-      const timer = setTimeout(()=>controller.abort(),12000);
-      try {
-        const response = await fetch(url,{credentials:'same-origin',redirect:'error',cache:'no-cache',signal:controller.signal});
-        return await read(response);
-      } finally { clearTimeout(timer); }
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        if (!stillCurrent()) throw new Error('Сессия изменилась. Попробуйте снова.');
+        const controller = new AbortController();
+        const timer = setTimeout(()=>controller.abort(),attempt ? 25000 : 12000);
+        try {
+          const response = await fetch(url,{credentials:'same-origin',redirect:'error',cache:'no-cache',signal:controller.signal});
+          if (![502,503,504].includes(response.status) || attempt) return await read(response);
+        } catch (error) {
+          const transient = error?.name === 'AbortError' || error?.name === 'TimeoutError' || error instanceof TypeError;
+          if (!transient) throw error;
+          if (attempt) throw new Error('Не удалось загрузить материалы. Нажмите «Повторить загрузку».');
+        } finally { clearTimeout(timer); }
+        await new Promise(resolve=>setTimeout(resolve,350));
+      }
+      throw new Error('Не удалось загрузить материалы. Попробуйте ещё раз.');
     }
     const manifest = await get(manifestPath,response=>{
       if (!response.ok) throw new Error('Не удалось загрузить сайт. Попробуйте ещё раз.');

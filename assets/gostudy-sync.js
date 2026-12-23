@@ -681,11 +681,21 @@
     const submit = form.querySelector('button');
     let importLocal = false;
     let busy = false, navigating = false;
+    const heading = document.getElementById('unified-title');
+    const description = document.getElementById('unified-description');
+    const initialHeading = heading?.textContent || '';
+    const initialDescription = description?.textContent || '';
+    const visual = document.querySelector('.login-visual');
 
     function renderSession() {
       form.hidden = !!session;
       dashboard.hidden = !session;
       email.textContent = session?.user?.email || '';
+      // A remembered session is a recovery/load screen, not a request for credentials.
+      // The protected cabinet still verifies the account and the assignment on the server.
+      if (heading) heading.textContent = session ? 'Личный кабинет' : initialHeading;
+      if (description) description.textContent = session ? 'Открываем ваши материалы. Повторно вводить пароль не требуется.' : initialDescription;
+      if (visual) visual.hidden = !!session;
     }
 
     function renderUnassignedCabinet() {
