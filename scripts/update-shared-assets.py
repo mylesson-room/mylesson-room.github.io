@@ -352,7 +352,7 @@ for path in sorted(ROOT.glob('*.html')):
     reviewed_private = path.name in {
         'general-english-b1-stories-02.html', 'general-english-b1-stories-03.html',
         'travel-a2-culture-shock.html', 'general-english-a1-01.html',
-        'engineering-c1-01.html', 'feed-b2-how-trends-take-off.html', 'english-placement.html',
+        'engineering-c1-01.html', 'feed-b2-how-trends-take-off.html', 'feed-b2-new-year-new-me.html', 'english-placement.html',
         'general-english-b2-02.html', 'irina-hotel-a2-06.html', 'irina-hotel-a2-07.html',
         'pharma-c1-ai-accountability.html', 'regina-travel-b1-02.html',
         'barcelona-appeal-b2-04.html', 'business-ai-b2c1-03.html', 'general-english-b1-01.html',
