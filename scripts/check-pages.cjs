@@ -553,7 +553,7 @@ async function checkFinanceRoom(browser, origin) {
         home: document.querySelector('.lesson-home-link').getBoundingClientRect().left,
         brandLeft: document.querySelector('.lesson-brand').getBoundingClientRect().left
       }));
-      assert.equal(visual.workspace, 'rgb(248, 249, 252)', 'Classroom uses the approved lesson canvas color');
+      assert.equal(visual.workspace, 'rgb(255, 255, 255)', 'Classroom uses the approved pure-white lesson canvas');
       assert.equal(visual.brand, 'assets/fluenvia-brand-mark.svg', 'Classroom uses the Fluenvia mark');
       assert.deepEqual(visual.controls, ['Back', '1 / 7', 'Continue']);
       assert.ok(visual.home > visual.brandLeft, 'Home sits to the right of the brand');
