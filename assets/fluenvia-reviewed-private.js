@@ -75,6 +75,14 @@
    ["eng1-reading",1,null,0,"block",[],{"eng1-read1":10,"eng1-read2":10,"eng1-gap1":23,"eng1-gap2":23,"eng1-gap3":23}],
    ["eng1-video",33,null,0,"block",[],{"eng1-before":41,"eng1-watch1":34,"eng1-watch2":34,"eng1-video1":34,"eng1-video2":34,"eng1-video3":34,"eng1-video4":34}],
   ],
+  "emilia-new-year-new-me-b2":[
+   ["ny-warm",2,null,0,null,[]],
+   ["ny-words",13,null,0,null,[]],
+   ["ny-read",1,null,6,"block",[],{"eminy-read-1":6,"eminy-read-2":6,"eminy-read-3":6,"eminy-read-4":6,"eminy-read-5":6,"eminy-read-6":6}],
+   ["ny-use",22,"gap",8,null,[22,22,22,22,22,22,22,22]],
+   ["ny-grammar",21,"choice",5,null,[22,22,22,22,22]],
+   ["ny-speak",41,"write",1,null,[45]],
+  ],
   "emilia-how-trends-take-off-b2":[
    ["trend-warm",2,null,0,null,[]],
    ["trend-words",13,null,0,null,[]],
