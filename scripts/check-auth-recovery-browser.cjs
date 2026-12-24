@@ -226,6 +226,13 @@ const server=http.createServer((req,res)=>{
     }
    });
   }
+  await scenario('canonical Finance cabinet opens before optional classroom history',{seed:'saved',course:'finance-b1',holdHistory:true},async({page,state})=>{
+   await page.goto(base+'/cabinet/');
+   await page.waitForFunction(()=>document.body?.dataset.assignmentSource==='cabinet_assignment'&&!document.body.hasAttribute('data-fluenvia-cabinet-wait')&&document.body.classList.contains('classroom-authorized'),{},{timeout:14000});
+   assert.ok(state.assignmentReads>=1,'verified assignment fetched');
+   assert.equal(state.historyReleased,false,'optional history did not gate the cabinet');
+   assert.equal(state.passwords,0);
+  });
   await scenario('canonical Finance lesson resolves before optional classroom history',{seed:'saved',course:'finance-b1',holdHistory:true},async({page,state})=>{
    await page.goto(base+'/cabinet/lesson/');
    await page.waitForFunction(()=>document.querySelector('meta[name="fluenvia-document-source"]')?.content==='/finance-b1-business-models.html',{},{timeout:14000});
