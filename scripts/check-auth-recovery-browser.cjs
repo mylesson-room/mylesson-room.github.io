@@ -28,7 +28,7 @@ const server=http.createServer((req,res)=>{
  let passed=0;
  async function scenario(name,options,run){
   const ctx=await browser.newContext({viewport:{width:1280,height:900}});
-  const state={mode:'ok',refreshes:0,requests:0,passwords:0};
+  const state={mode:'ok',refreshes:0,requests:0,passwords:0,assignmentReads:0,historyPending:false,historyReleased:false};
   const errors=[];
   ctx.on('page',p=>p.on('pageerror',e=>errors.push(e.message)));
   await ctx.addInitScript(({student,token,sessionKey,savedKey,options})=>{
@@ -111,8 +111,16 @@ const server=http.createServer((req,res)=>{
     if(state.mode==='missing')return respond([]);
     return respond([{id:'10000000-0000-4000-8000-000000000002',student_id:student,teacher_id:teacher,student_label:'Test student'}]);
    }
-   if(url.pathname.endsWith('/gostudy_my_destinations'))return respond([{course:'pharma-c1'}]);
+   if(url.pathname.endsWith('/gostudy_my_destinations'))return respond([{course:options.course||'pharma-c1'}]);
+   if(options.holdHistory&&url.pathname.endsWith('/gostudy_classroom_events')&&!state.assignmentReads){
+    state.historyPending=true;
+    await new Promise(resolve=>setTimeout(resolve,18000));
+    state.historyReleased=true;
+    return respond([]).catch(()=>{});
+   }
    if(url.pathname.endsWith('/gostudy_current_cabinet_assignments')){
+    state.assignmentReads++;
+    if(options.course==='finance-b1')return respond([{student_id:student,course:'finance-b1',source:'cabinet_assignment',lesson_path:'finance-b1-business-models.html',title:'Finance fixture',homework_path:'finance-b1-business-models-margin-homework.html',homework_title:'Homework fixture',label:'50 минут'}]);
     return respond(['pharma-c1','business-ai'].map(course=>({student_id:student,course,source:'cabinet_assignment',lesson_path:course==='business-ai'?'business-ai-b2c1-03.html':lesson,title:'Auth fixture',homework_path:course==='business-ai'?homework:null,homework_title:course==='business-ai'?'Homework fixture':null,label:'50 минут'})));
    }
    if(url.pathname==='/auth/v1/user')return respond({id:student,email:'student@example.test'});
@@ -218,6 +226,20 @@ const server=http.createServer((req,res)=>{
     }
    });
   }
+  await scenario('canonical Finance cabinet opens before optional classroom history',{seed:'saved',course:'finance-b1',holdHistory:true},async({page,state})=>{
+   await page.goto(base+'/cabinet/');
+   await page.waitForFunction(()=>document.body?.dataset.assignmentSource==='cabinet_assignment'&&!document.body.hasAttribute('data-fluenvia-cabinet-wait')&&document.body.classList.contains('classroom-authorized'),{},{timeout:14000});
+   assert.ok(state.assignmentReads>=1,'verified assignment fetched');
+   assert.equal(state.historyReleased,false,'optional history did not gate the cabinet');
+   assert.equal(state.passwords,0);
+  });
+  await scenario('canonical Finance lesson resolves before optional classroom history',{seed:'saved',course:'finance-b1',holdHistory:true},async({page,state})=>{
+   await page.goto(base+'/cabinet/lesson/');
+   await page.waitForFunction(()=>document.querySelector('meta[name="fluenvia-document-source"]')?.content==='/finance-b1-business-models.html',{},{timeout:14000});
+   assert.ok(state.assignmentReads>=1,'verified assignment fetched');
+   assert.equal(state.historyReleased,false,'optional history did not gate the lesson');
+   assert.equal(state.passwords,0);
+  });
   console.log('PASS '+passed+' auth recovery scenarios in '+engine+' (synthetic backend; not live RLS E2E)');
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);server.close();process.exitCode=1;});

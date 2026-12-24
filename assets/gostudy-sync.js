@@ -446,30 +446,51 @@
     document.dispatchEvent(new Event('fluenvia-chat-auth-ready'));
   }
   // Static cabinet assignment data is independent of the live room path.
-  async function refreshCentralCabinet(course,studentId) {
+  async function refreshCentralCabinet(course,studentId,early=false) {
     if(!course||!studentId||!session||!window.FluenviaAssignmentReader)return;
     try{
-      const accepted=await window.FluenviaAssignmentReader.refreshFixed(async path=>request(path,{},await token()),studentId,course);
+      const accepted=await window.FluenviaAssignmentReader.refreshFixed(async path=>early || studentRoutes?.phase==='cabinet'
+        ? readEntry(path,{},await token(),'Не удалось загрузить назначение. Повторите загрузку.')
+        : request(path,{},await token()),studentId,course);
       if(accepted && session?.user?.id===studentId && !teacherPage && !classroomStudent){
         window.FluenviaCleanLessonRoute?.confirmCabinet(studentId,window.FluenviaAssignmentView.read().lesson,()=>session?.user?.id);
       }
-      if (session?.user?.id===studentId) window.FluenviaCabinetReadiness?.ready();
+      if (session?.user?.id===studentId && (!early || accepted)) {
+        // The room is already confirmed; the fixed assignment was read through RLS.
+        // Only the cabinet may become visible before optional history catches up.
+        if(early) document.body.classList.add('classroom-authorized');
+        window.FluenviaCabinetReadiness?.ready();
+      }
+      return !!accepted;
     }
     catch(error){
       window.FluenviaCabinetReadiness?.unavailable();
       console.warn('Cabinet assignment read:',error.message);
+      return false;
     }
   }
   const centralCourse=document.body?.dataset.centralAssignmentCourse;
   if(centralCourse&&document.body.hasAttribute('data-finance-live')){
     if (!session) window.FluenviaCabinetReadiness?.unavailable(true);
     let authorizedStudent=null;
-    document.addEventListener('finance-ready',event=>{
+    let assignmentInFlight=null;
+    const resolveRoomAssignment=event=>{
       const room=event.detail;
       if(!room?.student_id||room.student_id!==session?.user?.id)return;
       authorizedStudent=room.student_id;
-      refreshCentralCabinet(centralCourse,authorizedStudent);
-    });
+      const early=event.type==='finance-room-authorized';
+      if(assignmentInFlight){
+        // If the early attempt could not obtain a fixed assignment, preserve
+        // the existing finance-ready fallback once history has caught up.
+        if(!early) assignmentInFlight.then(accepted=>{if(!accepted)resolveRoomAssignment(event);});
+        return;
+      }
+      assignmentInFlight=refreshCentralCabinet(centralCourse,authorizedStudent,early).finally(()=>{assignmentInFlight=null;});
+    };
+    // Cabinet access and canonical lesson/homework assignment both rely on
+    // the verified room and assignment, not the optional words/chat replay.
+    document.addEventListener('finance-room-authorized',resolveRoomAssignment);
+    document.addEventListener('finance-ready',resolveRoomAssignment);
     window.addEventListener('pageshow',event=>{if(event.persisted&&authorizedStudent)refreshCentralCabinet(centralCourse,authorizedStudent);});
     window.addEventListener('focus',()=>{if(authorizedStudent)refreshCentralCabinet(centralCourse,authorizedStudent);});
     // An open cabinet for these courses reflects teacher assignment without reload.
