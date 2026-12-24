@@ -23,6 +23,8 @@
   let room;
   let cursor = 0;
   let caughtUp = false;
+  let disposed = false;
+  window.addEventListener('pagehide',event=>{if(!event.persisted)disposed=true;},{once:true});
   let pullInFlight;
   let writes = Promise.resolve();
   const roomPath = "/rest/v1/gostudy_finance_room?select=teacher_id,student_id";
@@ -86,6 +88,7 @@
     try {
       if (!room) {
         const list = await request(classroomQuery ? "/rest/v1/gostudy_classroom_rooms?"+classroomQuery : roomPath);
+        if(disposed)return;
         room = course ? list.find(row => {
           if (sharedTeachers) return row.student_id === privateRoom.student &&
             (row.student_id === user || privateRoom.teacher === user);
@@ -94,6 +97,9 @@
         }) : list[0];
         if (!room) { show("Для этого аккаунта нет доступа к комнате."); return; }
         document.dispatchEvent(new Event("finance-connect"));
+        // The canonical assignment resolver only needs the verified room, not
+        // a full replay of classroom history. Never grant access on this event.
+        if(course && !privateRoom) document.dispatchEvent(new CustomEvent("finance-room-authorized",{detail:room}));
       }
       let batch;
       do {
@@ -101,6 +107,7 @@
         const filter = (course ? "&room_id=eq."+room.id : "") +
           (courseWordCabinet ? "&kind=in.(word,word_mastered)" : "");
         batch = await request(path + "?select="+(course?"seq,actor,kind,payload":"seq,actor,kind,payload,created_at")+"&order=seq.asc&limit=500&seq=gt." + cursor + filter);
+        if(disposed)return;
         apply(batch, initial);
       } while (batch.length === 500);
       if (!caughtUp) {
@@ -114,7 +121,7 @@
       caughtUp = true;
       show("Онлайн · общая комната");
     } catch (error) {
-      show(error.message);
+      if(!disposed)show(error.message);
     }
   }
   function localWords() {
