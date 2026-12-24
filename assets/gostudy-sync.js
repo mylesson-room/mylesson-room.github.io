@@ -449,7 +449,9 @@
   async function refreshCentralCabinet(course,studentId) {
     if(!course||!studentId||!session||!window.FluenviaAssignmentReader)return;
     try{
-      const accepted=await window.FluenviaAssignmentReader.refreshFixed(async path=>request(path,{},await token()),studentId,course);
+      const accepted=await window.FluenviaAssignmentReader.refreshFixed(async path=>studentRoutes?.phase==='cabinet' && studentRoutes.mode!=='cabinet'
+        ? readEntry(path,{},await token(),'Не удалось загрузить назначение. Повторите загрузку.')
+        : request(path,{},await token()),studentId,course);
       if(accepted && session?.user?.id===studentId && !teacherPage && !classroomStudent){
         window.FluenviaCleanLessonRoute?.confirmCabinet(studentId,window.FluenviaAssignmentView.read().lesson,()=>session?.user?.id);
       }
@@ -464,12 +466,18 @@
   if(centralCourse&&document.body.hasAttribute('data-finance-live')){
     if (!session) window.FluenviaCabinetReadiness?.unavailable(true);
     let authorizedStudent=null;
-    document.addEventListener('finance-ready',event=>{
+    let assignmentInFlight=null;
+    const resolveRoomAssignment=event=>{
       const room=event.detail;
       if(!room?.student_id||room.student_id!==session?.user?.id)return;
       authorizedStudent=room.student_id;
-      refreshCentralCabinet(centralCourse,authorizedStudent);
-    });
+      if(!assignmentInFlight) assignmentInFlight=refreshCentralCabinet(centralCourse,authorizedStudent).finally(()=>{assignmentInFlight=null;});
+    };
+    // A hidden cabinet exists solely to resolve the verified current assignment.
+    // Do not wait for optional words/chat history before opening that lesson.
+    if(studentRoutes?.phase==='cabinet' && studentRoutes.mode!=='cabinet')
+      document.addEventListener('finance-room-authorized',resolveRoomAssignment);
+    document.addEventListener('finance-ready',resolveRoomAssignment);
     window.addEventListener('pageshow',event=>{if(event.persisted&&authorizedStudent)refreshCentralCabinet(centralCourse,authorizedStudent);});
     window.addEventListener('focus',()=>{if(authorizedStudent)refreshCentralCabinet(centralCourse,authorizedStudent);});
     // An open cabinet for these courses reflects teacher assignment without reload.
