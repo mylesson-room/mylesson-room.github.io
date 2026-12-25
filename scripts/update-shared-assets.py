@@ -181,6 +181,7 @@ CLEAN_ROUTE_LESSONS = {
     'feed-b2-beyond-tourist-trail.html',
     'finance-b1-exchange-rate.html',
     'finance-b1-business-models.html',
+    'finance-b1-when-a-big-company-fails.html',
     'first-sales-c1-03.html',
     'general-english-a1-01.html',
     'general-english-b1-01.html',
@@ -358,7 +359,7 @@ for path in sorted(ROOT.glob('*.html')):
         'barcelona-appeal-b2-04.html', 'business-ai-b2c1-03.html', 'general-english-b1-01.html',
         'art-b1-03.html', 'sweden-a2-03.html', 'sweden-a2-02-michael.html',
         'art-b1-04.html', 'art-b1-05.html', 'art-b1-06.html', 'art-b1-07.html', 'art-b1-08.html',
-        'finance-b1-business-models.html', 'business-ai-finance-b2-03.html', 'business-ai-finance-b2-04.html',
+        'finance-b1-business-models.html', 'finance-b1-when-a-big-company-fails.html', 'business-ai-finance-b2-03.html', 'business-ai-finance-b2-04.html',
         'tiktok-a2.html', 'my-trip-to-vietnam-a2.html', 'first-sales-c1-03.html',
         'general-english-b1-notice-nobody-read.html',
     }
