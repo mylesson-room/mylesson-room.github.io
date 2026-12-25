@@ -141,7 +141,24 @@
     }
     if (docked) {
       updateSidebarState();
-      if ('ResizeObserver' in window) new ResizeObserver(updateSidebarState).observe(sidebar);
+      if ('ResizeObserver' in window) {
+        // A compact-state attribute can affect the observed layout. Defer
+        // writes until the next frame instead of mutating within delivery.
+        let sidebarResizeFrame = null;
+        const observer = new ResizeObserver(() => {
+          if (sidebarResizeFrame !== null) return;
+          sidebarResizeFrame = requestAnimationFrame(() => {
+            sidebarResizeFrame = null;
+            updateSidebarState();
+          });
+        });
+        observer.observe(sidebar);
+        window.addEventListener('pagehide', event => {
+          if (event.persisted) return;
+          observer.disconnect();
+          if (sidebarResizeFrame !== null) cancelAnimationFrame(sidebarResizeFrame);
+        }, {once: true});
+      }
       window.addEventListener('resize', updateSidebarState, {passive: true});
     }
     function changeVideoWidth(percent) {
