@@ -136,6 +136,18 @@ const deferred=()=>{let go;const wait=new Promise(r=>{go=r;});return {wait,go};}
           return route.abort();
         });
         await page.goto(base+'/index.html?landing=1');
+        const headline=page.locator('#winter-hero h1');
+        assert.equal(await headline.getAttribute('aria-label'),'С нами заговорит даже ваша собака.');
+        assert.equal(await headline.locator('em').innerText(),'даже ваша собака.');
+        assert.equal(await headline.locator('#winter-t').textContent(),'С');
+        await headline.locator('#winter-t .stationary-santa').waitFor();
+        await page.evaluate(()=>document.fonts.ready);
+        const layout=await headline.evaluate(el=>({height:el.getBoundingClientRect().height,lineHeight:parseFloat(getComputedStyle(el).lineHeight),font:getComputedStyle(el).fontFamily,weight:getComputedStyle(el).fontWeight,color:getComputedStyle(el).color,second:getComputedStyle(el.querySelector('em')).color}));
+        assert.ok(layout.height<=layout.lineHeight*2.25,'headline should fit two lines');
+        assert.ok(layout.font.includes('Literata'));
+        assert.equal(layout.weight,'540');
+        assert.equal(layout.color,'rgb(43, 67, 152)');
+        assert.equal(layout.second,'rgb(23, 36, 66)');
         assert.equal(await page.locator('#trial-booking-form').count(),0);
         assert.equal(await page.locator('#trial-cta-frost').count(),0);
         assert.equal(await page.locator('script[src*="trial-cta-fx"]').count(),0);
