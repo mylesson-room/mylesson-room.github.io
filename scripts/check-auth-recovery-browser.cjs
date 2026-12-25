@@ -115,6 +115,15 @@ const server=http.createServer((req,res)=>{
     if(state.mode==='missing')return respond([]);
     return respond([{id:'10000000-0000-4000-8000-000000000002',student_id:student,teacher_id:teacher,student_label:'Test student'}]);
    }
+   if(options.dmitryLesson&&url.pathname.endsWith('/gostudy_private_lessons')){
+    const payload={key:'gostudy-fixture-dmitry-v1',wordsKey:'gostudy-fixture-words',title:'Synthetic business lesson',course:'finance-b1',preserve:'cloud',cabinet:'student-finance-b1.html',lessonWords:[{en:'adapt',ru:'адаптироваться'}],steps:[
+     {id:'warm',title:'Discuss',instruction:'Discuss the photo.',html:'<p>Original synthetic fixture.</p>'},
+     {id:'gap',title:'Complete',instruction:'Choose a word.',type:'gap',items:[['Companies must ___.',['adapt','stop'],0]]},
+     {id:'read',title:'Read',instruction:'Read and answer.',html:'<p>A company changed.</p>',sharedExerciseAfterHtml:true,type:'choice',items:[['What changed?',['A company','A country'],0]]},
+     {id:'speak',title:'Discuss',instruction:'Explain.',type:'write',source:['Explain your decision.']}
+    ]};
+    return respond([{lesson_payload:payload,student_id:student,teacher_id:teacher}]);
+   }
    if(url.pathname.endsWith('/gostudy_my_destinations'))return respond([{course:options.course||'pharma-c1'}]);
    if(url.pathname.endsWith('/gostudy_progress')){
     if(req.method()!=='GET'){state.progressWrites++;return respond({message:'synthetic conflict'},409);}
@@ -135,7 +144,7 @@ const server=http.createServer((req,res)=>{
    }
    if(url.pathname.endsWith('/gostudy_current_cabinet_assignments')){
     state.assignmentReads++;
-    if(options.course==='finance-b1')return respond([{student_id:student,course:'finance-b1',source:'cabinet_assignment',lesson_path:'finance-b1-business-models.html',title:'Finance fixture',homework_path:'finance-b1-business-models-margin-homework.html',homework_title:'Homework fixture',label:'50 минут'}]);
+    if(options.course==='finance-b1')return respond([{student_id:student,course:'finance-b1',source:'cabinet_assignment',lesson_path:options.dmitryLesson?'finance-b1-when-a-big-company-fails.html':'finance-b1-business-models.html',title:'Finance fixture',homework_path:'finance-b1-business-models-margin-homework.html',homework_title:'Homework fixture',label:'50 минут'}]);
     if(options.course==='country-house')return respond([{student_id:student,course:'country-house',source:'cabinet_assignment',lesson_path:'irina-hotel-a2-07.html',title:'Country house fixture',homework_path:'irina-hotel-a2-07-homework-01.html',homework_title:'Homework fixture',label:'50 минут'}]);
     return respond(['pharma-c1','business-ai'].map(course=>({student_id:student,course,source:'cabinet_assignment',lesson_path:course==='business-ai'?'business-ai-b2c1-03.html':lesson,title:'Auth fixture',homework_path:course==='business-ai'?homework:null,homework_title:course==='business-ai'?'Homework fixture':null,label:'50 минут'})));
    }
@@ -287,7 +296,15 @@ const server=http.createServer((req,res)=>{
    assert.equal(state.progressWrites,0,'no progress writes during hydration or recovery');
    assert.equal(await page.locator('a.lesson-card-link').getAttribute('href'),'/cabinet/lesson/');
   });
+  await scenario('Dmitry assigned private class renders with third-party requests unavailable',{seed:'saved',course:'finance-b1',dmitryLesson:true},async({page})=>{
+   await page.goto(base+'/cabinet/lesson/');
+   await page.waitForFunction(()=>document.body?.classList.contains('classroom-authorized')&&document.querySelector('#lessonPages .page.active')&&!document.querySelector('#gostudyLessonLoad'),{},{timeout:12000});
+   assert.equal(await page.locator('#lessonPages .page').count(),4);
+   assert.equal(await page.locator('.page.active').innerText().then(s=>s.includes('Original synthetic fixture.')),true);
+   assert.equal(await page.locator('#lessonPages [data-exercise-field]').count(),4);
+  });
   await scenario('Dmitry reviewed instructions remain single headings and plain rows',{},async({page})=>{
+   await page.route(base+'/__recovery_style_fixture__',route=>route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><html><body></body></html>'}));
    await page.goto(base+'/__recovery_style_fixture__');
    await page.setContent('<html><head><style>'+fs.readFileSync('assets/gostudy-v1-lesson.css','utf8')+'</style><style>'+fs.readFileSync('assets/fluenvia-classroom.css','utf8')+'</style><style>'+fs.readFileSync('assets/fluenvia-exercise-reviewed.css','utf8')+'</style></head><body data-lesson-slug="finance-b1-when-a-big-company-fails" data-fluenvia-ui-ready data-premium-feed="michael-v1"><main id="lessonPages"><section class="page active"><div class="panel" data-fluenvia-exercise-presentation="reviewed-02" data-reviewed-private><div class="activity-head"><div class="reviewed-exercise-head"><span class="reviewed-exercise-number">5</span><p class="lead reviewed-exercise-instruction">Read the case of Kodak.</p></div></div><h2 class="reviewed-exercise-title">Read and answer the questions</h2><fieldset class="unified-question"><legend>Question</legend><label><input type="radio" name="a"> Answer</label></fieldset><div class="gap-item"><input aria-label="Gap"></div></div></section></main></body></html>');
    const styles=await page.evaluate(()=>{
