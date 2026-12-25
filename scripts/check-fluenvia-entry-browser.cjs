@@ -137,8 +137,8 @@ const deferred=()=>{let go;const wait=new Promise(r=>{go=r;});return {wait,go};}
         });
         await page.goto(base+'/index.html?landing=1');
         const headline=page.locator('#winter-hero h1');
-        assert.equal(await headline.getAttribute('aria-label'),'С нами заговорит даже ваша собака.');
-        assert.equal(await headline.locator('em').innerText(),'даже ваша собака.');
+        assert.equal(await headline.getAttribute('aria-label'),'С нами заговорит даже ваш кот.');
+        assert.equal(await headline.locator('em').innerText(),'даже ваш кот.');
         assert.equal(await headline.locator('#winter-t').textContent(),'С');
         await headline.locator('#winter-t .stationary-santa').waitFor();
         await page.evaluate(()=>document.fonts.ready);
