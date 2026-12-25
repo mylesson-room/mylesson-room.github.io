@@ -123,5 +123,50 @@ const deferred=()=>{let go;const wait=new Promise(r=>{go=r;});return {wait,go};}
         console.log('PASS',engine,file,mode,width,blockReadinessCss?'without readiness stylesheet':'');
       }finally{script.go();api.go();payload.go();await page.close();}
     }
+
+    // The public landing has one booking path, with no contact-form submission.
+    for(const width of [1280,390]){
+      const page=await browser.newPage({viewport:{width,height:810},hasTouch:width===390,isMobile:width===390,reducedMotion:'reduce'});
+      try{
+        const sent=[];
+        await page.route('**/*',route=>{
+          const u=new URL(route.request().url());
+          if(u.origin===base)return route.continue();
+          if(['wa.me','t.me'].includes(u.hostname)){sent.push(u);return route.fulfill({body:'fixture only'});}
+          return route.abort();
+        });
+        await page.goto(base+'/index.html?landing=1');
+        assert.equal(await page.locator('#trial-booking-form').count(),0);
+        assert.equal(await page.locator('#trial-cta-frost').count(),0);
+        assert.equal(await page.locator('script[src*="trial-cta-fx"]').count(),0);
+        const d=page.locator('#trial-messenger-dialog');
+        const hero=page.locator('#hero-trial-cta');
+        await hero.click();
+        assert.ok(await d.isVisible());
+        assert.equal((await d.locator('h2').innerText()).replace(/\s+/g,' '),'Пробный урок со скидкой 50%');
+        assert.equal(await d.locator('.trial-messenger-actions').evaluate(el=>getComputedStyle(el).flexDirection),width===390?'column':'row');
+        assert.equal(await d.evaluate(el=>el.scrollWidth>el.clientWidth),false);
+        const text='Здравствуйте, хочу пробный урок со скидкой, меня зовут … :)';
+        for(const [selector,origin,path] of [['.trial-wa','https://wa.me','/79880612385'],['.trial-tg','https://t.me','/D1Khl']]){
+          const url=new URL(await d.locator(selector).getAttribute('href'));
+          assert.equal(url.origin,origin);assert.equal(url.pathname,path);assert.equal(url.searchParams.get('text'),text);
+        }
+        await d.locator('.trial-close').click();
+        await d.waitFor({state:'hidden'});
+        assert.ok(await hero.evaluate(el=>document.activeElement===el));
+        const footer=page.locator('#book-trial-cta');
+        await footer.click();assert.ok(await d.isVisible());
+        await page.keyboard.press('Escape');await d.waitFor({state:'hidden'});
+        assert.ok(await footer.evaluate(el=>document.activeElement===el));
+        for(const selector of ['.trial-wa','.trial-tg']){
+          await hero.click();
+          await Promise.all([page.waitForURL(/https:\/\/(wa\.me|t\.me)\//),d.locator(selector).click()]);
+          assert.equal(sent.at(-1).searchParams.get('text'),text);
+          await page.goto(base+'/index.html?landing=1');
+        }
+        assert.deepEqual(sent.map(u=>u.hostname),['wa.me','t.me']);
+        console.log('PASS',engine,'landing messenger booking',width);
+      }finally{await page.close();}
+    }
   }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);process.exitCode=1;server.close();});
