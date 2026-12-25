@@ -506,7 +506,29 @@
   }
   if (document.body?.hasAttribute('data-finance-live')) {
     window.GoStudyFinanceAuth = {token, request, supportsResponseStream:true, userId: () => session?.user?.id, getUser: () => session?.user, classroomStudent};
-    if (!document.body.hasAttribute("data-preserve-workbook-progress")) return;
+    if (!document.body.hasAttribute("data-preserve-workbook-progress")) {
+      // Finance/live cabinets previously depended on the login page's legacy
+      // progress prefetch. Recover those reads after the existing verified
+      // room event, without changing assignment readiness or writing progress.
+      if (currentPage.startsWith('student-') && document.querySelector('#cabinet-settings') && !teacherContext && classroomStudent === null) {
+        let authorizedStudent = null, hydrated = false, pending = null;
+        const hydrate = () => {
+          if (!authorizedStudent || session?.user?.id !== authorizedStudent || hydrated || pending) return;
+          const id = authorizedStudent;
+          pending = hydrateCabinetProgress(id).then(ok => { hydrated = ok; }).finally(() => { pending = null; });
+        };
+        const verified = event => {
+          if (event.detail?.student_id !== session?.user?.id || !session?.user?.id) return;
+          authorizedStudent = session.user.id;
+          hydrate();
+        };
+        document.addEventListener('finance-room-authorized', verified);
+        document.addEventListener('finance-ready', verified);
+        window.addEventListener('online', hydrate);
+        window.addEventListener('focus', hydrate);
+      }
+      return;
+    }
   }
   if (currentPage === 'student-travel-a2.html' && session && window.GoStudyWordActions) {
     window.GoStudyFinanceAuth = {token, request, supportsResponseStream:true, userId: () => session?.user?.id, getUser: () => session?.user, classroomStudent};
@@ -558,12 +580,27 @@
     return changed;
   }
 
-  function synchronize({reload = false, replace = false} = {}) {
+  async function hydrateCabinetProgress(studentId) {
+    if (!studentId || session?.user?.id !== studentId) return false;
+    try {
+      const accessToken = await token();
+      if (session?.user?.id !== studentId) return false;
+      await pull(accessToken, false, true);
+      if (session?.user?.id !== studentId) return false;
+      document.dispatchEvent(new Event('gostudy-cloud-progress-ready'));
+      return true;
+    } catch (error) {
+      report(error);
+      return false;
+    }
+  }
+
+  function synchronize({reload = false, replace = false, entryRead = false} = {}) {
     const run = async () => {
       if (!session) return;
       const accessToken = await token();
       if (!replace) for (const key of keys) await push(key, accessToken);
-      const changed = await pull(accessToken, replace);
+      const changed = await pull(accessToken, replace, entryRead);
       if (conflicts.size) {
         notify('Есть другая версия прогресса. Откройте настройки синхронизации.');
       } else if (Array.from(keys).some(key => readRecord(key).dirty)) {
@@ -738,8 +775,18 @@
       if (destination.keys) {
         keys.clear();
         for (const key of destination.keys) keys.add(key);
-        await pull(await token(), false, true);
-        if (importLocal) await importLocalProgress();
+        // Destination access is already verified by loadDestinations. The
+        // cabinet owns progress hydration, not the entry/navigation gate.
+        // Keep the explicit legacy import and direct lesson/homework resume
+        // behavior unchanged, including their ordered progress checks.
+        const resume = canonicalLogin ? studentResume(false) : null;
+        const openingCabinet = destination.path.startsWith('student-') &&
+          (!resume || resume === '/cabinet/') &&
+          (!studentRoutes || studentRoutes.mode === 'cabinet');
+        if (!openingCabinet || importLocal) {
+          await pull(await token(), false, true);
+          if (importLocal) await importLocalProgress();
+        }
       }
       rememberedKey = destination.path === 'gostudy-teacher.html' ? teacherSessionKey : studentSessionKey;
       localStorage.setItem(rememberedKey, JSON.stringify(session));
@@ -1279,10 +1326,11 @@
     box.append(link, status);
     (document.querySelector('header') || document.body).after(box);
     if (!session) return;
-    synchronize({reload: true}).catch(report);
-    window.addEventListener('online', () => synchronize({reload: true}).catch(report));
+    const entryRead = currentPage.startsWith('student-') && !teacherContext && classroomStudent === null;
+    synchronize({reload: true, entryRead}).catch(report);
+    window.addEventListener('online', () => synchronize({reload: true, entryRead}).catch(report));
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) synchronize({reload: true}).catch(report);
+      if (!document.hidden) synchronize({reload: true, entryRead}).catch(report);
     });
   }
 
@@ -2360,9 +2408,28 @@
   }
 
   if (document.body?.hasAttribute('data-preserve-workbook-progress')) {
-    window.GoStudyV1Progress = {
-      ready: session && classroomStudent === null ? synchronize().catch(() => {}) : Promise.resolve(),
-    };
+    const cabinet = currentPage.startsWith('student-') && !teacherContext && classroomStudent === null;
+    if (!cabinet) {
+      window.GoStudyV1Progress = {
+        ready: session && classroomStudent === null ? synchronize().catch(() => {}) : Promise.resolve(),
+      };
+      return;
+    }
+    const studentId = session?.user?.id;
+    let synced = false, recovery = null;
+    const ready = session && classroomStudent === null ? synchronize({entryRead: cabinet}).then(() => {synced = true;}).catch(report) : Promise.resolve();
+    // The cabinet is free to render when the verified assignment is ready.
+    // Retry only the read on recovery, never replay an uncertain write.
+    if (cabinet && studentId) {
+      const recover = () => {
+        if (synced || recovery || session?.user?.id !== studentId) return;
+        recovery = ready.then(() => synced ? true : hydrateCabinetProgress(studentId))
+          .then(ok=>{synced=ok;}).finally(()=>{recovery=null;});
+      };
+      window.addEventListener('online', recover);
+      window.addEventListener('focus', recover);
+    }
+    window.GoStudyV1Progress = {ready};
     return;
   }
 

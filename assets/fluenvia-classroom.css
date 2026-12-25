@@ -634,3 +634,11 @@ body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premi
     background:#fff;
   }
 }
+
+
+/* Plain white exercise rows: leave answer controls and feedback states intact. */
+body:is([data-fluenvia-classroom="michael"],[data-fluenvia-ui-ready])[data-premium-feed="michael-v1"]:not([data-homework-only],[data-homework-layout],[data-fluenvia-homework],[data-finance-homework],[data-vietnam-homework]) #lessonPages :is(.unified-question,.unified-gap,.gap-item,.question-item,.term):not(.finance-correct,.gostudy-ielts-correct,.gostudy-ielts-incorrect,.correct,.incorrect,.wrong) {
+  background:transparent;
+  border-bottom:0;
+  box-shadow:none;
+}

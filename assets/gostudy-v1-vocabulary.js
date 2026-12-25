@@ -1044,6 +1044,7 @@ document.addEventListener('finance-ready',()=>{
   loadMastery();
 });
 document.addEventListener('finance-word',()=>{updateVocabularyCount();if(wordsDialog.open)openVocabulary();});
+document.addEventListener('gostudy-cloud-progress-ready',()=>{updateVocabularyCount();if(wordsDialog.open)openVocabulary();});
 document.addEventListener('fluenvia-cabinet-words-updated',()=>{updateVocabularyCount();if(wordsDialog.open)openVocabulary();});
 document.addEventListener('gostudy-vocabulary-sync',()=>{updateVocabularyCount();if(wordsDialog.open)openVocabulary();});
 document.addEventListener('b1-vocabulary-updated',()=>{updateVocabularyCount();if(wordsDialog.open)openVocabulary();});
