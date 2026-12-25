@@ -28,7 +28,10 @@ const server=http.createServer((req,res)=>{
  let passed=0;
  async function scenario(name,options,run){
   const ctx=await browser.newContext({viewport:{width:1280,height:900}});
-  const state={mode:'ok',refreshes:0,requests:0,passwords:0,assignmentReads:0,historyPending:false,historyReleased:false};
+  const state={mode:'ok',refreshes:0,requests:0,passwords:0,assignmentReads:0,historyPending:false,historyReleased:false,progressReads:0,progressWrites:0,progressPending:false,progressReleased:false,progressMode:options.progressMode||'ok'};
+  let releaseProgress;
+  const progressGate = new Promise(resolve=>{releaseProgress=resolve;});
+  state.releaseProgress=()=>{state.progressReleased=true;releaseProgress();};
   const errors=[];
   ctx.on('page',p=>p.on('pageerror',e=>errors.push(e.message)));
   await ctx.addInitScript(({student,token,sessionKey,savedKey,options})=>{
@@ -37,6 +40,7 @@ const server=http.createServer((req,res)=>{
    if(!localStorage.getItem('auth-test-seeded')){
     localStorage.setItem('auth-test-seeded','1');
     localStorage.setItem('unrelated-progress','preserved');
+    if(options.dirtyKey) localStorage.setItem('gostudy-cloud:'+student+':'+options.dirtyKey,JSON.stringify({revision:4,value:JSON.stringify({answers:{local:'unsynced'}}),dirty:true}));
     if(options.seed){
      const s={user:{id:student,email:'student@example.test'},access_token:token,refresh_token:'synthetic-refresh',expires_at:options.expired?0:Date.now()+3600000};
      if(options.seed==='tab')sessionStorage.setItem(sessionKey,JSON.stringify(s));
@@ -112,6 +116,17 @@ const server=http.createServer((req,res)=>{
     return respond([{id:'10000000-0000-4000-8000-000000000002',student_id:student,teacher_id:teacher,student_label:'Test student'}]);
    }
    if(url.pathname.endsWith('/gostudy_my_destinations'))return respond([{course:options.course||'pharma-c1'}]);
+   if(url.pathname.endsWith('/gostudy_progress')){
+    if(req.method()!=='GET'){state.progressWrites++;return respond({message:'synthetic conflict'},409);}
+    state.progressReads++;
+    if(state.progressMode==='hold'){
+     state.progressPending=true;
+     await progressGate;
+    }
+    if(state.progressMode==='unavailable')return respond({message:'temporary outage'},503);
+    if(options.progressKey)return respond([{lesson_key:options.progressKey,revision:5,state:{answers:{server:'saved answer'}}}]).catch(()=>{});
+    return respond([]).catch(()=>{});
+   }
    if(options.holdHistory&&url.pathname.endsWith('/gostudy_classroom_events')&&!state.assignmentReads){
     state.historyPending=true;
     await new Promise(resolve=>setTimeout(resolve,18000));
@@ -121,6 +136,7 @@ const server=http.createServer((req,res)=>{
    if(url.pathname.endsWith('/gostudy_current_cabinet_assignments')){
     state.assignmentReads++;
     if(options.course==='finance-b1')return respond([{student_id:student,course:'finance-b1',source:'cabinet_assignment',lesson_path:'finance-b1-business-models.html',title:'Finance fixture',homework_path:'finance-b1-business-models-margin-homework.html',homework_title:'Homework fixture',label:'50 минут'}]);
+    if(options.course==='country-house')return respond([{student_id:student,course:'country-house',source:'cabinet_assignment',lesson_path:'irina-hotel-a2-07.html',title:'Country house fixture',homework_path:'irina-hotel-a2-07-homework-01.html',homework_title:'Homework fixture',label:'50 минут'}]);
     return respond(['pharma-c1','business-ai'].map(course=>({student_id:student,course,source:'cabinet_assignment',lesson_path:course==='business-ai'?'business-ai-b2c1-03.html':lesson,title:'Auth fixture',homework_path:course==='business-ai'?homework:null,homework_title:course==='business-ai'?'Homework fixture':null,label:'50 минут'})));
    }
    if(url.pathname==='/auth/v1/user')return respond({id:student,email:'student@example.test'});
@@ -133,7 +149,7 @@ const server=http.createServer((req,res)=>{
    assert.deepEqual(errors,[],name+': unhandled JS errors');
    assert.equal(await page.evaluate(()=>localStorage.getItem('unrelated-progress')),'preserved');
    console.log('PASS '+engine+' '+name);passed++;
-  }catch(error){console.error('Scenario:',name,'Pages:',await Promise.all(ctx.pages().map(async p=>({url:p.url(),status:await p.locator('.classroom-access').textContent().catch(()=>null)}))),'JS errors:',errors);throw error;}finally{await ctx.close();}
+  }catch(error){console.error('Scenario:',name,'Pages:',await Promise.all(ctx.pages().map(async p=>({url:p.url(),status:await p.locator('.classroom-access').textContent().catch(()=>null)}))),'JS errors:',errors);throw error;}finally{state.releaseProgress();await ctx.close();}
  }
  const authorized=async page=>page.waitForFunction(()=>document.body?.classList.contains('classroom-authorized')&&document.querySelector('.classroom-access')?.hidden,{},{timeout:12000});
  const errorShown=async page=>{await page.locator('.classroom-access a').waitFor();await page.waitForFunction(()=>!document.querySelector('.classroom-access')?.textContent.includes('Открываем'),{},{timeout:12000});};
@@ -239,6 +255,49 @@ const server=http.createServer((req,res)=>{
    assert.ok(state.assignmentReads>=1,'verified assignment fetched');
    assert.equal(state.historyReleased,false,'optional history did not gate the lesson');
    assert.equal(state.passwords,0);
+  });
+  const countryKey='gostudy-country-house-a2-03-v1';
+  await scenario('Irina saved expired session opens cabinet while progress is held',
+    {seed:'saved',expired:true,course:'country-house',progressMode:'hold',progressKey:countryKey,dirtyKey:countryKey},async({page,state})=>{
+   await page.goto(base+'/cabinet/');
+   await page.waitForFunction(()=>document.body?.dataset.assignmentSource==='cabinet_assignment'&&!document.body.hasAttribute('data-fluenvia-cabinet-wait')&&document.body.classList.contains('classroom-authorized'),{},{timeout:10000});
+   assert.ok(state.assignmentReads>=1,'verified assignment');
+   for(let i=0;i<80&&!state.progressPending;i++)await page.waitForTimeout(100);
+   assert.equal(state.progressPending,true,'optional progress GET was started');
+   assert.equal(state.progressReleased,false,'cabinet opened before progress returned');
+   assert.equal(state.passwords,0);assert.equal(state.refreshes,1);
+   assert.equal(await page.locator('a.lesson-card-link').getAttribute('href'),'/cabinet/lesson/');
+   const record=await page.evaluate(({student,key})=>JSON.parse(localStorage.getItem('gostudy-cloud:'+student+':'+key)),{student,key:countryKey});
+   assert.deepEqual(record,{revision:4,value:JSON.stringify({answers:{local:'unsynced'}}),dirty:true},'local unsynced answer survives');
+   state.releaseProgress();
+   await page.evaluate(()=>window.GoStudyV1Progress.ready);
+   assert.deepEqual(await page.evaluate(({student,key})=>JSON.parse(localStorage.getItem('gostudy-cloud:'+student+':'+key)),{student,key:countryKey}),record,'conflicting remote revision cannot overwrite local answer');
+  });
+  const financeKey='gostudy-finance-b1-v1';
+  await scenario('Finance cabinet survives two progress failures and later hydrates read-only',
+    {seed:'saved',course:'finance-b1',progressMode:'unavailable',progressKey:financeKey},async({page,state})=>{
+   await page.goto(base+'/cabinet/');
+   await page.waitForFunction(()=>document.body?.dataset.assignmentSource==='cabinet_assignment'&&!document.body.hasAttribute('data-fluenvia-cabinet-wait')&&document.body.classList.contains('classroom-authorized'),{},{timeout:10000});
+   for(let i=0;i<80&&state.progressReads<2;i++)await page.waitForTimeout(100);
+   await page.waitForTimeout(500);
+   assert.ok(state.progressReads>=2,'read-only retry was attempted');assert.equal(state.passwords,0);
+   state.progressMode='ok';
+   await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+   await page.waitForFunction(({student,key})=>JSON.parse(localStorage.getItem('gostudy-cloud:'+student+':'+key)||'{}').revision===5,{student,key:financeKey});
+   assert.equal(state.progressWrites,0,'no progress writes during hydration or recovery');
+   assert.equal(await page.locator('a.lesson-card-link').getAttribute('href'),'/cabinet/lesson/');
+  });
+  await scenario('Dmitry reviewed instructions remain single headings and plain rows',{},async({page})=>{
+   await page.goto(base+'/__recovery_style_fixture__');
+   await page.setContent('<html><head><style>'+fs.readFileSync('assets/gostudy-v1-lesson.css','utf8')+'</style><style>'+fs.readFileSync('assets/fluenvia-classroom.css','utf8')+'</style><style>'+fs.readFileSync('assets/fluenvia-exercise-reviewed.css','utf8')+'</style></head><body data-lesson-slug="finance-b1-when-a-big-company-fails" data-fluenvia-ui-ready data-premium-feed="michael-v1"><main id="lessonPages"><section class="page active"><div class="panel" data-fluenvia-exercise-presentation="reviewed-02" data-reviewed-private><div class="activity-head"><div class="reviewed-exercise-head"><span class="reviewed-exercise-number">5</span><p class="lead reviewed-exercise-instruction">Read the case of Kodak.</p></div></div><h2 class="reviewed-exercise-title">Read and answer the questions</h2><fieldset class="unified-question"><legend>Question</legend><label><input type="radio" name="a"> Answer</label></fieldset><div class="gap-item"><input aria-label="Gap"></div></div></section></main></body></html>');
+   const styles=await page.evaluate(()=>{
+    let head=getComputedStyle(document.querySelector('.reviewed-exercise-instruction')),title=getComputedStyle(document.querySelector('.reviewed-exercise-title'));
+    let row=getComputedStyle(document.querySelector('.gap-item')),question=getComputedStyle(document.querySelector('.unified-question'));
+    return {headFont:head.fontFamily,headSize:head.fontSize,headColor:head.color,titleColor:title.color,titleDisplay:title.display,rows:[row,question].map(r=>[r.backgroundColor,r.borderBottomWidth])};
+   });
+   assert.ok(styles.headFont.includes('Fluenvia Literata'));assert.equal(styles.headSize,'23px');assert.equal(styles.headColor,styles.titleColor);assert.equal(styles.titleDisplay,'none');
+   assert.deepEqual(styles.rows,[['rgba(0, 0, 0, 0)','0px'],['rgba(0, 0, 0, 0)','0px']]);
+   assert.equal(await page.locator('input[type=radio]').count(),1);assert.equal(await page.locator('input[aria-label=Gap]').count(),1);
   });
   console.log('PASS '+passed+' auth recovery scenarios in '+engine+' (synthetic backend; not live RLS E2E)');
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

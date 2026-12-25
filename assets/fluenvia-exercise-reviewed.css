@@ -161,3 +161,16 @@
 }
 #lessonPages [data-reviewed-medium="listening"] audio { max-inline-size:100%; }
 #lessonPages [data-reviewed-medium="listening"] details { overflow-wrap:anywhere; }
+
+
+/* This lesson's section titles are instructional duplicates. The numbered
+   instruction is the sole heading; keep meaningful titles in other lessons. */
+body[data-lesson-slug="finance-b1-when-a-big-company-fails"][data-premium-feed="michael-v1"] #lessonPages .page .panel[data-reviewed-private] .lead.reviewed-exercise-instruction {
+  font:600 23px/1.3 "Fluenvia Literata",Georgia,serif;
+  color:var(--ink,#172442);
+  letter-spacing:-.04em;
+  margin:0;
+}
+body[data-lesson-slug="finance-b1-when-a-big-company-fails"] #lessonPages [data-reviewed-private]:has(.reviewed-exercise-instruction) > .reviewed-exercise-title {
+  display:none;
+}
