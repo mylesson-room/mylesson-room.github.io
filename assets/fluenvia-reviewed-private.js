@@ -202,7 +202,11 @@
    })));
   }
   if(!Object.hasOwn(approved,slug))return null;
-  const expected=approved[slug], actual=lesson?.steps;
+  const actual=lesson?.steps;
+  // Allow the exact reviewed supplement without invalidating the original five panels.
+  const expected=slug==='art-b1-08' && actual?.length===6
+    ? [...approved[slug],['art-b1-08-6-room',null,null,0,'append',[],[8,8]]]
+    : approved[slug];
   // Fail conservatively with the original layout on shape drift. No generic inference.
   if(!Array.isArray(actual)||expected.length!==actual.length||
     !expected.every(([id,,kind,n,html,,custom],i)=>{

@@ -68,3 +68,23 @@ for (const [slug, spec] of Object.entries(mixedFixtures)) {
 }
 assert.equal(mixedPanels,53);assert.equal(mixedFields,200);
 console.log('Art/Finance reviewed bridge: 8 exact shapes; 53 panels and 200 authored field/select nodes preserved.');
+
+// The original five Art panels and the optional exact supplement use the same audited renderer.
+{
+ const base={steps:mixedFixtures['art-b1-08'].map(([id,type,n,mode],page)=>({
+   id,type,title:'Sample '+page,instruction:'Existing instruction',
+   ...(mode?{html:'<article>Fixture</article>',sharedExerciseAfterHtml:mode==='append'}:{}),
+   ...(n&&type!=='write'?{items:Array.from({length:n},(_,j)=>['Prompt ___',['one','two'],j%2])}:{})
+ }))};
+ const extra={id:'art-b1-08-6-room',title:'Supplement',instruction:'Read and discuss.',sharedExerciseAfterHtml:true,
+   html:Array.from({length:8},(_,j)=>'<input data-exercise-field="extra-'+j+'" data-expected="word">').join('')+
+   Array.from({length:8},(_,j)=>'<select id="extra-select-'+j+'" data-gap="1"></select>').join('')};
+ const before=render('art-b1-08',base,true);
+ const extended={steps:[...base.steps,extra]};
+ const after=render('art-b1-08',extended,true);
+ assert.equal(after.map.resolve('art-b1-08',extended).length,6);
+ assert.equal(JSON.stringify(after.map.resolve('art-b1-08',extended).slice(0,5)),JSON.stringify(before.map.resolve('art-b1-08',base)));
+ assert.equal(before.html,after.html.slice(0,after.html.indexOf('<section id="page-5"')));
+ const bad=structuredClone(extended);bad.steps[5].id='unknown';assert.equal(after.map.resolve('art-b1-08',bad),null);
+ console.log('Art optional reading: original five panels identical and exact sixth supplement accepted.');
+}
