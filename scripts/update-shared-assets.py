@@ -168,6 +168,7 @@ CLEAN_ROUTE_LESSONS = {
     'general-english-b1-stories-03.html',
     'irina-hotel-a2-07.html',
     'pharma-c1-ai-accountability.html',
+    'regina-travel-b1-02.html',
 
     'alla-apartment-a2-02.html',
     'art-b1-03.html',
