@@ -15,7 +15,7 @@ const mapping={
  'general-english-b1':'general-english-b1','general-english-b1-stories':'general-english-b1-stories','pharma':'pharma-c1',
  'sports-b2':'sports-b2','tiktok-a2':'tiktok-a2','engineering-c1':'engineering-c1','feed-b2':'feed-b2','general-english-b2':'general-english-b2'
 };
-const targets={'art-b1':'art-b1-06.html','sweden-a2':'sweden-a2-03.html','travel-a2':'travel-a2-the-photo-in-the-book.html','english-placement':'my-trip-to-vietnam-a2.html','ielts-reading':'ielts-reading-04.html'};
+const targets={'general-english-b1':'regina-travel-b1-02.html','art-b1':'art-b1-06.html','sweden-a2':'sweden-a2-03.html','travel-a2':'travel-a2-the-photo-in-the-book.html','english-placement':'my-trip-to-vietnam-a2.html','ielts-reading':'ielts-reading-04.html'};
 const teacher='10000000-0000-4000-8000-000000000001';
 const room='10000000-0000-4000-8000-000000000002';
 const syntheticStudent='10000000-0000-4000-8000-000000000003';
