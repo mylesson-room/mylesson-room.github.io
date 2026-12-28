@@ -598,6 +598,7 @@ document.addEventListener("finance-event",event=>{
 });
 window.GoStudyLessonControls.bindChat();
 
+document.addEventListener('fluenvia-classroom-presentation-ready', () => window.FluenviaClassroom?.updatePage(state.page, LESSONS), {once:true});
 drawWords();go(location.hash === "#homework" ? LESSONS.length - 1 : state.page);
 if (!config.course || workbook) replaying = false;
 
