@@ -88,3 +88,22 @@ console.log('Art/Finance reviewed bridge: 8 exact shapes; 53 panels and 200 auth
  const bad=structuredClone(extended);bad.steps[5].id='unknown';assert.equal(after.map.resolve('art-b1-08',bad),null);
  console.log('Art optional reading: original five panels identical and exact sixth supplement accepted.');
 }
+
+ // Travel reading: preserve existing six approved panels and accept only the exact holiday supplement.
+{
+ const slug='travel-a2-culture-shock',base=build(slug);
+ const extra={id:'travel-a2-culture-shock-7-holidays',title:'Holiday reading',instruction:'Read and answer.',sharedExerciseAfterHtml:true,
+   html:Array.from({length:8},(_,j)=>'<input data-exercise-field="holiday-gap-'+j+'" data-expected="word">').join('')+
+   Array.from({length:16},(_,j)=>'<select id="holiday-select-'+j+'" data-gap="1"></select>').join('')};
+ const before=render(slug,base,true);
+ const extended={steps:[...base.steps,extra]};
+ const after=render(slug,extended,true);
+ assert.equal(after.map.resolve(slug,extended).length,7);
+ assert.equal(JSON.stringify(after.map.resolve(slug,extended).slice(0,6)),JSON.stringify(before.map.resolve(slug,base)));
+ assert.equal(before.html,after.html.slice(0,after.html.indexOf('<section id="page-6"')));
+ assert.equal((extra.html.match(/data-exercise-field=/g)||[]).length,8);
+ assert.equal((extra.html.match(/data-gap=/g)||[]).length,16);
+ const bad=structuredClone(extended);bad.steps[6].id='unknown';assert.equal(after.map.resolve(slug,bad),null);
+ const wrongCount=structuredClone(extended);wrongCount.steps[6].html+='<input data-exercise-field="unknown">';assert.equal(after.map.resolve(slug,wrongCount),null);
+ console.log('Travel optional reading: original six panels identical and exact seventh accepted.');
+}
