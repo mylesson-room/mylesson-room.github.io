@@ -117,6 +117,12 @@ const deferred=()=>{let go;const wait=new Promise(r=>{go=r;});return {wait,go};}
         if(mode==='chooser') {
           assert.equal(await form.isVisible(),false);
           await page.locator('#unified-destinations button').nth(1).waitFor();
+        } else if(mode==='offline'){
+          assert.equal(await form.isVisible(),false,'A temporary verification outage must not request credentials');
+          await page.getByText('Сервис доступа временно недоступен.',{exact:false}).waitFor();
+          await page.getByRole('link',{name:'Попробовать снова'}).waitFor();
+          assert.ok(await page.evaluate(()=>!!sessionStorage.getItem('gostudy-cloud-session-v1')),
+            'Recoverable offline entry retains the existing session');
         } else if(mode!=='student')await form.waitFor();
         else assert.equal(await form.isVisible(),false);
         assert.deepEqual(errors,[]);
