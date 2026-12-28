@@ -206,6 +206,8 @@
   // Allow the exact reviewed supplement without invalidating the original five panels.
   const expected=slug==='art-b1-08' && actual?.length===6
     ? [...approved[slug],['art-b1-08-6-room',null,null,0,'append',[],[8,8]]]
+    : slug==='travel-a2-culture-shock' && actual?.length===7
+    ? [...approved[slug],['travel-a2-culture-shock-7-holidays',null,null,0,'append',[],[8,16]]]
     : approved[slug];
   // Fail conservatively with the original layout on shape drift. No generic inference.
   if(!Array.isArray(actual)||expected.length!==actual.length||
