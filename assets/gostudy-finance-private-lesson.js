@@ -68,7 +68,10 @@ async function boot(){
    const chat=optional('assets/gostudy-michael-chat.js?v=1');
    if(document.body.dataset.extraLessonScript)void optional(document.body.dataset.extraLessonScript);
    if(document.body.dataset.classroomPresentationScript){
-    void Promise.all([video,chat]).then(()=>optional(document.body.dataset.classroomPresentationScript));
+    void Promise.all([video,chat]).then(async()=>{
+     await optional(document.body.dataset.classroomPresentationScript);
+     document.dispatchEvent(new Event('fluenvia-classroom-presentation-ready'));
+    });
    }
   }
   await loadScript(document.body.dataset.workbookScript);
