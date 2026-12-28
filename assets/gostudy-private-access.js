@@ -86,15 +86,23 @@ async function raw(path,opts={},bearer){
   clearTimeout(timeout);
  }
 }
+const temporaryAccessError=()=>Object.assign(Error('Сервис доступа временно недоступен. Обновите страницу и попробуйте снова.'),{name:'GoStudyAccessUnavailable'});
+const expiredAccessError=()=>Object.assign(Error('Войдите заново.'),{name:'GoStudyAccessExpired'});
+const revokedRefreshCodes=new Set(['refresh_token_not_found','refresh_token_already_used','session_not_found','session_expired','invalid_grant']);
 async function token(){
- if(!session)throw Error('Войдите в GoStudy.');
+ if(!session)throw expiredAccessError();
  if(Number(session.expires_at)>Date.now()+40000)return session.access_token;
  if(refreshInFlight)return refreshInFlight;
  refreshInFlight=(async()=>{
    const refreshUser=session.user.id;
-  const r=await raw('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:session.refresh_token}});
-  if(session?.user?.id!==refreshUser)throw Error('Войдите заново.');
-  if(!r.ok||!r.data?.access_token){clearSession();throw Error('Войдите заново.');}
+  const r=await raw('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:session.refresh_token}}).catch(()=>{throw temporaryAccessError();});
+  if(session?.user?.id!==refreshUser)throw expiredAccessError();
+  if(!r.ok||!r.data?.access_token){
+   if(!r.ok && [400,401,403].includes(r.status) && revokedRefreshCodes.has(r.data?.code || r.data?.error_code || r.data?.error)){
+    clearSession();throw expiredAccessError();
+   }
+   throw temporaryAccessError();
+  }
   remember(r.data,!!rememberedKey);return session.access_token;
  })().finally(()=>{refreshInFlight=null;});
  return refreshInFlight;
@@ -104,8 +112,10 @@ async function request(path,options={}){
  return raw(path,options,access);
 }
 async function verify(){
+ if(form)form.hidden=false;
  try{
   const r=await request('/auth/v1/user');
+  if((!r.ok && ![401,403].includes(r.status)) || (r.ok && !r.data?.id))throw temporaryAccessError();
   const u=r.ok?r.data:null;
   if(!u?.id){user=null;show(false);text('Войдите по email и паролю.');return false;}
   if(allowed.size&&!allowed.has(u.id)){user=null;show(false);text('У этого аккаунта нет доступа к данному кабинету.');return false;}
@@ -117,6 +127,7 @@ async function verify(){
     student_id:'eq.'+(selectedStudent||u.id)
    });
    const result=await request('/rest/v1/gostudy_classroom_rooms?'+query);
+   if((!result.ok && ![401,403].includes(result.status)) || (result.ok && !Array.isArray(result.data)))throw temporaryAccessError();
    const candidate=Array.isArray(result.data)?result.data[0]:null;
    const isTeacher = !!selectedStudent && candidate?.student_id === selectedStudent && u.id !== selectedStudent &&
     (candidate.teacher_id === u.id || config.allowAssignedTeachers === true);
@@ -141,7 +152,19 @@ async function verify(){
     refreshAssignment();
   }
   return true;
- }catch(error){user=null;show(false);text('Войдите по email и паролю.');return false;}
+ }catch(error){
+  user=null;room=null;show(false);
+  if(error.name==='GoStudyAccessExpired'){text('Войдите по email и паролю.');}
+  else{
+   if(form)form.hidden=true;
+   text(temporaryAccessError().message);
+   if(message){
+    const retry=document.createElement('a');retry.href=location.href;retry.textContent='Попробовать снова';
+    message.append(' ',retry);
+   }
+  }
+  return false;
+ }
 }
 function finishEntry() {
  const screen=document.getElementById('fluenviaEntryLoading');
