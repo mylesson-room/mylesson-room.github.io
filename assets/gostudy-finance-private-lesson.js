@@ -4,11 +4,11 @@
 const auth=window.GoStudyPrivateAccess;
 const singleEntry = document.body.hasAttribute('data-fluenvia-quiet-entry');
 let booted=false;
-const report=text=>{
+const report=(text,retryable=false)=>{
  const n=document.querySelector('#gostudyLessonLoad');
  if(!n)return;
  n.textContent=text;
- if(singleEntry){
+ if(singleEntry || retryable){
   const retry=document.createElement('a');retry.href=location.href;retry.textContent='Попробовать снова';
   n.append(' ',retry);
  }
@@ -22,7 +22,9 @@ async function boot(){
  window.FluenviaLessonLoading?.show(loading);
  try{
   const slug=document.body.dataset.lessonSlug;
-  const result=await auth.request('/rest/v1/gostudy_private_lessons?'+new URLSearchParams({select:'lesson_payload,student_id,teacher_id',slug:'eq.'+slug,published:'eq.true'}));
+  const temporary=()=>Object.assign(Error('Материалы урока временно не загрузились.'),{retryable:true});
+  const result=await auth.request('/rest/v1/gostudy_private_lessons?'+new URLSearchParams({select:'lesson_payload,student_id,teacher_id',slug:'eq.'+slug,published:'eq.true'})).catch(error=>{throw error.name==='GoStudyAccessExpired'?error:temporary();});
+  if((!result.ok && ![401,403].includes(result.status)) || (result.ok && !Array.isArray(result.data)))throw temporary();
   if(!result.ok||result.data?.length!==1)throw Error('У этого аккаунта нет доступа к уроку.');
   const row=result.data[0];
   if(auth.userId()!==row.student_id && auth.userId()!==row.teacher_id)throw Error('Нет доступа к материалам.');
@@ -60,12 +62,17 @@ async function boot(){
    const layout=document.querySelector('.layout');
    if(layout && !document.body.hasAttribute('data-fluenvia-homework')) layout.style.display='block';
   }else{
-   await loadScript((document.body.dataset.jaasVideoScript || 'assets/gostudy-jaas-video.js'));
-   await loadScript('assets/gostudy-michael-chat.js?v=1');
-   if(document.body.dataset.extraLessonScript)await loadScript(document.body.dataset.extraLessonScript);
-  }
-  if (!document.body.hasAttribute('data-homework-only') && document.body.dataset.classroomPresentationScript) {
-   await loadScript(document.body.dataset.classroomPresentationScript).catch(() => {});
+   // Video and chat are optional. Keep their failure and network wait out of workbook entry.
+   const optional=src=>loadScript(src).catch(()=>{});
+   const video=optional(document.body.dataset.jaasVideoScript || 'assets/gostudy-jaas-video.js');
+   const chat=optional('assets/gostudy-michael-chat.js?v=1');
+   if(document.body.dataset.extraLessonScript)void optional(document.body.dataset.extraLessonScript);
+   if(document.body.dataset.classroomPresentationScript){
+    void Promise.all([video,chat]).then(async()=>{
+     await optional(document.body.dataset.classroomPresentationScript);
+     document.dispatchEvent(new Event('fluenvia-classroom-presentation-ready'));
+    });
+   }
   }
   await loadScript(document.body.dataset.workbookScript);
   // The legacy stylesheet also gates classroom layouts. For opt-in private
@@ -94,7 +101,7 @@ async function boot(){
      !document.body.classList.contains('classroom-authorized')) {
   document.addEventListener('finance-ready', finish, {once:true});
  } else finish();
- }catch(error){booted=false;report(error.message);auth.finishEntry?.();}
+ }catch(error){booted=false;report(error.message,error.retryable);auth.finishEntry?.();}
 }
 document.addEventListener('gostudy-private-authorized',boot);
 auth.ready.then(boot);

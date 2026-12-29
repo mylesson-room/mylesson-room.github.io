@@ -62,6 +62,19 @@ const server=http.createServer((req,res)=>{
      return fetchBackend(input,init);
     };
    }
+   if(options.timeoutFirstRefresh&&location.pathname==='/cabinet/'){
+    const fetchBackend=window.fetch.bind(window);
+    const nativeTimeout=window.setTimeout.bind(window);
+    window.setTimeout=(fn,ms,...args)=>nativeTimeout(fn,ms===12000?900:ms,...args);
+    let pause=true;
+    window.fetch=(input,init)=>{
+     if(pause&&String(input).includes('/auth/v1/token?grant_type=refresh_token')){
+      pause=false;
+      return new Promise((resolve,reject)=>init.signal.addEventListener('abort',()=>reject(new DOMException('Test refresh timeout','AbortError')),{once:true}));
+     }
+     return fetchBackend(input,init);
+    };
+   }
    // This auth/navigation fixture expects an empty classroom replay. Resolve
    // only that read in-document for this homework; a cross-origin mock GET
    // can be canceled by WebKit when this test reloads/closes its document.
@@ -95,7 +108,7 @@ const server=http.createServer((req,res)=>{
    if(url.pathname==='/auth/v1/token'){
     if(url.searchParams.get('grant_type')==='refresh_token'){
      state.refreshes++;
-     if(state.mode==='revoked')return respond({message:'revoked'},401);
+     if(state.mode==='revoked')return respond({code:'refresh_token_not_found',message:'revoked'},401);
      if(state.mode==='refresh503')return respond({message:'unavailable'},503);
     }else{
      assert.equal(req.postDataJSON().email,'student@example.test');
@@ -163,6 +176,12 @@ const server=http.createServer((req,res)=>{
  const authorized=async page=>page.waitForFunction(()=>document.body?.classList.contains('classroom-authorized')&&document.querySelector('.classroom-access')?.hidden,{},{timeout:12000});
  const errorShown=async page=>{await page.locator('.classroom-access a').waitFor();await page.waitForFunction(()=>!document.querySelector('.classroom-access')?.textContent.includes('Открываем'),{},{timeout:12000});};
  try{
+  await scenario('Irina expired session automatically recovers after first refresh timeout',{seed:'saved',expired:true,course:'country-house',timeoutFirstRefresh:true},async({page,state})=>{
+    await page.goto(base+'/cabinet/');
+    await page.waitForFunction(()=>document.body?.dataset.assignmentSource==='cabinet_assignment'&&!document.body.hasAttribute('data-fluenvia-cabinet-wait')&&document.body.classList.contains('classroom-authorized'),{},{timeout:10000});
+    assert.equal(state.passwords,0);assert.equal(state.refreshes,1);
+  });
+  if(process.env.GOSTUDY_IRINA_REFRESH_ONLY)return;
   for(const [mode,calls,message] of [
    ['loginDropOnce',2,null],
    ['loginTimeoutOnce',1,null],

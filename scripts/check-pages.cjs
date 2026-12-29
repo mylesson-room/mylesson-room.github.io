@@ -1568,6 +1568,67 @@ async function checkVietnamA2PrivateClassroom(browser,origin){
 // Approved lesson chat is intentionally collapsed until the learner opens it.
 const openApprovedLessonChat = openChat;
 
+async function checkPrivateLessonTransientEntry(browser, origin) {
+  const id='11111111-1111-4111-8111-111111111111';
+  const key='gostudy-cloud-session-v1';
+  for (const scenario of ['refresh','material','optional','forbidden']) {
+    const context=await browser.newContext();
+    let release;
+    const held=new Promise(resolve=>{release=resolve;});
+    try{
+      let refreshes=0;
+      await context.addInitScript(({id,key,scenario})=>{
+        if(!localStorage.getItem('fixture-seeded')){
+          localStorage.setItem('fixture-seeded','1');
+          const data=JSON.stringify({user:{id},access_token:'fixture',refresh_token:'fixture-refresh',expires_at:Date.now()+(scenario==='refresh'?-1:3600000)});
+          sessionStorage.setItem(key,data);
+          localStorage.setItem('gostudy-student-session-v1',data);
+        }
+      },{id,key,scenario});
+      await context.route('https://*.supabase.co/**',route=>{
+        const path=new URL(route.request().url()).pathname;
+        if(path.endsWith('/token')) {
+          refreshes++;
+          return refreshes===1?route.fulfill({status:503,json:{}}):route.fulfill({json:{user:{id},access_token:'fixture-refreshed',refresh_token:'fixture-next',expires_in:3600}});
+        }
+        if(path.endsWith('/user'))return route.fulfill({json:{id}});
+        if(path.endsWith('/gostudy_classroom_rooms'))return route.fulfill({json:[{id:'test-room',student_id:id,teacher_id:'teacher'}]});
+        if(path.endsWith('/gostudy_private_lessons')){
+          if(scenario==='material')return route.fulfill({status:503,json:{}});
+          if(scenario==='forbidden')return route.fulfill({json:[]});
+          return route.fulfill({json:[{student_id:id,teacher_id:'teacher',lesson_payload:{key:'fixture-transient',course:'general-english-b1-stories',title:'Fixture lesson',cabinet:'student-general-english-b1-stories.html',steps:[{id:'fixture',title:'Opening',html:'<p>Private workbook is usable</p>'}]}}]});
+        }
+        return route.fulfill({json:[]});
+      });
+      if(scenario==='optional'){
+        await context.route('**/assets/gostudy-jaas-video.js*',async route=>{await held;await route.abort().catch(()=>{});});
+        await context.route('**/assets/gostudy-michael-chat.js*',async route=>{await held;await route.abort().catch(()=>{});});
+      }
+      const page=await context.newPage();
+      await page.goto(origin+'/general-english-b1-stories-03.html',{waitUntil:'domcontentloaded'});
+      if(scenario==='refresh'){
+        await page.getByText('Сервис доступа временно недоступен.',{exact:false}).waitFor();
+        assert.ok(await page.evaluate(key=>!!sessionStorage.getItem(key)&&!!localStorage.getItem('gostudy-student-session-v1'),key));
+        assert.equal(await page.locator('#gostudyAccessForm').isVisible(),false);
+        await page.getByRole('link',{name:'Попробовать снова'}).click();
+        await page.getByText('Private workbook is usable',{exact:true}).waitFor({timeout:8000});
+        assert.equal(refreshes,2);
+      }else if(scenario==='material'){
+        await page.getByText('Материалы урока временно не загрузились.',{exact:false}).waitFor();
+        assert.equal(await page.getByRole('link',{name:'Попробовать снова'}).count(),1);
+        assert.equal(await page.locator('#lesson-data').count(),0);
+      }else if(scenario==='forbidden'){
+        await page.getByText('У этого аккаунта нет доступа к уроку.',{exact:false}).waitFor();
+        assert.equal(await page.locator('#lesson-data').count(),0);
+      }else{
+        await page.getByText('Private workbook is usable',{exact:true}).waitFor({timeout:8000});
+        assert.equal(await page.locator('#gostudyLessonLoad').count(),0);
+      }
+    }finally{release();await context.close();}
+  }
+  console.log('Private entry: refresh 503 and recovery, material 503, authorization denial, stalled video and chat verified');
+}
+
 async function main() {
   await checkVictoriaB2Methodology();
   await checkThreeProgressMeLessons();
@@ -1576,6 +1637,7 @@ async function main() {
   const browser = await chromium.launch(process.env.GOSTUDY_CHROME ? {executablePath: process.env.GOSTUDY_CHROME} : {});
   try {
     const origin = 'http://127.0.0.1:' + server.address().port;
+    await checkPrivateLessonTransientEntry(browser,origin);
     await checkSharedComponentReversible(browser,origin);
     await checkStudentWithoutCourse(browser,origin);
     await checkDariaPrivateRoom(browser,origin);

@@ -20,7 +20,7 @@ function boot({tab, student, teacher, blockTab=false, blockLocal=false, page='st
   const context = {URLSearchParams,URL,AbortController,Event,Date,Promise,Set,Map,console,navigator:{},location:{pathname:'/'+page,search:''},
     localStorage:store(local,blockLocal),sessionStorage:store(tabs,blockTab),
     document:Object.assign(events,{querySelector:()=>null,body:{dataset:{},hasAttribute:key=>key==='data-finance-live'}}),
-    setTimeout:fn=>{timers++;if(timeout)queueMicrotask(fn);return timers;},clearTimeout:()=>cleared++,
+    setTimeout:(fn,ms)=>{timers++;if(timeout||ms===350)queueMicrotask(fn);return timers;},clearTimeout:()=>cleared++,
     fetch:network|| (async()=>({ok:true,status:200,json:async()=>[]}))};
   context.window={addEventListener:()=>{}};
   vm.runInNewContext(source,context);
@@ -37,7 +37,7 @@ test('network failure clears timeout',async()=>{const b=boot({fetch:async()=>{th
 test('hung request is aborted',async()=>{const b=boot({timeout:true,fetch:async(url,{signal})=>new Promise((resolve,reject)=>signal.addEventListener('abort',()=>reject(Error('aborted'))))});await assert.rejects(b.auth.request('/test'),/aborted/);assert.deepEqual(b.timers(),[1,1]);});
 test('parallel expiry refresh shares one request',async()=>{let calls=0;const b=boot({tab:session('student',0),fetch:async()=>{calls++;return {ok:true,status:200,json:async()=>({...session(),expires_in:3600})};}});assert.deepEqual(await Promise.all([b.auth.token(),b.auth.token()]),['student-access','student-access']);assert.equal(calls,1);});
 test('temporary refresh failure retains identity',async()=>{const b=boot({tab:session('student',0),fetch:async()=>({ok:false,status:503,json:async()=>({})})});await assert.rejects(b.auth.token(),/Попробуйте/);assert.equal(b.auth.userId(),'student');});
-test('revoked refresh clears session and denies access',async()=>{const b=boot({tab:session('student',0),student:session('student',0),fetch:async()=>({ok:false,status:401,json:async()=>({})})});await assert.rejects(b.auth.token(),/истёк/);assert.equal(b.auth.userId(),undefined);assert.equal(b.local.has(studentKey),false);assert.equal(b.tabs.has(tabKey),false);});
+test('revoked refresh clears session and denies access',async()=>{const b=boot({tab:session('student',0),student:session('student',0),fetch:async()=>({ok:false,status:401,json:async()=>({code:'refresh_token_not_found'})})});await assert.rejects(b.auth.token(),/истёк/);assert.equal(b.auth.userId(),undefined);assert.equal(b.local.has(studentKey),false);assert.equal(b.tabs.has(tabKey),false);});
 test('refresh survives blocked tab writes when remembered storage works',async()=>{const b=boot({student:session('student',0),blockTab:true,fetch:async()=>({ok:true,status:200,json:async()=>({...session(),expires_in:3600})})});assert.equal(await b.auth.token(),'student-access');assert.ok(JSON.parse(b.local.get(studentKey)).expires_at>Date.now());});
 test('student chat readiness announces the scoped browser auth facade',()=>{
   const student = boot({tab:session('student')});
@@ -46,4 +46,22 @@ test('student chat readiness announces the scoped browser auth facade',()=>{
   const teacher = boot({page:'gostudy-teacher.html',teacher:session('teacher')});
   assert.equal(teacher.chatReady,0);
   assert.equal(teacher.chatAuth,undefined);
+});
+
+test('saved session recovers from an aborted refresh without asking for a password',async()=>{
+ let calls=0;const b=boot({student:session('student',0),tab:session('student',0),fetch:async()=>{calls++;if(calls===1)throw Object.assign(Error('aborted'),{name:'AbortError'});return {ok:true,status:200,json:async()=>({...session(),expires_in:3600})};}});
+ assert.equal(await b.auth.token(),'student-access');assert.equal(calls,2);assert.equal(b.auth.userId(),'student');
+});
+test('temporary refresh response 503 retries within the same saved session',async()=>{
+ let calls=0;const b=boot({student:session('student',0),fetch:async()=>{calls++;return calls===1?{ok:false,status:503,json:async()=>({})}:{ok:true,status:200,json:async()=>({...session(),expires_in:3600})};}});
+ assert.equal(await b.auth.token(),'student-access');assert.equal(calls,2);
+});
+test('persistent refresh timeout retains session in both stores and permits later retry',async()=>{
+ let offline=true,calls=0;const old=session('student',0);const b=boot({student:old,tab:old,fetch:async()=>{calls++;if(offline)throw Object.assign(Error('aborted'),{name:'AbortError'});return {ok:true,status:200,json:async()=>({...session(),expires_in:3600})};}});
+ await assert.rejects(b.auth.token(),/Попробуйте/);assert.equal(calls,2);assert.deepEqual(JSON.parse(b.local.get(studentKey)),old);assert.deepEqual(JSON.parse(b.tabs.get(tabKey)),old);
+ offline=false;assert.equal(await b.auth.token(),'student-access');assert.equal(calls,3);
+});
+test('unclassified auth failure must not falsely revoke a saved session',async()=>{
+ const old=session('student',0);const b=boot({student:old,tab:old,fetch:async()=>({ok:false,status:401,json:async()=>({message:'temporary upstream denial'})})});
+ await assert.rejects(b.auth.token(),/Попробуйте/);assert.equal(b.auth.userId(),'student');assert.deepEqual(JSON.parse(b.local.get(studentKey)),old);
 });

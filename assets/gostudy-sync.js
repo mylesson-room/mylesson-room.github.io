@@ -410,28 +410,53 @@
     if (session.expires_at > Date.now() + 30000) return session.access_token;
     const refreshUserId = session.user.id;
     const refresh = async () => {
-      if (session?.user?.id !== refreshUserId) throw new Error('Войдите снова.');
-      const remembered = savedSession();
-      if (remembered?.user.id === session.user.id && remembered.expires_at > Date.now() + 30000) {
-        session = remembered;
-        return session.access_token;
-      }
-      const response = await request('/auth/v1/token?grant_type=refresh_token', {
-        method: 'POST', body: {refresh_token: remembered?.user.id === session.user.id ? remembered.refresh_token : session.refresh_token},
-      });
-      if (session?.user?.id !== refreshUserId) throw new Error('Войдите снова.');
-      if (!response.ok) {
-        if (response.status === 400 || response.status === 401) {
-          if (remembered?.user.id === session.user.id) localStorage.removeItem(rememberedKey);
+      // Supabase refresh rotation supports the parent of the current token
+      // after a lost response. Retry only a transient failure, under the same
+      // single-flight/lock, after checking whether another tab already refreshed.
+      const revokedCodes = new Set(['refresh_token_not_found','refresh_token_already_used','session_not_found','session_expired','invalid_grant']);
+      const unavailable = () => new Error('Не удалось обновить вход. Попробуйте ещё раз — вход сохранён.');
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        if (session?.user?.id !== refreshUserId) throw new Error('Войдите снова.');
+        const remembered = savedSession();
+        if (remembered?.user.id === refreshUserId && remembered.expires_at > Date.now() + 30000) {
+          session = remembered;
+          return session.access_token;
+        }
+        let response;
+        try {
+          response = await request('/auth/v1/token?grant_type=refresh_token', {
+            method: 'POST', timeoutMs: attempt ? 25000 : 12000,
+            body: {refresh_token: remembered?.user.id === refreshUserId ? remembered.refresh_token : session.refresh_token},
+          });
+        } catch (error) {
+          if (!(error?.name === 'AbortError' || error?.name === 'TimeoutError' || error instanceof TypeError)) throw error;
+        }
+        if (session?.user?.id !== refreshUserId) throw new Error('Войдите снова.');
+        if (response?.ok && response.data?.user?.id === refreshUserId && response.data?.access_token &&
+            response.data?.refresh_token && Number.isFinite(response.data?.expires_in) && response.data.expires_in > 0) {
+          saveSession(response.data, remembered?.user.id === refreshUserId);
+          return session.access_token;
+        }
+        if (response && !response.ok && [400,401,403].includes(response.status) &&
+            revokedCodes.has(response.data?.code || response.data?.error_code || response.data?.error)) {
+          // A different tab may have refreshed during this request.
+          const latest = savedSession();
+          if (latest?.user.id === refreshUserId && latest.expires_at > Date.now() + 30000) {
+            session = latest;
+            return session.access_token;
+          }
+          if (latest?.user.id === refreshUserId) localStorage.removeItem(rememberedKey);
           storeTabSession(null);
           session = null;
           if (teacherPage) location.reload();
           throw new Error('Срок входа истёк. Войдите снова.');
         }
-        throw new Error('Не удалось обновить вход. Попробуйте ещё раз.');
+        const transient = !response || [408,500,502,503,504].includes(response.status) ||
+          (response.ok && !response.data?.access_token);
+        if (!transient || attempt) throw unavailable();
+        await new Promise(resolve => setTimeout(resolve, 350));
       }
-      saveSession(response.data, remembered?.user.id === session.user.id);
-      return session.access_token;
+      throw unavailable();
     };
     refreshInFlight ??= (navigator.locks
       ? navigator.locks.request(rememberedKey,refresh)
